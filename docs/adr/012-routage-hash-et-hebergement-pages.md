@@ -6,7 +6,7 @@
 Dépôt cible : `guillaume-elambert/simulateur-pret-immobilier` (public, vide, `main`, Pages inactif au 2026-12-11). Le site utilisateur `guillaume-elambert.github.io` porte le domaine personnalisé `elambert-guillau.me` : sans domaine propre, l'appli serait servie sur `elambert-guillau.me/simulateur-pret-immobilier/` (301 constaté, 404 tant que Pages est inactif), **dans la même origine que le portfolio** (même `localStorage`/IndexedDB). GitHub Pages sert le texte en gzip, `access-control-allow-origin: *`, `max-age=600`.
 
 ## Décision
-- **Sous-domaine dédié** (décision de l'utilisateur) : nom exact à fournir avant la fin de M1 (ex. `simulateur.elambert-guillau.me`) ; l'utilisateur crée le **CNAME → `guillaume-elambert.github.io`** ; la configuration du domaine personnalisé de Pages se fait avec son accord.
+- **Sous-domaine dédié** (décision de l'utilisateur) : nom exact à fournir avant la fin de M1 : `simulateur-immo.elambert-guillau.me` ; l'utilisateur crée le **CNAME → `guillaume-elambert.github.io`** ; la configuration du domaine personnalisé de Pages se fait avec son accord.
 - **Base path configurable** (`/` sur sous-domaine, `/simulateur-pret-immobilier/` en provisoire).
 - **Routage par hash** (`/#/…`) : pas de réécriture d'URL côté serveur, pas de `404.html` de contournement.
 - **Déploiement** : Pages avec `build_type=workflow` (GitHub Actions), jamais de push ni d'activation sans l'accord de l'utilisateur.
