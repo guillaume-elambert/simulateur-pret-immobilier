@@ -14,12 +14,12 @@
   "nav": {
     "home": "Simulations",
     "storage": "Storage",
-    "trash": "Trash"
+    "trash": "Trash",
+    "label": "Navigation"
   },
   "storageChip": "Storage: local (this browser)",
   "calc": "Computed on {{date}} · rules as of {{date}}",
   "tbc": "to be confirmed",
-  "engineSoon": "Calculation arrives with the financial engine (milestone M2).",
   "usage": {
     "primary": "Main home",
     "secondary": "Second home",
@@ -54,7 +54,15 @@
     "works": "Works",
     "contribution": "Down payment",
     "commune": "Municipality (INSEE)",
-    "noCommune": "Municipality not set"
+    "noCommune": "Municipality not set",
+    "subtitle": "Find and compare your property purchase projects.",
+    "projectCost": "Project cost",
+    "borrowed": "Borrowed",
+    "monthly": "Monthly payment",
+    "overYears": "over {{n}} years",
+    "noLoan": "no loan",
+    "computedOn": "Computed on {{date}}",
+    "zoneTbc": "Zone to be confirmed"
   },
   "editor": {
     "back": "Back",
@@ -169,7 +177,21 @@
     "guaranteeOverride": "Actual guarantee amount (€), replaces the estimate",
     "applicationFee": "Application fee (€)",
     "brokerFee": "Brokerage fee (€)",
-    "finCostsHints": "Orders of magnitude ({{confidence}}, never applied by default): average application fee {{app}} for {{basis}} borrowed; flat brokerage {{min}} to {{max}}. The guarantee rate used is indicative: enter the amount from your offer as soon as you have it."
+    "finCostsHints": "Orders of magnitude ({{confidence}}, never applied by default): average application fee {{app}} for {{basis}} borrowed; flat brokerage {{min}} to {{max}}. The guarantee rate used is indicative: enter the amount from your offer as soon as you have it.",
+    "s5": "Aids and subsidised loans",
+    "aidsIntro": "Aids are assessed on the results screen. Switch on the ones you want to count in the financing plan.",
+    "inPlan": "In the plan",
+    "recap": "Summary",
+    "projectCost": "Project cost",
+    "aidsAndSupport": "Aids and contributions",
+    "monthlyEstimate": "Estimated monthly payment ({{n}} years)",
+    "perMonth": "/ month",
+    "insuranceIncluded": "Insurance included",
+    "noLoanYet": "Add a loan to estimate the monthly payment.",
+    "fullAnalysis": "See the full analysis",
+    "privacy": "Your data stays in this browser. Nothing is sent to third parties.",
+    "partial": "partial",
+    "yearsUnit": "yrs"
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -200,7 +222,7 @@
     "comparison": "Comparison by term",
     "chart": "Charts",
     "recap": "Entered data",
-    "sources": "Sources and date of each aid are shown with the aid engine (milestone M3).",
+    "sources": "Sources, confidence level and verification date are shown for each aid. Indicative estimate, not a loan offer.",
     "projectPartial": "Partial: fees not computed (new build, construction, no municipality, or rules out of validity).",
     "feesTitle": "Acquisition costs (existing)",
     "emoluments": "Notary fees excl. VAT",
@@ -246,7 +268,15 @@
     "finTotal": "Total",
     "finNote": "These costs add to the financing need (never to the project cost).",
     "uncovered": "Remaining to borrow of {{amount}} with no loan to cover it: add a \"remaining to finance\" loan.",
-    "creditIncludes": "Interest, insurance, guarantee and application fee included; brokerage apart."
+    "creditIncludes": "Interest, insurance, guarantee and application fee included; brokerage apart.",
+    "heading": "Results at a glance",
+    "print": "Print",
+    "edit": "Edit",
+    "projectSub": "Price, works and fees",
+    "financingNeed": "Financing need",
+    "resources": "Contributions and aids",
+    "creditSub": "Over {{n}} years (interest, insurance, guarantee, application fee)",
+    "optimal": "Optimal"
   },
   "wizard": {
     "title": "Where to store your simulations?",
@@ -269,7 +299,10 @@
     "pairingSoon": "Available with hosted databases (milestone M5).",
     "back": "Back",
     "continue": "Continue",
-    "done": "Finish"
+    "done": "Finish",
+    "stepSource": "Source",
+    "stepIdentity": "Identity",
+    "stepDone": "Done"
   },
   "trash": {
     "title": "Trash",

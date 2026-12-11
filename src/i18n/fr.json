@@ -14,12 +14,12 @@
   "nav": {
     "home": "Simulations",
     "storage": "Stockage",
-    "trash": "Corbeille"
+    "trash": "Corbeille",
+    "label": "Navigation"
   },
   "storageChip": "Stockage : local (ce navigateur)",
   "calc": "Calculé le {{date}} · barèmes au {{date}}",
   "tbc": "à confirmer",
-  "engineSoon": "Calcul disponible avec le moteur financier (jalon M2).",
   "usage": {
     "primary": "Résidence principale",
     "secondary": "Résidence secondaire",
@@ -54,7 +54,15 @@
     "works": "Travaux",
     "contribution": "Apport",
     "commune": "Commune (INSEE)",
-    "noCommune": "Commune non renseignée"
+    "noCommune": "Commune non renseignée",
+    "subtitle": "Retrouvez et comparez vos projets d'acquisition immobilière.",
+    "projectCost": "Coût projet",
+    "borrowed": "Emprunt",
+    "monthly": "Mensualité",
+    "overYears": "sur {{n}} ans",
+    "noLoan": "aucun prêt",
+    "computedOn": "Calculé le {{date}}",
+    "zoneTbc": "Zone à confirmer"
   },
   "editor": {
     "back": "Retour",
@@ -169,7 +177,21 @@
     "guaranteeOverride": "Montant réel de la garantie (€), remplace l'estimation",
     "applicationFee": "Frais de dossier (€)",
     "brokerFee": "Frais de courtage (€)",
-    "finCostsHints": "Ordres de grandeur ({{confidence}}, non appliqués d'office) : frais de dossier moyens {{app}} pour {{basis}} empruntés ; courtage forfaitaire de {{min}} à {{max}}. Le taux de garantie utilisé est indicatif : saisissez le montant de votre offre dès que vous l'avez."
+    "finCostsHints": "Ordres de grandeur ({{confidence}}, non appliqués d'office) : frais de dossier moyens {{app}} pour {{basis}} empruntés ; courtage forfaitaire de {{min}} à {{max}}. Le taux de garantie utilisé est indicatif : saisissez le montant de votre offre dès que vous l'avez.",
+    "s5": "Aides et prêts aidés",
+    "aidsIntro": "Les aides sont évaluées dans l'écran de résultats. Activez celles que vous voulez compter dans le plan de financement.",
+    "inPlan": "Dans le plan",
+    "recap": "Récapitulatif",
+    "projectCost": "Coût du projet",
+    "aidsAndSupport": "Aides et apports",
+    "monthlyEstimate": "Mensualité estimée ({{n}} ans)",
+    "perMonth": "/ mois",
+    "insuranceIncluded": "Assurance incluse",
+    "noLoanYet": "Ajoutez un prêt pour estimer la mensualité.",
+    "fullAnalysis": "Voir l'analyse complète",
+    "privacy": "Vos données restent dans ce navigateur. Aucune information n'est transmise à des tiers.",
+    "partial": "partiel",
+    "yearsUnit": "ans"
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -200,7 +222,7 @@
     "comparison": "Comparaison par durée",
     "chart": "Graphiques",
     "recap": "Données saisies",
-    "sources": "Sources et date de chaque aide affichées avec le moteur d'aides (jalon M3).",
+    "sources": "Sources, niveau de confiance et date de vérification affichés pour chaque aide. Estimation indicative, pas une offre de prêt.",
     "projectPartial": "Partiel : frais non calculés (bien neuf, construction, commune non renseignée ou barème hors validité).",
     "feesTitle": "Frais d'acquisition (ancien)",
     "emoluments": "Émoluments HT",
@@ -246,7 +268,15 @@
     "finTotal": "Total",
     "finNote": "Ces frais s'ajoutent au besoin de financement (jamais au coût du projet).",
     "uncovered": "Reste à emprunter de {{amount}} sans prêt pour le couvrir : ajoutez un prêt « reste à financer ».",
-    "creditIncludes": "Intérêts, assurance, garantie et frais de dossier compris ; courtage à part."
+    "creditIncludes": "Intérêts, assurance, garantie et frais de dossier compris ; courtage à part.",
+    "heading": "Résultats en un coup d'œil",
+    "print": "Imprimer",
+    "edit": "Modifier",
+    "projectSub": "Prix, travaux et frais",
+    "financingNeed": "Besoin de financement",
+    "resources": "Apports et aides",
+    "creditSub": "Sur {{n}} ans (intérêts, assurance, garantie, dossier)",
+    "optimal": "Optimal"
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",
@@ -269,7 +299,10 @@
     "pairingSoon": "Disponible avec les bases hébergées (jalon M5).",
     "back": "Retour",
     "continue": "Continuer",
-    "done": "Terminer"
+    "done": "Terminer",
+    "stepSource": "Source",
+    "stepIdentity": "Identité",
+    "stepDone": "Terminé"
   },
   "trash": {
     "title": "Corbeille",

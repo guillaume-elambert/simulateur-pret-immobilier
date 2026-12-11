@@ -1,91 +1,38 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { financingHints } from '../../rules/financingCosts';
 import { SimulationInputSchema, type SimulationInput } from '../../domain/simulation';
+import { useCommunes } from '../../geo/snapshot';
 import { adapter } from '../store';
 import { href } from '../router';
 import { CommunePicker } from '../CommunePicker';
-import { centsToEurosText, eurosToCents, formatEuros } from '../money';
+import { formatEuros } from '../money';
+import { computeFor, headlineRow, resourcesTotal } from '../summary';
+import {
+  Badge,
+  Button,
+  Card,
+  Icon,
+  KeyValueTable,
+  MoneyField,
+  NumberField,
+  Section,
+  SelectField,
+  Switch,
+  TextField,
+  ToggleGroup,
+  TriState,
+} from '../kit';
 
 const YEARS = [10, 15, 20, 25, 30];
 const ZONES = ['A_bis', 'A', 'B1', 'B2', 'C'] as const;
+const DPE = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
 type Status = 'saved' | 'saving' | 'conflict';
-
-function Euro({ label, cents, onChange }: { label: string; cents: number; onChange: (c: number) => void }) {
-  const [text, setText] = useState(centsToEurosText(cents));
-  return (
-    <label className="field">
-      <span>{label}</span>
-      <input
-        inputMode="decimal"
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          onChange(eurosToCents(e.target.value));
-        }}
-      />
-    </label>
-  );
-}
-
-function Tri({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: boolean | undefined;
-  onChange: (v: boolean | undefined) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <label className="field">
-      <span>{label}</span>
-      <select
-        value={value === undefined ? '' : value ? 'yes' : 'no'}
-        onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value === 'yes')}
-      >
-        <option value="">{t('editor.unknown')}</option>
-        <option value="yes">{t('editor.yes')}</option>
-        <option value="no">{t('editor.no')}</option>
-      </select>
-    </label>
-  );
-}
-
-function AidToggle({
-  id,
-  label,
-  help,
-  selected,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  help: string;
-  selected: string[] | undefined;
-  onChange: (next: string[]) => void;
-}) {
-  const on = selected?.includes(id) ?? false;
-  return (
-    <>
-      <label className="chip-toggle">
-        <input
-          type="checkbox"
-          checked={on}
-          onChange={(e) =>
-            onChange(e.target.checked ? [...(selected ?? []), id] : (selected ?? []).filter((x) => x !== id))
-          }
-        />
-        {label}
-      </label>
-      <p className="muted">{help}</p>
-    </>
-  );
-}
+type Loan = SimulationInput['loans'][number];
 
 export function Editor({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
+  const { data: communes } = useCommunes();
   const [data, setData] = useState<SimulationInput | null | undefined>(undefined);
   const [status, setStatus] = useState<Status>('saved');
   const rev = useRef(0);
@@ -129,578 +76,542 @@ export function Editor({ id }: { id: string }) {
       </p>
     );
 
+  const eur = (v: number) => formatEuros(v, i18n.language);
   const years = data.comparedYears ?? YEARS;
   const inseeOk = !data.communeInsee || /^[0-9][0-9AB][0-9]{3}$/.test(data.communeInsee);
-  const patchLoan = (i: number, patch: Partial<SimulationInput['loans'][number]>) =>
+  const patchLoan = (i: number, patch: Partial<Loan>) =>
     update({ loans: data.loans.map((l, k) => (k === i ? { ...l, ...patch } : l)) });
-  // Market orders of magnitude for the fee fields (rules data, dated; never applied automatically).
   const hints = financingHints(new Date().toISOString().slice(0, 10));
-  const priceWorks = data.priceCents + data.worksCents;
+  const unknownOpt = { value: '', label: t('editor.unknown') };
+  const aidOn = (aid: string) => data.selectedAids?.includes(aid) ?? false;
+  const setAid = (aid: string, on: boolean) =>
+    update({
+      selectedAids: on
+        ? [...(data.selectedAids ?? []), aid]
+        : (data.selectedAids ?? []).filter((x) => x !== aid),
+    });
+  const aidPanel = (aid: string, helpKey: string, labelKey: string, body?: ReactNode) => (
+    <Section
+      title={t(`aid.name.${aid}`)}
+      badge={aidOn(aid) && <Badge tone="sage">{t('editor.inPlan')}</Badge>}
+    >
+      <Switch label={t(labelKey)} help={t(helpKey)} checked={aidOn(aid)} onChange={(on) => setAid(aid, on)} />
+      {body}
+    </Section>
+  );
+
+  // Live summary: everything is recomputed from the inputs with today's date (ADR-016).
+  const c = computeFor(data, communes?.index);
+  const row = headlineRow(c.rows);
+  const today = new Intl.DateTimeFormat(i18n.language).format(new Date());
 
   return (
     <div className="two-col">
-      <div>
-        <div className="row between">
-          <a href={href.home()}>← {t('editor.back')}</a>
-          <span className="muted" role="status">
-            {status === 'saving' ? t('editor.saving') : status === 'saved' ? t('editor.saved') : ''}
+      <div className="stack">
+        <div className="title-row">
+          <Button variant="ghost" icon="chevronLeft" href={href.home()} aria-label={t('editor.back')} />
+          <input
+            className="title-input"
+            aria-label={t('editor.name')}
+            value={data.name}
+            onChange={(e) => update({ name: e.target.value || data.name })}
+          />
+          <span className="pill-status" role="status">
+            {status === 'saving' ? (
+              t('editor.saving')
+            ) : status === 'saved' ? (
+              <>
+                <Icon name="check" size={14} />
+                {t('editor.saved')}
+              </>
+            ) : (
+              ''
+            )}
           </span>
         </div>
         {status === 'conflict' && (
-          <div className="banner" role="alert">
-            {t('editor.conflict')}{' '}
-            <button className="btn" onClick={() => location.reload()}>
-              {t('editor.reload')}
-            </button>
+          <div className="notice warn" role="alert">
+            <Icon name="alert" />
+            <div>
+              {t('editor.conflict')} <Button onClick={() => location.reload()}>{t('editor.reload')}</Button>
+            </div>
           </div>
         )}
 
-        <details open className="card section">
-          <summary>1 · {t('editor.s1')}</summary>
-          <label className="field">
-            <span>{t('editor.name')}</span>
-            <input value={data.name} onChange={(e) => update({ name: e.target.value || data.name })} />
-          </label>
-          <label className="field">
-            <span>{t('editor.notes')}</span>
-            <textarea value={data.notes ?? ''} onChange={(e) => update({ notes: e.target.value })} />
-          </label>
-          <label className="field">
-            <span>{t('editor.usage')}</span>
-            <select
-              value={data.usage}
-              onChange={(e) => update({ usage: e.target.value as SimulationInput['usage'] })}
-            >
-              {(['primary', 'secondary', 'rental'] as const).map((v) => (
-                <option key={v} value={v}>
-                  {t(`usage.${v}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>{t('editor.propertyType')}</span>
-            <select
-              value={data.propertyType}
-              onChange={(e) => update({ propertyType: e.target.value as SimulationInput['propertyType'] })}
-            >
-              {(['house', 'apartment'] as const).map((v) => (
-                <option key={v} value={v}>
-                  {t(`propertyType.${v}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>{t('editor.acquisition')}</span>
-            <select
-              value={data.acquisition}
-              onChange={(e) => update({ acquisition: e.target.value as SimulationInput['acquisition'] })}
-            >
-              {(['existing', 'new', 'build'] as const).map((v) => (
-                <option key={v} value={v}>
-                  {t(`acquisition.${v}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Euro
+        <Section number={1} title={t('editor.s1')} defaultOpen>
+          <SelectField
+            label={t('editor.usage')}
+            value={data.usage}
+            options={(['primary', 'secondary', 'rental'] as const).map((v) => ({
+              value: v,
+              label: t(`usage.${v}`),
+            }))}
+            onChange={(v) => update({ usage: v as SimulationInput['usage'] })}
+          />
+          <ToggleGroup
+            label={t('editor.propertyType')}
+            value={data.propertyType}
+            options={(['apartment', 'house'] as const).map((v) => ({
+              value: v,
+              label: t(`propertyType.${v}`),
+            }))}
+            onChange={(v) => update({ propertyType: v as SimulationInput['propertyType'] })}
+          />
+          <ToggleGroup
+            label={t('editor.acquisition')}
+            value={data.acquisition}
+            options={(['existing', 'new', 'build'] as const).map((v) => ({
+              value: v,
+              label: t(`acquisition.${v}`),
+            }))}
+            onChange={(v) => update({ acquisition: v as SimulationInput['acquisition'] })}
+          />
+          <MoneyField
             label={t('editor.price')}
             cents={data.priceCents}
-            onChange={(c) => update({ priceCents: c })}
+            onChange={(v) => update({ priceCents: v })}
           />
-          <Euro
+          <MoneyField
             label={t('editor.works')}
             cents={data.worksCents}
-            onChange={(c) => update({ worksCents: c })}
+            onChange={(v) => update({ worksCents: v })}
           />
-          <Euro
-            label={t('editor.contribution')}
-            cents={data.contributionCents}
-            onChange={(c) => update({ contributionCents: c })}
+          {data.acquisition === 'existing' && (
+            <>
+              <SelectField
+                label={t('editor.dpeBefore')}
+                value={data.dpeBeforeWorks ?? ''}
+                options={[unknownOpt, ...DPE.map((d) => ({ value: d, label: d }))]}
+                onChange={(v) =>
+                  update({ dpeBeforeWorks: (v || undefined) as SimulationInput['dpeBeforeWorks'] })
+                }
+              />
+              <SelectField
+                label={t('editor.dpeAfterWorks')}
+                value={data.dpeAfterWorks ?? ''}
+                options={[unknownOpt, ...DPE.map((d) => ({ value: d, label: d }))]}
+                onChange={(v) =>
+                  update({ dpeAfterWorks: (v || undefined) as SimulationInput['dpeAfterWorks'] })
+                }
+              />
+            </>
+          )}
+          <TextField
+            multiline
+            label={t('editor.notes')}
+            value={data.notes ?? ''}
+            onChange={(v) => update({ notes: v })}
           />
-        </details>
+        </Section>
 
-        <details open className="card section">
-          <summary>2 · {t('editor.s2')}</summary>
-          <CommunePicker code={data.communeInsee} onChange={(c) => update({ communeInsee: c })} />
-          <label className="field">
-            <span>{t('editor.insee')}</span>
-            <input
-              value={data.communeInsee ?? ''}
-              maxLength={5}
-              aria-invalid={!inseeOk}
-              onChange={(e) => update({ communeInsee: e.target.value.toUpperCase() || undefined })}
-            />
-          </label>
-          {!inseeOk && <p className="error">{t('editor.inseeInvalid')}</p>}
-          <p className="muted">{t('editor.inseeHelp')}</p>
-          <label className="field">
-            <span>{t('editor.zoneOverride')}</span>
-            <select
-              value={data.zoneOverride ?? ''}
-              onChange={(e) =>
-                update({ zoneOverride: (e.target.value || undefined) as SimulationInput['zoneOverride'] })
-              }
-            >
-              <option value="">{t('editor.zoneNone')}</option>
-              {ZONES.map((z) => (
-                <option key={z} value={z}>
-                  {z.replace('_', ' ')}
-                </option>
-              ))}
-            </select>
-          </label>
-        </details>
+        <Section number={2} title={t('editor.s2')} defaultOpen>
+          <div className="field wide">
+            <CommunePicker code={data.communeInsee} onChange={(v) => update({ communeInsee: v })} />
+          </div>
+          <TextField
+            label={t('editor.insee')}
+            value={data.communeInsee ?? ''}
+            maxLength={5}
+            error={inseeOk ? undefined : t('editor.inseeInvalid')}
+            hint={t('editor.inseeHelp')}
+            onChange={(v) => update({ communeInsee: v.toUpperCase() || undefined })}
+          />
+          <SelectField
+            label={t('editor.zoneOverride')}
+            value={data.zoneOverride ?? ''}
+            options={[
+              { value: '', label: t('editor.zoneNone') },
+              ...ZONES.map((z) => ({ value: z, label: z.replace('_', ' ') })),
+            ]}
+            onChange={(v) => update({ zoneOverride: (v || undefined) as SimulationInput['zoneOverride'] })}
+          />
+        </Section>
 
-        <details className="card section">
-          <summary>3 · {t('editor.s3')}</summary>
-          <Euro
+        <Section number={3} title={t('editor.s3')}>
+          <MoneyField
             label={t('editor.netIncome')}
             cents={data.netMonthlyIncomeCents ?? 0}
-            onChange={(c) => update({ netMonthlyIncomeCents: c || undefined })}
+            onChange={(v) => update({ netMonthlyIncomeCents: v || undefined })}
           />
-          <Euro
+          <MoneyField
             label={t('editor.existingDebt')}
             cents={data.existingMonthlyDebtCents ?? 0}
-            onChange={(c) => update({ existingMonthlyDebtCents: c || undefined })}
+            onChange={(v) => update({ existingMonthlyDebtCents: v || undefined })}
           />
-          <Euro
+          <MoneyField
             label={t('editor.otherCharges')}
             cents={data.otherMonthlyChargesCents ?? 0}
-            onChange={(c) => update({ otherMonthlyChargesCents: c || undefined })}
+            onChange={(v) => update({ otherMonthlyChargesCents: v || undefined })}
           />
-          <label className="field">
-            <span>{t('editor.firstTimeBuyer')}</span>
-            <select
-              value={data.firstTimeBuyer === undefined ? '' : data.firstTimeBuyer ? 'yes' : 'no'}
-              onChange={(e) =>
-                update({ firstTimeBuyer: e.target.value === '' ? undefined : e.target.value === 'yes' })
-              }
-            >
-              <option value="">{t('editor.unknown')}</option>
-              <option value="yes">{t('editor.yes')}</option>
-              <option value="no">{t('editor.no')}</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>{t('editor.occupants')}</span>
-            <input
-              type="number"
-              min={1}
-              max={12}
-              value={data.occupants ?? ''}
-              onChange={(e) =>
-                update({
-                  occupants: e.target.value ? Math.min(12, Math.max(1, Number(e.target.value))) : undefined,
-                })
-              }
-            />
-          </label>
-          <Euro
+          <NumberField
+            label={t('editor.occupants')}
+            value={data.occupants}
+            min={1}
+            max={12}
+            onChange={(v) => update({ occupants: v })}
+          />
+          <MoneyField
             label={t('editor.rfr')}
             cents={data.referenceIncomeCents ?? 0}
-            onChange={(c) => update({ referenceIncomeCents: c || undefined })}
+            onChange={(v) => update({ referenceIncomeCents: v || undefined })}
           />
-          <Tri
+          <MoneyField
+            label={t('editor.mprIncome')}
+            cents={data.referenceIncomeN1Cents ?? 0}
+            onChange={(v) => update({ referenceIncomeN1Cents: v || undefined })}
+          />
+          <TriState
+            label={t('editor.firstTimeBuyer')}
+            value={data.firstTimeBuyer}
+            onChange={(v) => update({ firstTimeBuyer: v })}
+          />
+          <TriState
             label={t('editor.noProperty10')}
             value={data.noPropertyLast10Years}
             onChange={(v) => update({ noPropertyLast10Years: v })}
           />
-          <Tri
+          <TriState
             label={t('editor.employer10')}
             value={data.privateEmployer10Plus}
             onChange={(v) => update({ privateEmployer10Plus: v })}
           />
-          {data.acquisition === 'existing' && (
-            <label className="field">
-              <span>{t('editor.dpeAfterWorks')}</span>
-              <select
-                value={data.dpeAfterWorks ?? ''}
-                onChange={(e) =>
-                  update({ dpeAfterWorks: (e.target.value || undefined) as SimulationInput['dpeAfterWorks'] })
-                }
-              >
-                <option value="">{t('editor.unknown')}</option>
-                {(['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const).map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <p className="muted">{t('editor.householdSoon')}</p>
-        </details>
+          <p className="field-hint wide">{t('editor.householdSoon')}</p>
+        </Section>
 
-        <details open className="card section">
-          <summary>4 · {t('editor.s4')}</summary>
-          <fieldset className="field">
-            <legend>{t('editor.years')}</legend>
-            <div className="row wrap">
-              {YEARS.map((y) => (
-                <label key={y} className="chip-toggle">
-                  <input
-                    type="checkbox"
-                    checked={years.includes(y)}
-                    onChange={() =>
-                      update({
-                        comparedYears: years.includes(y)
-                          ? years.filter((x) => x !== y)
-                          : [...years, y].sort((a, b) => a - b),
-                      })
-                    }
+        <Section number={4} title={t('editor.s4')} defaultOpen>
+          <MoneyField
+            label={t('editor.contribution')}
+            cents={data.contributionCents}
+            onChange={(v) => update({ contributionCents: v })}
+          />
+          <ToggleGroup
+            multiple
+            label={t('editor.years')}
+            value={years.map(String)}
+            options={YEARS.map((y) => ({ value: String(y), label: t('chart.years', { n: y }) }))}
+            onChange={(v) => update({ comparedYears: v.map(Number).sort((a, b) => a - b) })}
+          />
+          <h3 className="sub-title">{t('editor.loans')}</h3>
+          {data.loans.map((l, i) => (
+            <Card key={l.id} subtle className="wide-card">
+              <div className="form-grid">
+                <SelectField
+                  label={t('editor.loanKind')}
+                  value={l.kind}
+                  options={(['bank', 'ptz', 'action_logement', 'eco_ptz', 'pel', 'other'] as const).map(
+                    (k) => ({
+                      value: k,
+                      label: t(`loanKind.${k}`),
+                    }),
+                  )}
+                  onChange={(v) => patchLoan(i, { kind: v as Loan['kind'] })}
+                />
+                <ToggleGroup
+                  label={t('editor.amountMode')}
+                  value={l.amountMode}
+                  options={[
+                    { value: 'remaining', label: t('editor.remaining') },
+                    { value: 'fixed', label: t('editor.fixed') },
+                  ]}
+                  onChange={(v) => patchLoan(i, { amountMode: v as Loan['amountMode'] })}
+                />
+                {l.amountMode === 'fixed' && (
+                  <MoneyField
+                    label={t('editor.amount')}
+                    cents={l.amountCents ?? 0}
+                    onChange={(v) => patchLoan(i, { amountCents: v })}
                   />
-                  {y}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <AidToggle
-            id="ptz"
-            label={t('editor.includePtz')}
-            help={t('editor.includePtzHelp')}
-            selected={data.selectedAids}
-            onChange={(next) => update({ selectedAids: next })}
-          />
-          <AidToggle
-            id="al_pret_accession"
-            label={t('editor.includeAl')}
-            help={t('editor.includeAlHelp')}
-            selected={data.selectedAids}
-            onChange={(next) => update({ selectedAids: next })}
-          />
-          <h4>{t('editor.pelTitle')}</h4>
-          <label className="field">
-            <span>{t('editor.pelOpenedOn')}</span>
-            <input
-              type="date"
-              value={data.pelOpenedOn ?? ''}
-              onChange={(e) => update({ pelOpenedOn: e.target.value || undefined })}
-            />
-          </label>
-          <Euro
-            label={t('editor.pelRights')}
-            cents={data.pelRightsCents ?? 0}
-            onChange={(c) => update({ pelRightsCents: c || undefined })}
-          />
-          <label className="field">
-            <span>{t('editor.pelYears')}</span>
-            <input
-              type="number"
-              min={2}
-              max={15}
-              value={data.pelYears ?? ''}
-              onChange={(e) => update({ pelYears: e.target.value ? Number(e.target.value) : undefined })}
-            />
-          </label>
-          <Tri
-            label={t('editor.pelTerm')}
-            value={data.pelPlanTermReached}
-            onChange={(v) => update({ pelPlanTermReached: v })}
-          />
-          <AidToggle
-            id="pel_loan"
-            label={t('editor.includePel')}
-            help={t('editor.includePelHelp')}
-            selected={data.selectedAids}
-            onChange={(next) => update({ selectedAids: next })}
-          />
-          <h4>{t('editor.alwTitle')}</h4>
-          <Tri
-            label={t('editor.alwEligible')}
-            value={data.alWorksEligible}
-            onChange={(v) => update({ alWorksEligible: v })}
-          />
-          <label className="field">
-            <span>{t('editor.alwYears')}</span>
-            <input
-              type="number"
-              min={1}
-              max={10}
-              value={data.alWorksYears ?? ''}
-              onChange={(e) =>
+                )}
+                <NumberField
+                  label={t('editor.loanYears')}
+                  value={l.years}
+                  min={1}
+                  max={40}
+                  suffix={t('editor.yearsUnit')}
+                  onChange={(v) => patchLoan(i, { years: v ?? 1 })}
+                />
+                <NumberField
+                  label={t('editor.rate')}
+                  value={l.annualRatePercent}
+                  min={0}
+                  step={0.01}
+                  suffix="%"
+                  onChange={(v) => patchLoan(i, { annualRatePercent: v ?? 0 })}
+                />
+                <NumberField
+                  label={t('editor.insurance')}
+                  value={l.insuranceRatePercent ?? 0}
+                  min={0}
+                  step={0.01}
+                  suffix="%"
+                  onChange={(v) => patchLoan(i, { insuranceRatePercent: v ?? 0 })}
+                />
+              </div>
+              <p>
+                <Button
+                  variant="ghost"
+                  icon="trash"
+                  onClick={() => update({ loans: data.loans.filter((_, k) => k !== i) })}
+                >
+                  {t('editor.removeLoan')}
+                </Button>
+              </p>
+            </Card>
+          ))}
+          <div className="wide">
+            <Button
+              icon="plus"
+              onClick={() =>
                 update({
-                  alWorksYears: e.target.value
-                    ? Math.min(10, Math.max(1, Number(e.target.value)))
-                    : undefined,
-                })
-              }
-            />
-          </label>
-          <AidToggle
-            id="al_pret_travaux"
-            label={t('editor.includeAlw')}
-            help={t('editor.includeAlwHelp')}
-            selected={data.selectedAids}
-            onChange={(next) => update({ selectedAids: next })}
-          />
-          <h4>{t('editor.ecoTitle')}</h4>
-          <label className="field">
-            <span>{t('editor.ecoCategory')}</span>
-            <select
-              value={data.ecoWorksCategory ?? ''}
-              onChange={(e) =>
-                update({
-                  ecoWorksCategory: (e.target.value || undefined) as SimulationInput['ecoWorksCategory'],
+                  loans: [
+                    ...data.loans,
+                    {
+                      id: crypto.randomUUID(),
+                      kind: 'bank',
+                      amountMode: 'remaining',
+                      years: 20,
+                      annualRatePercent: 0,
+                      insuranceRatePercent: 0,
+                    },
+                  ],
                 })
               }
             >
-              <option value="">{t('editor.unknown')}</option>
-              {(['windows', 'single', 'two', 'three_plus', 'global', 'anc'] as const).map((k) => (
-                <option key={k} value={k}>
-                  {t(`editor.ecoCat.${k}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Euro
-            label={t('editor.ecoWorks')}
-            cents={data.ecoWorksCents ?? 0}
-            onChange={(c) => update({ ecoWorksCents: c || undefined })}
+              {t('editor.addLoan')}
+            </Button>
+          </div>
+          <h3 className="sub-title">{t('editor.finCostsTitle')}</h3>
+          <SelectField
+            label={t('editor.guaranteeKind')}
+            value={data.guaranteeKind ?? ''}
+            options={[
+              unknownOpt,
+              ...(['none', 'caution', 'ppd', 'hypotheque'] as const).map((k) => ({
+                value: k,
+                label: t(`editor.guarantee.${k}`),
+              })),
+            ]}
+            onChange={(v) => update({ guaranteeKind: (v || undefined) as SimulationInput['guaranteeKind'] })}
           />
-          <Tri
-            label={t('editor.over2Years')}
-            value={data.dwellingOver2Years}
-            onChange={(v) => update({ dwellingOver2Years: v })}
-          />
-          <Tri
-            label={t('editor.rge')}
-            value={data.rgeContractors}
-            onChange={(v) => update({ rgeContractors: v })}
-          />
-          {data.ecoWorksCategory === 'global' && (
-            <Tri
-              label={t('editor.ecoGlobal')}
-              value={data.ecoGlobalConditionsMet}
-              onChange={(v) => update({ ecoGlobalConditionsMet: v })}
-            />
-          )}
-          <AidToggle
-            id="eco_ptz"
-            label={t('editor.includeEco')}
-            help={t('editor.includeEcoHelp')}
-            selected={data.selectedAids}
-            onChange={(next) => update({ selectedAids: next })}
-          />
-          <h4>{t('editor.mprTitle')}</h4>
-          <Euro
-            label={t('editor.mprIncome')}
-            cents={data.referenceIncomeN1Cents ?? 0}
-            onChange={(c) => update({ referenceIncomeN1Cents: c || undefined })}
-          />
-          <Euro
-            label={t('editor.mprWorks')}
-            cents={data.mprWorksHtCents ?? 0}
-            onChange={(c) => update({ mprWorksHtCents: c || undefined })}
-          />
-          <label className="field">
-            <span>{t('editor.dpeBefore')}</span>
-            <select
-              value={data.dpeBeforeWorks ?? ''}
-              onChange={(e) =>
-                update({ dpeBeforeWorks: (e.target.value || undefined) as SimulationInput['dpeBeforeWorks'] })
-              }
-            >
-              <option value="">{t('editor.unknown')}</option>
-              {['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>{t('editor.insulationPosts')}</span>
-            <select
-              value={data.insulationPosts ?? ''}
-              onChange={(e) =>
-                update({ insulationPosts: e.target.value === '' ? undefined : Number(e.target.value) })
-              }
-            >
-              <option value="">{t('editor.unknown')}</option>
-              {[0, 1, 2, 3, 4].map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Tri
-            label={t('editor.over15Years')}
-            value={data.dwellingOver15Years}
-            onChange={(v) => update({ dwellingOver15Years: v })}
-          />
-          {data.propertyType === 'house' && (
-            <Tri
-              label={t('editor.fossil')}
-              value={data.fossilHeatingAfterWorks}
-              onChange={(v) => update({ fossilHeatingAfterWorks: v })}
-            />
-          )}
-          <AidToggle
-            id="maprimerenov_ampleur"
-            label={t('editor.includeMpr')}
-            help={t('editor.includeMprHelp')}
-            selected={data.selectedAids}
-            onChange={(next) => update({ selectedAids: next })}
-          />
-          <h4>{t('editor.finCostsTitle')}</h4>
-          <label className="field">
-            <span>{t('editor.guaranteeKind')}</span>
-            <select
-              value={data.guaranteeKind ?? ''}
-              onChange={(e) =>
-                update({ guaranteeKind: (e.target.value || undefined) as SimulationInput['guaranteeKind'] })
-              }
-            >
-              <option value="">{t('editor.unknown')}</option>
-              {(['none', 'caution', 'ppd', 'hypotheque'] as const).map((k) => (
-                <option key={k} value={k}>
-                  {t(`editor.guarantee.${k}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Euro
+          <MoneyField
             label={t('editor.guaranteeOverride')}
             cents={data.guaranteeOverrideCents ?? 0}
-            onChange={(c) => update({ guaranteeOverrideCents: c || undefined })}
+            onChange={(v) => update({ guaranteeOverrideCents: v || undefined })}
           />
-          <Euro
+          <MoneyField
             label={t('editor.applicationFee')}
             cents={data.applicationFeeCents ?? 0}
-            onChange={(c) => update({ applicationFeeCents: c || undefined })}
+            onChange={(v) => update({ applicationFeeCents: v || undefined })}
           />
-          <Euro
+          <MoneyField
             label={t('editor.brokerFee')}
             cents={data.brokerFeeCents ?? 0}
-            onChange={(c) => update({ brokerFeeCents: c || undefined })}
+            onChange={(v) => update({ brokerFeeCents: v || undefined })}
           />
           {hints && (
-            <p className="muted">
+            <p className="field-hint wide">
               {t('editor.finCostsHints', {
-                app: formatEuros(hints.applicationFeeAverageCents, i18n.language),
-                basis: formatEuros(hints.applicationFeeAverageBasisCents, i18n.language),
-                min: formatEuros(hints.brokerFlatMinCents, i18n.language),
-                max: formatEuros(hints.brokerFlatMaxCents, i18n.language),
+                app: eur(hints.applicationFeeAverageCents),
+                basis: eur(hints.applicationFeeAverageBasisCents),
+                min: eur(hints.brokerFlatMinCents),
+                max: eur(hints.brokerFlatMaxCents),
                 confidence: hints.confidence,
               })}
             </p>
           )}
-          <h4>{t('editor.loans')}</h4>
-          {data.loans.map((l, i) => (
-            <div key={l.id} className="card inner">
-              <label className="field">
-                <span>{t('editor.loanKind')}</span>
-                <select
-                  value={l.kind}
-                  onChange={(e) => patchLoan(i, { kind: e.target.value as typeof l.kind })}
-                >
-                  {(['bank', 'ptz', 'action_logement', 'eco_ptz', 'pel', 'other'] as const).map((k) => (
-                    <option key={k} value={k}>
-                      {t(`loanKind.${k}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span>{t('editor.amountMode')}</span>
-                <select
-                  value={l.amountMode}
-                  onChange={(e) => patchLoan(i, { amountMode: e.target.value as typeof l.amountMode })}
-                >
-                  <option value="fixed">{t('editor.fixed')}</option>
-                  <option value="remaining">{t('editor.remaining')}</option>
-                </select>
-              </label>
-              {l.amountMode === 'fixed' && (
-                <Euro
-                  label={t('editor.amount')}
-                  cents={l.amountCents ?? 0}
-                  onChange={(c) => patchLoan(i, { amountCents: c })}
-                />
-              )}
-              <label className="field">
-                <span>{t('editor.loanYears')}</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={40}
-                  value={l.years}
-                  onChange={(e) =>
-                    patchLoan(i, { years: Math.min(40, Math.max(1, Number(e.target.value) || 1)) })
-                  }
-                />
-              </label>
-              <label className="field">
-                <span>{t('editor.rate')}</span>
-                <input
-                  type="number"
-                  step="0.01"
-                  min={0}
-                  value={l.annualRatePercent}
-                  onChange={(e) =>
-                    patchLoan(i, { annualRatePercent: Math.max(0, Number(e.target.value) || 0) })
-                  }
-                />
-              </label>
-              <label className="field">
-                <span>{t('editor.insurance')}</span>
-                <input
-                  type="number"
-                  step="0.01"
-                  min={0}
-                  value={l.insuranceRatePercent ?? 0}
-                  onChange={(e) =>
-                    patchLoan(i, { insuranceRatePercent: Math.max(0, Number(e.target.value) || 0) })
-                  }
-                />
-              </label>
-              <button className="btn" onClick={() => update({ loans: data.loans.filter((_, k) => k !== i) })}>
-                {t('editor.removeLoan')}
-              </button>
-            </div>
-          ))}
-          <button
-            className="btn"
-            onClick={() =>
-              update({
-                loans: [
-                  ...data.loans,
-                  {
-                    id: crypto.randomUUID(),
-                    kind: 'bank',
-                    amountMode: 'remaining',
-                    years: 20,
-                    annualRatePercent: 0,
-                    insuranceRatePercent: 0,
-                  },
-                ],
-              })
-            }
-          >
-            {t('editor.addLoan')}
-          </button>
-        </details>
+        </Section>
+
+        <Section number={5} title={t('editor.s5')}>
+          <p className="field-hint wide">{t('editor.aidsIntro')}</p>
+        </Section>
+        {aidPanel('ptz', 'editor.includePtzHelp', 'editor.includePtz')}
+        {aidPanel('al_pret_accession', 'editor.includeAlHelp', 'editor.includeAl')}
+        {aidPanel(
+          'pel_loan',
+          'editor.includePelHelp',
+          'editor.includePel',
+          <>
+            <TextField
+              type="date"
+              label={t('editor.pelOpenedOn')}
+              value={data.pelOpenedOn ?? ''}
+              onChange={(v) => update({ pelOpenedOn: v || undefined })}
+            />
+            <MoneyField
+              label={t('editor.pelRights')}
+              cents={data.pelRightsCents ?? 0}
+              onChange={(v) => update({ pelRightsCents: v || undefined })}
+            />
+            <NumberField
+              label={t('editor.pelYears')}
+              value={data.pelYears}
+              min={2}
+              max={15}
+              suffix={t('editor.yearsUnit')}
+              onChange={(v) => update({ pelYears: v })}
+            />
+            <TriState
+              label={t('editor.pelTerm')}
+              value={data.pelPlanTermReached}
+              onChange={(v) => update({ pelPlanTermReached: v })}
+            />
+          </>,
+        )}
+        {aidPanel(
+          'al_pret_travaux',
+          'editor.includeAlwHelp',
+          'editor.includeAlw',
+          <>
+            <TriState
+              label={t('editor.alwEligible')}
+              value={data.alWorksEligible}
+              onChange={(v) => update({ alWorksEligible: v })}
+            />
+            <NumberField
+              label={t('editor.alwYears')}
+              value={data.alWorksYears}
+              min={1}
+              max={10}
+              suffix={t('editor.yearsUnit')}
+              onChange={(v) => update({ alWorksYears: v })}
+            />
+          </>,
+        )}
+        {aidPanel(
+          'eco_ptz',
+          'editor.includeEcoHelp',
+          'editor.includeEco',
+          <>
+            <SelectField
+              label={t('editor.ecoCategory')}
+              value={data.ecoWorksCategory ?? ''}
+              options={[
+                unknownOpt,
+                ...(['windows', 'single', 'two', 'three_plus', 'global', 'anc'] as const).map((k) => ({
+                  value: k,
+                  label: t(`editor.ecoCat.${k}`),
+                })),
+              ]}
+              onChange={(v) =>
+                update({ ecoWorksCategory: (v || undefined) as SimulationInput['ecoWorksCategory'] })
+              }
+            />
+            <MoneyField
+              label={t('editor.ecoWorks')}
+              cents={data.ecoWorksCents ?? 0}
+              onChange={(v) => update({ ecoWorksCents: v || undefined })}
+            />
+            <TriState
+              label={t('editor.over2Years')}
+              value={data.dwellingOver2Years}
+              onChange={(v) => update({ dwellingOver2Years: v })}
+            />
+            <TriState
+              label={t('editor.rge')}
+              value={data.rgeContractors}
+              onChange={(v) => update({ rgeContractors: v })}
+            />
+            {data.ecoWorksCategory === 'global' && (
+              <TriState
+                label={t('editor.ecoGlobal')}
+                value={data.ecoGlobalConditionsMet}
+                onChange={(v) => update({ ecoGlobalConditionsMet: v })}
+              />
+            )}
+          </>,
+        )}
+        {aidPanel(
+          'maprimerenov_ampleur',
+          'editor.includeMprHelp',
+          'editor.includeMpr',
+          <>
+            <MoneyField
+              label={t('editor.mprWorks')}
+              cents={data.mprWorksHtCents ?? 0}
+              onChange={(v) => update({ mprWorksHtCents: v || undefined })}
+            />
+            <SelectField
+              label={t('editor.insulationPosts')}
+              value={data.insulationPosts === undefined ? '' : String(data.insulationPosts)}
+              options={[unknownOpt, ...[0, 1, 2, 3, 4].map((k) => ({ value: String(k), label: String(k) }))]}
+              onChange={(v) => update({ insulationPosts: v === '' ? undefined : Number(v) })}
+            />
+            <TriState
+              label={t('editor.over15Years')}
+              value={data.dwellingOver15Years}
+              onChange={(v) => update({ dwellingOver15Years: v })}
+            />
+            {data.propertyType === 'house' && (
+              <TriState
+                label={t('editor.fossil')}
+                value={data.fossilHeatingAfterWorks}
+                onChange={(v) => update({ fossilHeatingAfterWorks: v })}
+              />
+            )}
+          </>,
+        )}
       </div>
 
-      <aside className="card sticky" aria-label={t('editor.summary')}>
-        <h3>{t('editor.summary')}</h3>
-        <dl className="kv">
-          <dt>{t('editor.priceWorks')}</dt>
-          <dd className="num">{formatEuros(priceWorks, i18n.language)}</dd>
-          <dt>{t('home.contribution')}</dt>
-          <dd className="num">{formatEuros(data.contributionCents, i18n.language)}</dd>
-          <dt>{t('editor.toFinance')}</dt>
-          <dd>
-            <span className="badge amber">{t('tbc')}</span>
-          </dd>
-        </dl>
-        <p className="muted">{t('engineSoon')}</p>
-        <a className="btn primary" href={href.results(id)}>
-          {t('editor.results')}
-        </a>
+      <aside className="sticky stack" aria-label={t('editor.recap')}>
+        <Card className="summary">
+          <p className="kicker">{t('editor.recap')}</p>
+          <KeyValueTable
+            rows={[
+              {
+                label: t('editor.projectCost'),
+                value: (
+                  <>
+                    {eur(c.plan.projectCost)}
+                    {!c.projectCostComplete && (
+                      <>
+                        {' '}
+                        <Badge tone="amber">{t('editor.partial')}</Badge>
+                      </>
+                    )}
+                  </>
+                ),
+              },
+              ...(c.financingCosts.total > 0
+                ? [{ label: t('editor.finCostsTitle'), value: `+ ${eur(c.financingCosts.total)}` }]
+                : []),
+              { label: t('editor.aidsAndSupport'), value: `− ${eur(resourcesTotal(c))}` },
+            ]}
+          />
+          <div className="row between">
+            <span className="kicker">{t('editor.toFinance')}</span>
+            <strong className="big num">{eur(c.plan.remainingToFinance)}</strong>
+          </div>
+          <div className="summary-month">
+            {row ? (
+              <>
+                <p className="kicker">{t('editor.monthlyEstimate', { n: row.years })}</p>
+                <p>
+                  <strong className="big num">{eur(row.peakMonthlyWithInsurance)}</strong>{' '}
+                  <span className="muted">{t('editor.perMonth')}</span>
+                </p>
+                <p className="field-hint">{t('editor.insuranceIncluded')}</p>
+              </>
+            ) : (
+              <p className="field-hint">{t('editor.noLoanYet')}</p>
+            )}
+          </div>
+          {c.uncoveredNeed > 0 && (
+            <p>
+              <Badge tone="amber" icon="alert">
+                {t('results.uncovered', { amount: eur(c.uncoveredNeed) })}
+              </Badge>
+            </p>
+          )}
+          <Button variant="primary" block href={href.results(id)}>
+            {t('editor.fullAnalysis')}
+          </Button>
+          <p className="field-hint">{t('calc', { date: today })}</p>
+        </Card>
+        <Card subtle>
+          <p className="row">
+            <Icon name="shield" /> <span className="field-hint">{t('editor.privacy')}</span>
+          </p>
+        </Card>
       </aside>
     </div>
   );

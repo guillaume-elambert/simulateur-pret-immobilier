@@ -7,6 +7,7 @@ import { Results } from './pages/Results';
 import { StorageWizard } from './pages/StorageWizard';
 import { Trash } from './pages/Trash';
 import { Compare } from './pages/Compare';
+import { Icon } from './kit';
 
 type Theme = 'auto' | 'light' | 'dark';
 
@@ -24,14 +25,26 @@ export function App() {
         <a className="brand" href={href.home()}>
           {t('app.title')}
         </a>
-        <nav aria-label="Navigation">
-          <a href={href.home()}>{t('nav.home')}</a>
-          <a href={href.trash()}>{t('nav.trash')}</a>
-          <a href={href.storage()}>{t('nav.storage')}</a>
+        <nav aria-label={t('nav.label')}>
+          <a
+            href={href.home()}
+            aria-current={['home', 'editor', 'results', 'compare'].includes(route.name) ? 'page' : undefined}
+          >
+            {t('nav.home')}
+          </a>
+          <a href={href.trash()} aria-current={route.name === 'trash' ? 'page' : undefined}>
+            {t('nav.trash')}
+          </a>
+          <a href={href.storage()} aria-current={route.name === 'storage' ? 'page' : undefined}>
+            {t('nav.storage')}
+          </a>
         </nav>
-        <span className="chip">{t('storageChip')}</span>
-        <label>
-          <span className="sr-only">{t('theme.label')}</span>
+        <span className="pill-status">
+          <Icon name="database" size={14} />
+          {t('storageChip')}
+        </span>
+        <label className="topbar-select">
+          <Icon name="sun" />
           <select
             value={theme}
             onChange={(e) => setTheme(e.target.value as Theme)}
@@ -44,7 +57,8 @@ export function App() {
             ))}
           </select>
         </label>
-        <label>
+        <label className="topbar-select">
+          <Icon name="globe" />
           <select
             value={i18n.resolvedLanguage}
             onChange={(e) => void i18n.changeLanguage(e.target.value)}

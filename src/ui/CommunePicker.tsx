@@ -24,7 +24,9 @@ export function CommunePicker({
 
   return (
     <div className="field">
-      <label htmlFor="commune-q">{t('editor.communeSearch')}</label>
+      <label htmlFor="commune-q" className="field-label">
+        {t('editor.communeSearch')}
+      </label>
       <input
         id="commune-q"
         role="combobox"

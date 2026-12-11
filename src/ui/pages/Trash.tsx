@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StoredSimulation } from '../../domain/simulation';
 import { adapter } from '../store';
+import { Button, Card, PageHeader } from '../kit';
 
 export function Trash() {
   const { t, i18n } = useTranslation();
@@ -14,22 +15,26 @@ export function Trash() {
   };
   return (
     <section>
-      <h2>{t('trash.title')}</h2>
+      <PageHeader title={t('trash.title')} />
       {items === null && <p className="muted">{t('home.loading')}</p>}
-      {items?.length === 0 && <p className="muted">{t('trash.empty')}</p>}
-      <ul className="grid">
+      {items?.length === 0 && (
+        <Card className="empty">
+          <p className="muted">{t('trash.empty')}</p>
+        </Card>
+      )}
+      <ul className="grid cards">
         {items?.map((s) => (
-          <li key={s.id} className="card">
+          <Card as="li" key={s.id} className="sim-card">
             <h3>{s.data.name}</h3>
             <p className="muted">
               {t('trash.deletedOn', {
                 date: s.deletedAt ? new Intl.DateTimeFormat(i18n.language).format(new Date(s.deletedAt)) : '',
               })}
             </p>
-            <button className="btn" onClick={() => void restore(s)}>
-              {t('trash.restore')}
-            </button>
-          </li>
+            <div>
+              <Button onClick={() => void restore(s)}>{t('trash.restore')}</Button>
+            </div>
+          </Card>
         ))}
       </ul>
     </section>

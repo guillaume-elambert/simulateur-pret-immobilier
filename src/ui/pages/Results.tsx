@@ -10,6 +10,7 @@ import { zoneLabel } from '../CommunePicker';
 import { hcsfLimits } from '../../rules/hcsf';
 import { BarChart } from '../charts/BarChart';
 import { StackedBars } from '../charts/StackedBars';
+import { Badge, Button, Card, Icon, KeyValueTable, Notice, PageHeader, Stat } from '../kit';
 
 export function Results({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
@@ -32,7 +33,7 @@ export function Results({ id }: { id: string }) {
   const commune = data.communeInsee ? communes?.index.byCode.get(data.communeInsee) : undefined;
   const c = computeSimulation(data, iso, { zone: commune?.zone ?? null });
   const eur = (v: number) => formatEuros(v, i18n.language);
-  const tbc = <span className="badge amber">{t('tbc')}</span>;
+  const tbc = <Badge tone="amber">{t('tbc')}</Badge>;
   const pct = (v: number | null) =>
     v === null ? tbc : `${new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(v)} %`;
   // Numbers in rule explanations are formatted for the active language (comma in French, spaces for thousands).
@@ -54,76 +55,99 @@ export function Results({ id }: { id: string }) {
       ? { value: limitCents, label: t('chart.limit', { limit: limits!.maxDebtRatioPercent }) }
       : null;
 
+  const g = c.financingCosts.guarantee;
+  const optimal = c.rows.find((r) => r.alerts.length === 0) ?? null;
+  const kind = (id: string) => (id.startsWith('maprimerenov') ? t('results.grant') : t('results.loan'));
+  const resources = c.plan.financingNeed + c.plan.surplus - c.plan.remainingToFinance;
+
   return (
     <section>
-      <div className="row between">
-        <a href={href.editor(id)}>← {t('editor.back')}</a>
-        <span className="muted">{t('calc', { date: today })}</span>
-      </div>
-      <h2>
-        {data.name} · {t('results.title')}
-      </h2>
+      <PageHeader
+        breadcrumb={[{ label: t('nav.home'), href: href.home() }, { label: data.name }]}
+        title={t('results.heading')}
+        subtitle={t('calc', { date: today })}
+        actions={
+          <>
+            <Button icon="print" onClick={() => window.print()}>
+              {t('results.print')}
+            </Button>
+            <Button variant="primary" icon="edit" href={href.editor(id)}>
+              {t('results.edit')}
+            </Button>
+          </>
+        }
+      />
 
-      <div className="grid three">
-        <div className="card">
-          <h3>{t('results.project')}</h3>
-          <p className="big num">{eur(c.plan.projectCost)}</p>
-          {!c.projectCostComplete && (
-            <p className="muted">
-              {tbc} {t('results.projectPartial')}
-            </p>
-          )}
-        </div>
-        <div className="card">
-          <h3>{t('results.financing')}</h3>
-          <p className="big num">{eur(c.plan.financingNeed)}</p>
-          <p className="muted">
-            {t('results.remainingToFinance')} : {eur(c.plan.remainingToFinance)}
-            {c.plan.surplus > 0 && ` · ${t('results.surplus')} : ${eur(c.plan.surplus)}`}
-          </p>
+      <div className="grid kpis">
+        <Card>
+          <Stat
+            label={t('results.project')}
+            value={eur(c.plan.projectCost)}
+            sub={
+              c.projectCostComplete ? (
+                t('results.projectSub')
+              ) : (
+                <>
+                  {tbc} {t('results.projectPartial')}
+                </>
+              )
+            }
+          />
+        </Card>
+        <Card>
+          <Stat
+            accent
+            label={t('results.financing')}
+            value={eur(c.plan.financingNeed)}
+            sub={
+              <>
+                {t('results.resources')} : {eur(resources)} · {t('results.remainingToFinance')} :{' '}
+                {eur(c.plan.remainingToFinance)}
+                {c.plan.surplus > 0 && ` · ${t('results.surplus')} : ${eur(c.plan.surplus)}`}
+              </>
+            }
+          />
           {c.uncoveredNeed > 0 && (
             <p>
-              <span className="badge amber">{t('results.uncovered', { amount: eur(c.uncoveredNeed) })}</span>
+              <Badge tone="amber" icon="alert">
+                {t('results.uncovered', { amount: eur(c.uncoveredNeed) })}
+              </Badge>
             </p>
           )}
           {c.postWorksMonthly > 0 && (
-            <p className="muted">{t('results.worksLoanMonthly', { amount: eur(c.postWorksMonthly) })}</p>
+            <p className="stat-sub">{t('results.worksLoanMonthly', { amount: eur(c.postWorksMonthly) })}</p>
           )}
           {c.cashAdvance > 0 && (
-            <p className="muted">{t('results.cashAdvance', { amount: eur(c.cashAdvance) })}</p>
+            <p className="stat-sub">{t('results.cashAdvance', { amount: eur(c.cashAdvance) })}</p>
           )}
-        </div>
-        <div className="card">
-          <h3>{t('results.credit')}</h3>
-          {last ? <p className="big num">{eur(last.creditCost)}</p> : <p className="big">{tbc}</p>}
-          <p className="muted">{t('results.method')}</p>
-          <p className="muted">{t('results.creditIncludes')}</p>
-        </div>
+        </Card>
+        <Card>
+          <Stat
+            label={t('results.credit')}
+            value={last ? eur(last.creditCost) : tbc}
+            sub={last ? t('results.creditSub', { n: last.years }) : t('results.noLoanRows')}
+          />
+          <p className="stat-sub">{t('results.creditIncludes')}</p>
+        </Card>
       </div>
 
       {c.fees && (
         <>
-          <h3>{t(c.fees.partial ? 'results.feesTitleNew' : 'results.feesTitle')}</h3>
-          <dl className="kv card">
-            <dt>{t('results.emoluments')}</dt>
-            <dd className="num">{c.fees.partial ? tbc : eur(c.fees.emolumentsHt)}</dd>
-            <dt>{t('results.vat')}</dt>
-            <dd className="num">{c.fees.partial ? tbc : eur(c.fees.vat)}</dd>
-            <dt>{t('results.csi')}</dt>
-            <dd className="num">{eur(c.fees.csi)}</dd>
-            <dt>{t('results.dmto')}</dt>
-            <dd className="num">{eur(c.fees.dmto)}</dd>
-            <dt>{t('results.formalities')}</dt>
-            <dd className="num">{c.fees.partial ? tbc : eur(c.fees.formalities)}</dd>
-            <dt>
-              <strong>{t('results.total')}</strong>
-            </dt>
-            <dd className="num">
-              <strong>{eur(c.fees.total)}</strong>
-            </dd>
-          </dl>
+          <h2>{t(c.fees.partial ? 'results.feesTitleNew' : 'results.feesTitle')}</h2>
+          <Card flush>
+            <KeyValueTable
+              rows={[
+                { label: t('results.emoluments'), value: c.fees.partial ? tbc : eur(c.fees.emolumentsHt) },
+                { label: t('results.vat'), value: c.fees.partial ? tbc : eur(c.fees.vat) },
+                { label: t('results.csi'), value: eur(c.fees.csi) },
+                { label: t('results.dmto'), value: eur(c.fees.dmto) },
+                { label: t('results.formalities'), value: c.fees.partial ? tbc : eur(c.fees.formalities) },
+                { label: t('results.total'), value: eur(c.fees.total), strong: true },
+              ]}
+            />
+          </Card>
           {c.fees.warnings.map((w) => (
-            <p key={w} className="banner">
+            <Notice key={w} tone="warn">
               {w.startsWith('special_regime')
                 ? t('results.warnSpecial')
                 : w === 'emoluments_not_modelled'
@@ -131,14 +155,10 @@ export function Results({ id }: { id: string }) {
                   : w === 'csi_base_unsettled'
                     ? t('results.warnCsi')
                     : t('results.warnFlat')}
-            </p>
+            </Notice>
           ))}
-          {c.fees.confidence !== 'official' && (
-            <p>
-              <span className="badge amber">{c.fees.confidence}</span>
-            </p>
-          )}
-          <p className="muted">
+          <p className="muted stat-sub">
+            {c.fees.confidence !== 'official' && <Badge tone="amber">{c.fees.confidence}</Badge>}{' '}
             {t('results.sourcesFees')} :{' '}
             {c.fees.sources.map((x, i) => (
               <span key={x.url}>
@@ -152,205 +172,189 @@ export function Results({ id }: { id: string }) {
         </>
       )}
 
-      <h3>{t('results.recap')}</h3>
-      <dl className="kv card">
-        <dt>{t('editor.s2')}</dt>
-        <dd>{commune ? `${commune.name} (${commune.postalCodes[0]})` : (data.communeInsee ?? '—')}</dd>
-        <dt>{t('editor.zoneOfficial')}</dt>
-        <dd>{commune?.zone ? zoneLabel(commune.zone) : tbc}</dd>
-        {data.zoneOverride && (
-          <>
-            <dt>{t('editor.zoneManual')}</dt>
-            <dd>
-              {zoneLabel(data.zoneOverride)}
-              {commune?.zone && commune.zone !== data.zoneOverride && (
-                <>
-                  {' '}
-                  <span className="badge amber">≠ {zoneLabel(commune.zone)}</span>
-                </>
-              )}
-            </dd>
-          </>
-        )}
-        <dt>{t('editor.price')}</dt>
-        <dd className="num">{eur(data.priceCents)}</dd>
-        <dt>{t('editor.works')}</dt>
-        <dd className="num">{eur(data.worksCents)}</dd>
-        <dt>{t('editor.contribution')}</dt>
-        <dd className="num">{eur(data.contributionCents)}</dd>
-      </dl>
-
-      <h3>{t('results.finCosts')}</h3>
-      <table className="card">
-        <tbody>
-          <tr>
-            <td>{t('results.finGuarantee')}</td>
-            <td>
-              {c.financingCosts.guarantee.manual ? (
+      <h2>{t('results.finCosts')}</h2>
+      <Card flush>
+        <KeyValueTable
+          rows={[
+            {
+              label: t('results.finGuarantee'),
+              detail: g.manual ? (
                 t('results.finGuaranteeManual')
-              ) : c.financingCosts.guarantee.kind === null ? (
-                <span className="badge amber">{t('results.finGuaranteeUnset')}</span>
-              ) : c.financingCosts.guarantee.ratePercent === null ? (
-                <span className="badge amber">{t('results.finGuaranteeTbc')}</span>
-              ) : c.financingCosts.guarantee.kind === 'none' ? (
+              ) : g.kind === null ? (
+                <Badge tone="amber">{t('results.finGuaranteeUnset')}</Badge>
+              ) : g.ratePercent === null ? (
+                <Badge tone="amber">{t('results.finGuaranteeTbc')}</Badge>
+              ) : g.kind === 'none' ? (
                 t('editor.guarantee.none')
               ) : (
                 <>
                   {t('results.finGuaranteeEstimate', {
-                    kind: t(`editor.guarantee.${c.financingCosts.guarantee.kind}`),
-                    rate: nf.format(c.financingCosts.guarantee.ratePercent),
-                    base: eur(c.financingCosts.guarantee.base),
+                    kind: t(`editor.guarantee.${g.kind}`),
+                    rate: nf.format(g.ratePercent),
+                    base: eur(g.base),
                   })}{' '}
-                  <span className="badge amber">{c.financingCosts.guarantee.confidence}</span>
+                  <Badge tone="amber">{g.confidence}</Badge>
                 </>
-              )}
-            </td>
-            <td className="num">{eur(c.financingCosts.guarantee.amount)}</td>
-          </tr>
-          <tr>
-            <td>{t('results.finApplication')}</td>
-            <td />
-            <td className="num">{eur(c.financingCosts.application)}</td>
-          </tr>
-          <tr>
-            <td>{t('results.finBroker')}</td>
-            <td />
-            <td className="num">{eur(c.financingCosts.broker)}</td>
-          </tr>
-          <tr>
-            <td>
-              <strong>{t('results.finTotal')}</strong>
-            </td>
-            <td />
-            <td className="num">
-              <strong>{eur(c.financingCosts.total)}</strong>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <p className="muted">{t('results.finNote')}</p>
+              ),
+              value: eur(g.amount),
+            },
+            { label: t('results.finApplication'), value: eur(c.financingCosts.application) },
+            { label: t('results.finBroker'), value: eur(c.financingCosts.broker) },
+            { label: t('results.finTotal'), value: eur(c.financingCosts.total), strong: true },
+          ]}
+        />
+      </Card>
+      <p className="muted stat-sub">{t('results.finNote')}</p>
 
-      <h3>{t('results.aids')}</h3>
-      <table className="card">
-        <thead>
-          <tr>
-            <th>{t('results.aidName')}</th>
-            <th>{t('results.aidKind')}</th>
-            <th>{t('results.aidAmount')}</th>
-            <th>{t('results.aidStatus')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {c.aids.map((a) => (
-            <tr key={a.id}>
-              <td>
-                <strong>{t(`aid.name.${a.id}`)}</strong>
-                {data.selectedAids?.includes(a.id) && a.eligible === true && (
-                  <span className="badge sage">{t('results.inPlan')}</span>
-                )}
-                <details>
-                  <summary>{t('results.why')}</summary>
-                  <ul>
-                    {a.reasons.map((r, i) => (
-                      <li key={`r${i}`}>{t(`aid.${r.code}`, localized(r.params))}</li>
-                    ))}
-                    {a.steps.map((s, i) => (
-                      <li key={`s${i}`} className="muted">
-                        {t(`aid.${s.code}`, localized(s.params))}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="muted">
-                    {t('results.sourcesFees')} ({a.confidence}) :{' '}
-                    {a.sources.map((x, i) => (
-                      <span key={x.url}>
-                        {i > 0 && ' · '}
-                        <a href={x.url} rel="noreferrer" target="_blank">
-                          {x.title.slice(0, 50)}
-                        </a>
-                      </span>
-                    ))}
-                  </p>
-                </details>
-              </td>
-              <td>
-                {a.id.startsWith('maprimerenov') ? `✓ ${t('results.grant')}` : `↻ ${t('results.loan')}`}
-              </td>
-              <td className="num">{a.amount === null ? tbc : eur(a.amount)}</td>
-              <td>
-                {a.eligible === true && <span className="badge sage">{t('results.eligible')}</span>}
-                {a.eligible === false && <span className="badge">{t('results.notEligible')}</span>}
-                {a.eligible === null && <span className="badge amber">{t('results.tbcStatus')}</span>}
-              </td>
+      <h2>{t('results.aids')}</h2>
+      <Card flush className="table-scroll">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>{t('results.aidName')}</th>
+              <th>{t('results.aidStatus')}</th>
+              <th className="num">{t('results.aidAmount')}</th>
             </tr>
+          </thead>
+          {c.aids.map((a) => (
+            <tbody key={a.id}>
+              <tr>
+                <td>
+                  <strong>{t(`aid.name.${a.id}`)}</strong>
+                  <div className="muted stat-sub">{kind(a.id)}</div>
+                  {data.selectedAids?.includes(a.id) && a.eligible === true && (
+                    <>
+                      {' '}
+                      <Badge tone="sage">{t('results.inPlan')}</Badge>
+                    </>
+                  )}
+                </td>
+                <td>
+                  {a.eligible === true && (
+                    <Badge tone="sage" icon="check">
+                      {t('results.eligible')}
+                    </Badge>
+                  )}
+                  {a.eligible === false && <Badge>{t('results.notEligible')}</Badge>}
+                  {a.eligible === null && (
+                    <Badge tone="amber" icon="alert">
+                      {t('results.tbcStatus')}
+                    </Badge>
+                  )}
+                </td>
+                <td className="num">{a.amount === null ? tbc : eur(a.amount)}</td>
+              </tr>
+              <tr>
+                <td colSpan={3} className="explain-cell">
+                  <details>
+                    <summary>{t('results.why')}</summary>
+                    <ul className="explain">
+                      {a.reasons.map((r, i) => (
+                        <li key={`r${i}`}>{t(`aid.${r.code}`, localized(r.params))}</li>
+                      ))}
+                      {a.steps.map((s, i) => (
+                        <li key={`s${i}`} className="muted">
+                          {t(`aid.${s.code}`, localized(s.params))}
+                        </li>
+                      ))}
+                      <li className="muted stat-sub">
+                        {t('results.sourcesFees')} ({a.confidence}) :{' '}
+                        {a.sources.map((x, i) => (
+                          <span key={x.url}>
+                            {i > 0 && ' · '}
+                            <a href={x.url} rel="noreferrer" target="_blank">
+                              {x.title.slice(0, 50)}
+                            </a>
+                          </span>
+                        ))}
+                      </li>
+                    </ul>
+                  </details>
+                </td>
+              </tr>
+            </tbody>
           ))}
-        </tbody>
-      </table>
-      <p className="muted">{t('results.sources')}</p>
+        </table>
+      </Card>
+      <p className="muted stat-sub">{t('results.sources')}</p>
 
-      <h3>{t('results.comparison')}</h3>
+      <h2>{t('results.comparison')}</h2>
       {c.rows.length === 0 ? (
         <p className="muted">{t('results.noLoanRows')}</p>
       ) : (
-        <table className="card">
-          <thead>
-            <tr>
-              <th>{t('results.duration')}</th>
-              <th>{t('results.monthly')}</th>
-              <th>{t('results.withIns')}</th>
-              <th>{t('results.interestCol')}</th>
-              <th>{t('results.insuranceCol')}</th>
-              <th>{t('results.taeg')}</th>
-              <th>{t('results.debt')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {c.rows.map((r) => (
-              <tr key={r.years}>
-                <td>{r.years}</td>
-                <td className="num">{eur(r.monthlyWithoutInsurance)}</td>
-                <td className="num">
-                  {eur(r.peakMonthlyWithInsurance)}
-                  {r.peakMonthlyWithInsurance !== r.monthlyWithInsurance && (
-                    <div className="muted">
-                      {t('results.duringDeferral', { amount: eur(r.monthlyWithInsurance) })}
-                    </div>
-                  )}
-                  {r.postWorksMonthly > 0 && (
-                    <div className="muted">
-                      {t('results.afterWorks', { amount: eur(r.postWorksMonthly) })}
-                    </div>
-                  )}
-                </td>
-                <td className="num">{eur(r.totalInterest)}</td>
-                <td className="num">{eur(r.totalInsurance)}</td>
-                <td className="num">{pct(r.taegPercent)}</td>
-                <td>
-                  {r.debtRatioPercent === null ? tbc : pct(r.debtRatioPercent)}
-                  {r.alerts.map((a) => (
-                    <span key={a.code} className="badge amber">
-                      {a.code === 'debt_ratio'
-                        ? t('results.alertDebt', { limit: a.limit })
-                        : t('results.alertYears', { limit: a.limit })}
-                    </span>
-                  ))}
-                  {r.remainingIncome !== null && (
-                    <div className="muted">
-                      {t('results.remainingIncome')} {eur(r.remainingIncome)}
-                    </div>
-                  )}
-                </td>
+        <Card flush className="table-scroll">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>{t('results.duration')}</th>
+                <th className="num">{t('results.monthly')}</th>
+                <th className="num">{t('results.withIns')}</th>
+                <th className="num">{t('results.interestCol')}</th>
+                <th className="num">{t('results.insuranceCol')}</th>
+                <th className="num">{t('results.taeg')}</th>
+                <th>{t('results.debt')}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {c.rows.map((r) => (
+                <tr key={r.years} className={optimal === r ? 'highlight' : undefined}>
+                  <td>
+                    <strong>{t('chart.years', { n: r.years })}</strong>
+                    {optimal === r && (
+                      <>
+                        {' '}
+                        <Badge tone="sage">{t('results.optimal')}</Badge>
+                      </>
+                    )}
+                  </td>
+                  <td className="num">{eur(r.monthlyWithoutInsurance)}</td>
+                  <td className="num">
+                    {eur(r.peakMonthlyWithInsurance)}
+                    {r.peakMonthlyWithInsurance !== r.monthlyWithInsurance && (
+                      <div className="muted stat-sub">
+                        {t('results.duringDeferral', { amount: eur(r.monthlyWithInsurance) })}
+                      </div>
+                    )}
+                    {r.postWorksMonthly > 0 && (
+                      <div className="muted stat-sub">
+                        {t('results.afterWorks', { amount: eur(r.postWorksMonthly) })}
+                      </div>
+                    )}
+                  </td>
+                  <td className="num">{eur(r.totalInterest)}</td>
+                  <td className="num">{eur(r.totalInsurance)}</td>
+                  <td className="num">{pct(r.taegPercent)}</td>
+                  <td>
+                    {pct(r.debtRatioPercent)}
+                    {r.alerts.map((a) => (
+                      <div key={a.code}>
+                        <Badge tone="amber" icon="alert">
+                          {a.code === 'debt_ratio'
+                            ? t('results.alertDebt', { limit: a.limit })
+                            : t('results.alertYears', { limit: a.limit })}
+                        </Badge>
+                      </div>
+                    ))}
+                    {r.remainingIncome !== null && (
+                      <div className="muted stat-sub">
+                        {t('results.remainingIncome')} {eur(r.remainingIncome)}
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
       )}
-      <p className="muted">{t('results.taegNote')}</p>
+      <p className="muted stat-sub">{t('results.taegNote')}</p>
 
-      <h3>{t('results.chart')}</h3>
-      <div className="charts-grid">
-        <div className="card">
-          <h4>{t('chart.planTitle')}</h4>
+      <h2>
+        <Icon name="chart" /> {t('results.chart')}
+      </h2>
+      <div className="grid cards">
+        <Card>
+          <h3>{t('chart.planTitle')}</h3>
           <StackedBars
             title={t('chart.planTitle')}
             format={eur}
@@ -375,23 +379,17 @@ export function Results({ id }: { id: string }) {
                   {
                     tone: 4,
                     label: t('chart.fixed'),
-                    value: Math.max(
-                      0,
-                      c.plan.financingNeed +
-                        c.plan.surplus -
-                        c.plan.remainingToFinance -
-                        data.contributionCents,
-                    ),
+                    value: Math.max(0, resources - data.contributionCents),
                   },
                   { tone: 2, label: t('chart.remaining'), value: c.plan.remainingToFinance },
                 ],
               },
             ]}
           />
-        </div>
+        </Card>
         {c.rows.length > 0 && (
-          <div className="card">
-            <h4>{t('chart.monthlyTitle')}</h4>
+          <Card>
+            <h3>{t('chart.monthlyTitle')}</h3>
             <BarChart
               title={t('chart.monthlyTitle')}
               format={eur}
@@ -401,19 +399,50 @@ export function Results({ id }: { id: string }) {
               }))}
               reference={monthlyLimit}
             />
-          </div>
+          </Card>
         )}
         {c.rows.length > 0 && (
-          <div className="card">
-            <h4>{t('chart.costTitle')}</h4>
+          <Card>
+            <h3>{t('chart.costTitle')}</h3>
             <BarChart
               title={t('chart.costTitle')}
               format={eur}
               bars={c.rows.map((r) => ({ label: t('chart.years', { n: r.years }), value: r.creditCost }))}
             />
-          </div>
+          </Card>
         )}
       </div>
+
+      <h2>{t('results.recap')}</h2>
+      <Card flush>
+        <KeyValueTable
+          rows={[
+            {
+              label: t('editor.s2'),
+              value: commune ? `${commune.name} (${commune.postalCodes[0]})` : (data.communeInsee ?? '—'),
+            },
+            { label: t('editor.zoneOfficial'), value: commune?.zone ? zoneLabel(commune.zone) : tbc },
+            ...(data.zoneOverride
+              ? [
+                  {
+                    label: t('editor.zoneManual'),
+                    value: (
+                      <>
+                        {zoneLabel(data.zoneOverride)}{' '}
+                        {commune?.zone && commune.zone !== data.zoneOverride && (
+                          <Badge tone="amber">≠ {zoneLabel(commune.zone)}</Badge>
+                        )}
+                      </>
+                    ),
+                  },
+                ]
+              : []),
+            { label: t('editor.price'), value: eur(data.priceCents) },
+            { label: t('editor.works'), value: eur(data.worksCents) },
+            { label: t('editor.contribution'), value: eur(data.contributionCents) },
+          ]}
+        />
+      </Card>
     </section>
   );
 }
