@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SimulationInput } from '../domain/simulation';
 import { alerts, cents, debtRatioPercent } from './index';
+import { amortize } from './amortization';
 import { computeSimulation } from './compute';
 
 const sim = (over: Partial<SimulationInput> = {}): SimulationInput => ({
@@ -285,7 +286,9 @@ describe('Action Logement in the financing plan', () => {
     });
     expect(off.aids.find((a) => a.id === 'al_pret_accession')!.amount).toBe(3_000_000);
     expect(on.plan.remainingToFinance).toBe(off.plan.remainingToFinance - 3_000_000);
-    expect(on.rows[0]!.monthlyWithoutInsurance - off.rows[0]!.monthlyWithoutInsurance).toBeLessThan(
+    // bank loan on the smaller remaining amount (3,5 % / 20 years) + Action Logement 30 000 € at 1 % / 25 years = 113,06 €
+    const bankOn = amortize({ principal: on.plan.remainingToFinance, months: 240, annualRatePercent: 3.5 }).monthlyPayment;
+    expect(on.rows[0]!.monthlyWithoutInsurance).toBe(bankOn + 11_306);
       11_306 + 1,
     ); // bank loan shrinks by 30 000 €
   });
