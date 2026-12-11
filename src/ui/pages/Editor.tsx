@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { financingHints } from '../../rules/financingCosts';
 import { SimulationInputSchema, type SimulationInput } from '../../domain/simulation';
@@ -19,7 +19,6 @@ import {
   NumberField,
   Section,
   SelectField,
-  Switch,
   TextField,
   ToggleGroup,
   TriState,
@@ -69,6 +68,50 @@ export function Editor({ id }: { id: string }) {
     });
   };
 
+  // Steps: only the first one is open on arrival. A step opens the next one once its key fields are filled,
+  // and Tab out of its last control moves on to the first field of the next step, open or not.
+  const [open, setOpen] = useState([true, false, false, false, false]);
+  const [focusStep, setFocusStep] = useState<number | null>(null);
+  const done = data
+    ? [
+        data.priceCents > 0,
+        !!data.communeInsee,
+        !!data.netMonthlyIncomeCents && !!data.occupants && !!data.referenceIncomeCents,
+        data.loans.length > 0 && data.guaranteeKind !== undefined,
+      ]
+    : [];
+  const prevDone = useRef<boolean[] | null>(null);
+  useEffect(() => {
+    if (!data) return;
+    const before = prevDone.current;
+    prevDone.current = done;
+    if (!before) return; // the state found on arrival opens nothing
+    const next = done.findIndex((d, i) => d && !before[i]);
+    if (next >= 0) setOpen((o) => o.map((v, i) => v || i === next + 1));
+  }, [done.join(',')]);
+  useEffect(() => {
+    if (focusStep === null) return;
+    document
+      .querySelector<HTMLElement>(
+        `[data-section="${focusStep + 1}"] .section-body :is(input:not([type=hidden]), select, textarea, button)`,
+      )
+      ?.focus();
+    setFocusStep(null);
+  }, [focusStep]);
+  const step = (n: number) => ({
+    number: n,
+    open: open[n - 1] ?? false,
+    onOpenChange: (v: boolean) =>
+      setOpen((o) => (o[n - 1] === v ? o : o.map((x, i) => (i === n - 1 ? v : x)))),
+    onTabOut:
+      n < 5
+        ? () => {
+            setOpen((o) => o.map((x, i) => x || i === n));
+            setFocusStep(n);
+          }
+        : undefined,
+  });
+
   if (data === undefined) return <p className="muted">{t('home.loading')}</p>;
   if (data === null)
     return (
@@ -84,23 +127,6 @@ export function Editor({ id }: { id: string }) {
     update({ loans: data.loans.map((l, k) => (k === i ? { ...l, ...patch } : l)) });
   const hints = financingHints(new Date().toISOString().slice(0, 10));
   const unknownOpt = { value: '', label: t('editor.unknown') };
-  const aidOn = (aid: string) => data.selectedAids?.includes(aid) ?? false;
-  const setAid = (aid: string, on: boolean) =>
-    update({
-      selectedAids: on
-        ? [...(data.selectedAids ?? []), aid]
-        : (data.selectedAids ?? []).filter((x) => x !== aid),
-    });
-  const aidPanel = (aid: string, helpKey: string, labelKey: string, body?: ReactNode) => (
-    <Section
-      title={t(`aid.name.${aid}`)}
-      badge={aidOn(aid) && <Badge tone="sage">{t('editor.inPlan')}</Badge>}
-    >
-      <Switch label={t(labelKey)} help={t(helpKey)} checked={aidOn(aid)} onChange={(on) => setAid(aid, on)} />
-      {body}
-    </Section>
-  );
-
   // Live summary: everything is recomputed from the inputs with today's date (ADR-016).
   const c = computeFor(data, communes?.index);
   const row = headlineRow(c.rows);
@@ -139,7 +165,7 @@ export function Editor({ id }: { id: string }) {
           </div>
         )}
 
-        <Section number={1} title={t('editor.s1')} defaultOpen>
+        <Section {...step(1)} title={t('editor.s1')}>
           <SelectField
             label={t('editor.usage')}
             value={data.usage}
@@ -205,7 +231,7 @@ export function Editor({ id }: { id: string }) {
           />
         </Section>
 
-        <Section number={2} title={t('editor.s2')} defaultOpen>
+        <Section {...step(2)} title={t('editor.s2')}>
           <div className="field wide">
             <CommunePicker code={data.communeInsee} onChange={(v) => update({ communeInsee: v })} />
           </div>
@@ -228,7 +254,7 @@ export function Editor({ id }: { id: string }) {
           />
         </Section>
 
-        <Section number={3} title={t('editor.s3')}>
+        <Section {...step(3)} title={t('editor.s3')}>
           <MoneyField
             label={t('editor.netIncome')}
             cents={data.netMonthlyIncomeCents ?? 0}
@@ -279,7 +305,7 @@ export function Editor({ id }: { id: string }) {
           <p className="field-hint wide">{t('editor.householdSoon')}</p>
         </Section>
 
-        <Section number={4} title={t('editor.s4')} defaultOpen>
+        <Section {...step(4)} title={t('editor.s4')}>
           <MoneyField
             label={t('editor.contribution')}
             cents={data.contributionCents}
@@ -422,135 +448,122 @@ export function Editor({ id }: { id: string }) {
           )}
         </Section>
 
-        <Section number={5} title={t('editor.s5')}>
+        <Section {...step(5)} title={t('editor.s5')}>
           <p className="field-hint wide">{t('editor.aidsIntro')}</p>
+          {data.usage !== 'primary' ? (
+            <p className="field-hint wide">{t('editor.aidsPrimaryOnly')}</p>
+          ) : (
+            <>
+              <h3 className="sub-title">{t('editor.pelTitle')}</h3>
+              <TextField
+                type="date"
+                label={t('editor.pelOpenedOn')}
+                value={data.pelOpenedOn ?? ''}
+                onChange={(v) => update({ pelOpenedOn: v || undefined })}
+              />
+              <MoneyField
+                label={t('editor.pelRights')}
+                cents={data.pelRightsCents ?? 0}
+                onChange={(v) => update({ pelRightsCents: v || undefined })}
+              />
+              <NumberField
+                label={t('editor.pelYears')}
+                value={data.pelYears}
+                min={2}
+                max={15}
+                suffix={t('editor.yearsUnit')}
+                onChange={(v) => update({ pelYears: v })}
+              />
+              <TriState
+                label={t('editor.pelTerm')}
+                value={data.pelPlanTermReached}
+                onChange={(v) => update({ pelPlanTermReached: v })}
+              />
+              {data.worksCents > 0 && (
+                <>
+                  <h3 className="sub-title">{t('editor.alwTitle')}</h3>
+                  <TriState
+                    label={t('editor.alwEligible')}
+                    value={data.alWorksEligible}
+                    onChange={(v) => update({ alWorksEligible: v })}
+                  />
+                  <NumberField
+                    label={t('editor.alwYears')}
+                    value={data.alWorksYears}
+                    min={1}
+                    max={10}
+                    suffix={t('editor.yearsUnit')}
+                    onChange={(v) => update({ alWorksYears: v })}
+                  />
+                  <h3 className="sub-title">{t('editor.ecoTitle')}</h3>
+                  <SelectField
+                    label={t('editor.ecoCategory')}
+                    value={data.ecoWorksCategory ?? ''}
+                    options={[
+                      unknownOpt,
+                      ...(['windows', 'single', 'two', 'three_plus', 'global', 'anc'] as const).map((k) => ({
+                        value: k,
+                        label: t(`editor.ecoCat.${k}`),
+                      })),
+                    ]}
+                    onChange={(v) =>
+                      update({ ecoWorksCategory: (v || undefined) as SimulationInput['ecoWorksCategory'] })
+                    }
+                  />
+                  <MoneyField
+                    label={t('editor.ecoWorks')}
+                    cents={data.ecoWorksCents ?? 0}
+                    onChange={(v) => update({ ecoWorksCents: v || undefined })}
+                  />
+                  <TriState
+                    label={t('editor.over2Years')}
+                    value={data.dwellingOver2Years}
+                    onChange={(v) => update({ dwellingOver2Years: v })}
+                  />
+                  <TriState
+                    label={t('editor.rge')}
+                    value={data.rgeContractors}
+                    onChange={(v) => update({ rgeContractors: v })}
+                  />
+                  {data.ecoWorksCategory === 'global' && (
+                    <TriState
+                      label={t('editor.ecoGlobal')}
+                      value={data.ecoGlobalConditionsMet}
+                      onChange={(v) => update({ ecoGlobalConditionsMet: v })}
+                    />
+                  )}
+                  <h3 className="sub-title">{t('editor.mprTitle')}</h3>
+                  <MoneyField
+                    label={t('editor.mprWorks')}
+                    cents={data.mprWorksHtCents ?? 0}
+                    onChange={(v) => update({ mprWorksHtCents: v || undefined })}
+                  />
+                  <SelectField
+                    label={t('editor.insulationPosts')}
+                    value={data.insulationPosts === undefined ? '' : String(data.insulationPosts)}
+                    options={[
+                      unknownOpt,
+                      ...[0, 1, 2, 3, 4].map((k) => ({ value: String(k), label: String(k) })),
+                    ]}
+                    onChange={(v) => update({ insulationPosts: v === '' ? undefined : Number(v) })}
+                  />
+                  <TriState
+                    label={t('editor.over15Years')}
+                    value={data.dwellingOver15Years}
+                    onChange={(v) => update({ dwellingOver15Years: v })}
+                  />
+                  {data.propertyType === 'house' && (
+                    <TriState
+                      label={t('editor.fossil')}
+                      value={data.fossilHeatingAfterWorks}
+                      onChange={(v) => update({ fossilHeatingAfterWorks: v })}
+                    />
+                  )}
+                </>
+              )}
+            </>
+          )}
         </Section>
-        {aidPanel('ptz', 'editor.includePtzHelp', 'editor.includePtz')}
-        {aidPanel('al_pret_accession', 'editor.includeAlHelp', 'editor.includeAl')}
-        {aidPanel(
-          'pel_loan',
-          'editor.includePelHelp',
-          'editor.includePel',
-          <>
-            <TextField
-              type="date"
-              label={t('editor.pelOpenedOn')}
-              value={data.pelOpenedOn ?? ''}
-              onChange={(v) => update({ pelOpenedOn: v || undefined })}
-            />
-            <MoneyField
-              label={t('editor.pelRights')}
-              cents={data.pelRightsCents ?? 0}
-              onChange={(v) => update({ pelRightsCents: v || undefined })}
-            />
-            <NumberField
-              label={t('editor.pelYears')}
-              value={data.pelYears}
-              min={2}
-              max={15}
-              suffix={t('editor.yearsUnit')}
-              onChange={(v) => update({ pelYears: v })}
-            />
-            <TriState
-              label={t('editor.pelTerm')}
-              value={data.pelPlanTermReached}
-              onChange={(v) => update({ pelPlanTermReached: v })}
-            />
-          </>,
-        )}
-        {aidPanel(
-          'al_pret_travaux',
-          'editor.includeAlwHelp',
-          'editor.includeAlw',
-          <>
-            <TriState
-              label={t('editor.alwEligible')}
-              value={data.alWorksEligible}
-              onChange={(v) => update({ alWorksEligible: v })}
-            />
-            <NumberField
-              label={t('editor.alwYears')}
-              value={data.alWorksYears}
-              min={1}
-              max={10}
-              suffix={t('editor.yearsUnit')}
-              onChange={(v) => update({ alWorksYears: v })}
-            />
-          </>,
-        )}
-        {aidPanel(
-          'eco_ptz',
-          'editor.includeEcoHelp',
-          'editor.includeEco',
-          <>
-            <SelectField
-              label={t('editor.ecoCategory')}
-              value={data.ecoWorksCategory ?? ''}
-              options={[
-                unknownOpt,
-                ...(['windows', 'single', 'two', 'three_plus', 'global', 'anc'] as const).map((k) => ({
-                  value: k,
-                  label: t(`editor.ecoCat.${k}`),
-                })),
-              ]}
-              onChange={(v) =>
-                update({ ecoWorksCategory: (v || undefined) as SimulationInput['ecoWorksCategory'] })
-              }
-            />
-            <MoneyField
-              label={t('editor.ecoWorks')}
-              cents={data.ecoWorksCents ?? 0}
-              onChange={(v) => update({ ecoWorksCents: v || undefined })}
-            />
-            <TriState
-              label={t('editor.over2Years')}
-              value={data.dwellingOver2Years}
-              onChange={(v) => update({ dwellingOver2Years: v })}
-            />
-            <TriState
-              label={t('editor.rge')}
-              value={data.rgeContractors}
-              onChange={(v) => update({ rgeContractors: v })}
-            />
-            {data.ecoWorksCategory === 'global' && (
-              <TriState
-                label={t('editor.ecoGlobal')}
-                value={data.ecoGlobalConditionsMet}
-                onChange={(v) => update({ ecoGlobalConditionsMet: v })}
-              />
-            )}
-          </>,
-        )}
-        {aidPanel(
-          'maprimerenov_ampleur',
-          'editor.includeMprHelp',
-          'editor.includeMpr',
-          <>
-            <MoneyField
-              label={t('editor.mprWorks')}
-              cents={data.mprWorksHtCents ?? 0}
-              onChange={(v) => update({ mprWorksHtCents: v || undefined })}
-            />
-            <SelectField
-              label={t('editor.insulationPosts')}
-              value={data.insulationPosts === undefined ? '' : String(data.insulationPosts)}
-              options={[unknownOpt, ...[0, 1, 2, 3, 4].map((k) => ({ value: String(k), label: String(k) }))]}
-              onChange={(v) => update({ insulationPosts: v === '' ? undefined : Number(v) })}
-            />
-            <TriState
-              label={t('editor.over15Years')}
-              value={data.dwellingOver15Years}
-              onChange={(v) => update({ dwellingOver15Years: v })}
-            />
-            {data.propertyType === 'house' && (
-              <TriState
-                label={t('editor.fossil')}
-                value={data.fossilHeatingAfterWorks}
-                onChange={(v) => update({ fossilHeatingAfterWorks: v })}
-              />
-            )}
-          </>,
-        )}
       </div>
 
       <aside className="sticky stack" aria-label={t('editor.recap')}>

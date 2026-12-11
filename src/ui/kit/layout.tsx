@@ -133,29 +133,52 @@ export function Stat({
   );
 }
 
-/** Collapsible block. With `number` it is a numbered step of the editor; without, a plain panel (aids). */
+const FOCUSABLE = 'input:not([type=hidden]), select, textarea, button, [tabindex]:not([tabindex="-1"])';
+
+/** Numbered, collapsible step of the editor. Controlled, so the page can open the next step when this one is done.
+ *  Tab on the last control hands over to `onTabOut` (the page opens the next step and focuses its first field). */
 export function Section({
   number,
   title,
-  badge,
-  defaultOpen,
+  open,
+  onOpenChange,
+  onTabOut,
   children,
 }: {
-  number?: number;
+  number: number;
   title: string;
-  badge?: ReactNode;
-  defaultOpen?: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onTabOut?: () => void;
   children: ReactNode;
 }) {
   return (
-    <details className={cx('card', 'section', number === undefined && 'plain')} open={defaultOpen}>
+    <details
+      className="card section"
+      data-section={number}
+      open={open}
+      onToggle={(e) => onOpenChange(e.currentTarget.open)}
+    >
       <summary>
-        {number !== undefined && <span className="section-num">{number}</span>}
+        <span className="section-num">{number}</span>
         <span className="section-title">{title}</span>
-        {badge}
         <Icon name="chevronDown" />
       </summary>
-      <div className="section-body">{children}</div>
+      <div
+        className="section-body"
+        onKeyDown={(e) => {
+          if (e.key !== 'Tab' || e.shiftKey || !onTabOut) return;
+          const items = [...e.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+            (el) => !(el as HTMLInputElement).disabled && el.offsetParent !== null,
+          );
+          if (items.length > 0 && items[items.length - 1] === e.target) {
+            e.preventDefault();
+            onTabOut();
+          }
+        }}
+      >
+        {children}
+      </div>
     </details>
   );
 }

@@ -179,7 +179,7 @@
     "brokerFee": "Brokerage fee (€)",
     "finCostsHints": "Orders of magnitude ({{confidence}}, never applied by default): average application fee {{app}} for {{basis}} borrowed; flat brokerage {{min}} to {{max}}. The guarantee rate used is indicative: enter the amount from your offer as soon as you have it.",
     "s5": "Aids and subsidised loans",
-    "aidsIntro": "Aids are assessed on the results screen. Switch on the ones you want to count in the financing plan.",
+    "aidsIntro": "Only the information needed to compute the aids is asked. Applicable aids are picked automatically on the results screen, where you can switch them off.",
     "inPlan": "In the plan",
     "recap": "Summary",
     "projectCost": "Project cost",
@@ -191,7 +191,8 @@
     "fullAnalysis": "See the full analysis",
     "privacy": "Your data stays in this browser. Nothing is sent to third parties.",
     "partial": "partial",
-    "yearsUnit": "yrs"
+    "yearsUnit": "yrs",
+    "aidsPrimaryOnly": "The aids in this simulator apply to a main home: no extra information is needed for this use."
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -276,7 +277,10 @@
     "financingNeed": "Financing need",
     "resources": "Contributions and aids",
     "creditSub": "Over {{n}} years (interest, insurance, guarantee, application fee)",
-    "optimal": "Optimal"
+    "optimal": "Optimal",
+    "aidsAuto": "Applicable aids are picked automatically. Switch off the ones you do not want to count.",
+    "aidsManual": "Selection changed manually.",
+    "aidsReset": "Back to automatic selection"
   },
   "wizard": {
     "title": "Where to store your simulations?",

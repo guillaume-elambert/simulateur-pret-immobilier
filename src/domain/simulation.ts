@@ -89,6 +89,7 @@ export const SimulationInputSchema = z
     referenceIncomeCents: cents.optional(),
     dpeAfterWorks: z.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G']).optional(),
     /** Aids the user chose to include in the financing plan (a choice, not a result). */
+    /** Undefined = automatic (all applicable aids). An explicit list is the user's override on the results page. */
     selectedAids: z.array(z.string()).optional(),
     /** Durations (years) compared in the results table. */
     comparedYears: z.array(z.number().int().min(1).max(40)).optional(),

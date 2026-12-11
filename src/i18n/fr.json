@@ -179,7 +179,7 @@
     "brokerFee": "Frais de courtage (€)",
     "finCostsHints": "Ordres de grandeur ({{confidence}}, non appliqués d'office) : frais de dossier moyens {{app}} pour {{basis}} empruntés ; courtage forfaitaire de {{min}} à {{max}}. Le taux de garantie utilisé est indicatif : saisissez le montant de votre offre dès que vous l'avez.",
     "s5": "Aides et prêts aidés",
-    "aidsIntro": "Les aides sont évaluées dans l'écran de résultats. Activez celles que vous voulez compter dans le plan de financement.",
+    "aidsIntro": "Seules les informations nécessaires au calcul des aides sont demandées. Les aides applicables sont retenues automatiquement dans l'écran de résultats, où vous pouvez les désactiver.",
     "inPlan": "Dans le plan",
     "recap": "Récapitulatif",
     "projectCost": "Coût du projet",
@@ -191,7 +191,8 @@
     "fullAnalysis": "Voir l'analyse complète",
     "privacy": "Vos données restent dans ce navigateur. Aucune information n'est transmise à des tiers.",
     "partial": "partiel",
-    "yearsUnit": "ans"
+    "yearsUnit": "ans",
+    "aidsPrimaryOnly": "Les aides de ce simulateur concernent la résidence principale : aucune information supplémentaire n'est nécessaire pour cet usage."
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -276,7 +277,10 @@
     "financingNeed": "Besoin de financement",
     "resources": "Apports et aides",
     "creditSub": "Sur {{n}} ans (intérêts, assurance, garantie, dossier)",
-    "optimal": "Optimal"
+    "optimal": "Optimal",
+    "aidsAuto": "Les aides applicables sont retenues automatiquement. Désactivez celles que vous ne voulez pas compter.",
+    "aidsManual": "Sélection modifiée manuellement.",
+    "aidsReset": "Revenir à la sélection automatique"
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SimulationInput } from '../../domain/simulation';
 import { computeSimulation } from '../../engine/compute';
@@ -11,15 +11,28 @@ import { hcsfLimits } from '../../rules/hcsf';
 import { BarChart } from '../charts/BarChart';
 import { StackedBars } from '../charts/StackedBars';
 import { Warnings } from '../Warnings';
-import { Badge, Button, Card, Icon, KeyValueTable, Notice, PageHeader, Stat } from '../kit';
+import { Badge, Button, Switch, Card, Icon, KeyValueTable, Notice, PageHeader, Stat } from '../kit';
 
 export function Results({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
   const [data, setData] = useState<SimulationInput | null | undefined>(undefined);
   const { data: communes } = useCommunes();
+  const rev = useRef(0);
   useEffect(() => {
-    void adapter.get(id).then((s) => setData(s && !s.deletedAt ? s.data : null));
+    void adapter.get(id).then((s) => {
+      rev.current = s?.rev ?? 0;
+      setData(s && !s.deletedAt ? s.data : null);
+    });
   }, [id]);
+  // Aids are picked automatically (selectedAids undefined); an explicit list is the user's override, saved as an input.
+  const saveAids = (next: string[] | undefined) => {
+    if (!data) return;
+    const updated = { ...data, selectedAids: next };
+    setData(updated);
+    void adapter.putIfRev(id, rev.current, updated, new Date().toISOString()).then((r) => {
+      if (r.ok) rev.current = r.rev;
+    });
+  };
   if (data === undefined) return <p className="muted">{t('home.loading')}</p>;
   if (data === null)
     return (
@@ -225,11 +238,16 @@ export function Results({ id }: { id: string }) {
                 <td>
                   <strong>{t(`aid.name.${a.id}`)}</strong>
                   <div className="muted stat-sub">{kind(a.id)}</div>
-                  {data.selectedAids?.includes(a.id) && a.eligible === true && (
-                    <>
-                      {' '}
-                      <Badge tone="sage">{t('results.inPlan')}</Badge>
-                    </>
+                  {a.eligible === true && (
+                    <Switch
+                      label={t('results.inPlan')}
+                      checked={data.selectedAids === undefined || data.selectedAids.includes(a.id)}
+                      onChange={(on) => {
+                        const current =
+                          data.selectedAids ?? c.aids.filter((x) => x.eligible === true).map((x) => x.id);
+                        saveAids(on ? [...new Set([...current, a.id])] : current.filter((x) => x !== a.id));
+                      }}
+                    />
                   )}
                 </td>
                 <td>
@@ -279,6 +297,14 @@ export function Results({ id }: { id: string }) {
           ))}
         </table>
       </Card>
+      <p className="muted stat-sub">
+        {data.selectedAids === undefined ? t('results.aidsAuto') : t('results.aidsManual')}{' '}
+        {data.selectedAids !== undefined && (
+          <Button variant="ghost" onClick={() => saveAids(undefined)}>
+            {t('results.aidsReset')}
+          </Button>
+        )}
+      </p>
       <p className="muted stat-sub">{t('results.sources')}</p>
 
       <h2>{t('results.comparison')}</h2>

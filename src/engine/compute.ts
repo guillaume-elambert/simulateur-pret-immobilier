@@ -91,7 +91,8 @@ export function computeSimulation(
         ? newDwellingFees({ priceCents: price, date })
         : null; // land + construction: not modelled yet
   const feesTotal = fees?.total ?? cents(0);
-  const chosen = (id: string) => sim.selectedAids?.includes(id) ?? false;
+  // No explicit choice = automatic: every aid that turns out applicable is used. An explicit list overrides it.
+  const chosen = (id: string) => sim.selectedAids === undefined || sim.selectedAids.includes(id);
   const eco = evaluateEcoPtz({
     usage: sim.usage,
     acquisition: sim.acquisition,

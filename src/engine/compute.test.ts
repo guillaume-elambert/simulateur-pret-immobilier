@@ -238,7 +238,7 @@ describe('PTZ in the financing plan', () => {
     expect(computeSimulation(ptzSim(), '2026-12-11').aids[0]!.eligible).toBeNull(); // no zone: undecidable
   });
   it('is only added to the plan when the user selected it', () => {
-    const off = computeSimulation(ptzSim(), '2026-12-11', { zone: 'B1' });
+    const off = computeSimulation(ptzSim({ selectedAids: [] }), '2026-12-11', { zone: 'B1' });
     const on = computeSimulation(ptzSim({ selectedAids: ['ptz'] }), '2026-12-11', { zone: 'B1' });
     expect(on.plan.remainingToFinance).toBe(off.plan.remainingToFinance - 8_100_000);
   });
@@ -280,7 +280,7 @@ describe('Action Logement in the financing plan', () => {
     });
 
   it('evaluates and, when chosen, adds a 30 000 € loan at 1 % over 25 years', () => {
-    const off = computeSimulation(alSim(), '2026-12-11', { zone: 'B1' });
+    const off = computeSimulation(alSim({ selectedAids: [] }), '2026-12-11', { zone: 'B1' });
     const on = computeSimulation(alSim({ selectedAids: ['al_pret_accession'] }), '2026-12-11', {
       zone: 'B1',
     });
@@ -407,7 +407,7 @@ describe('eco-PTZ in the plan and its effect on the PTZ cost', () => {
   const get = (c: ReturnType<typeof computeSimulation>, id: string) => c.aids.find((a) => a.id === id)!;
 
   it('evaluates the eco-PTZ without any household data and adds it as a 0 % loan over 15 years when chosen', () => {
-    const off = computeSimulation(ecoSim(), '2026-12-11', { zone: 'C' });
+    const off = computeSimulation(ecoSim({ selectedAids: [] }), '2026-12-11', { zone: 'C' });
     const on = computeSimulation(ecoSim({ selectedAids: ['eco_ptz'] }), '2026-12-11', { zone: 'C' });
     expect(get(off, 'eco_ptz').amount).toBe(2_000_000);
     expect(on.plan.remainingToFinance).toBe(off.plan.remainingToFinance - 2_000_000);
@@ -467,7 +467,7 @@ describe("MaPrimeRénov' in the plan and eco-PTZ cap", () => {
     c.aids.find((a) => a.id === 'maprimerenov_ampleur')!;
 
   it('computes the grant (blue, 40 000 € HT capped at 30 000 € x 80 % = 24 000 €) without touching the loan', () => {
-    const off = computeSimulation(mprSim(), '2026-12-11', { zone: 'B1' });
+    const off = computeSimulation(mprSim({ selectedAids: [] }), '2026-12-11', { zone: 'B1' });
     const on = computeSimulation(mprSim({ selectedAids: ['maprimerenov_ampleur'] }), '2026-12-11', {
       zone: 'B1',
     });
@@ -537,7 +537,7 @@ describe('Action Logement works loan in the plan', () => {
   const get = (c: ReturnType<typeof computeSimulation>) => c.aids.find((a) => a.id === 'al_pret_travaux')!;
 
   it('evaluates 10 000 € for 15 000 € of works and counts it as cash to advance only when chosen, without touching the loan', () => {
-    const off = computeSimulation(wSim(), '2026-12-11', {});
+    const off = computeSimulation(wSim({ selectedAids: [] }), '2026-12-11', {});
     const on = computeSimulation(wSim({ selectedAids: ['al_pret_travaux'] }), '2026-12-11', {});
     expect(get(off).amount).toBe(1_000_000);
     expect(off.cashAdvance).toBe(0);
@@ -643,7 +643,7 @@ describe('PEL loan in the plan', () => {
   const get = (c: ReturnType<typeof computeSimulation>) => c.aids.find((a) => a.id === 'pel_loan')!;
 
   it('evaluates 19 198,71 € (rights 2 000 €, 3,20 %, 15 years) and adds it as a 3,20 % loan when chosen', () => {
-    const off = computeSimulation(pelSim(), '2026-12-11', {});
+    const off = computeSimulation(pelSim({ selectedAids: [] }), '2026-12-11', {});
     const on = computeSimulation(pelSim({ selectedAids: ['pel_loan'] }), '2026-12-11', {});
     expect(get(off).amount).toBe(1_919_871);
     expect(on.plan.remainingToFinance).toBe(off.plan.remainingToFinance - 1_919_871);
@@ -654,11 +654,18 @@ describe('PEL loan in the plan', () => {
     }).monthlyPayment;
     expect(on.rows[0]!.monthlyWithoutInsurance).toBe(bankOn + 13_444); // 134,44 € over 180 months
   });
+  it('is picked automatically when the selection is left undefined, and an explicit list overrides it', () => {
+    const auto = computeSimulation(pelSim(), '2026-12-11', {});
+    const on = computeSimulation(pelSim({ selectedAids: ['pel_loan'] }), '2026-12-11', {});
+    const off = computeSimulation(pelSim({ selectedAids: [] }), '2026-12-11', {});
+    expect(auto.plan.remainingToFinance).toBe(on.plan.remainingToFinance);
+    expect(auto.plan.remainingToFinance).toBe(off.plan.remainingToFinance - 1_919_871);
+  });
   it('is not added when only evaluated, nor when the plan has not reached its term', () => {
     expect(
       computeSimulation(pelSim({ pelPlanTermReached: false, selectedAids: ['pel_loan'] }), '2026-12-11', {})
         .plan.remainingToFinance,
-    ).toBe(computeSimulation(pelSim(), '2026-12-11', {}).plan.remainingToFinance);
+    ).toBe(computeSimulation(pelSim({ selectedAids: [] }), '2026-12-11', {}).plan.remainingToFinance);
   });
 });
 
