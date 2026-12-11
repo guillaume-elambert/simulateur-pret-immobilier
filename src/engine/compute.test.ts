@@ -553,3 +553,69 @@ describe('Action Logement works loan in the plan', () => {
     ).toBeNull();
   });
 });
+
+describe('after-works amounts: caps and burden', () => {
+  const bank = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 20,
+    annualRatePercent: 3.5,
+    insuranceRatePercent: 0,
+  } as const;
+  const base = (over: Partial<SimulationInput> = {}) =>
+    sim({
+      acquisition: 'existing',
+      propertyType: 'apartment',
+      communeInsee: '33063',
+      priceCents: 15_000_000,
+      worksCents: 4_000_000,
+      contributionCents: 0,
+      loans: [bank],
+      comparedYears: [20],
+      occupants: 1,
+      referenceIncomeN1Cents: 1_736_300,
+      dwellingOver15Years: true,
+      dpeBeforeWorks: 'F',
+      dpeAfterWorks: 'D',
+      insulationPosts: 2,
+      rgeContractors: true,
+      mprWorksHtCents: 4_000_000,
+      privateEmployer10Plus: true,
+      alWorksEligible: true,
+      netMonthlyIncomeCents: 600_000,
+      ...over,
+    });
+  const aid = (c: ReturnType<typeof computeSimulation>, id: string) => c.aids.find((a) => a.id === id)!;
+
+  it('caps the grant works at the project works (60 000 € entered, 40 000 € of works)', () => {
+    const c = computeSimulation(base({ mprWorksHtCents: 6_000_000 }), '2026-12-11', { zone: 'B1' });
+    expect(aid(c, 'maprimerenov_ampleur').amount).toBe(2_400_000); // 30 000 € ceiling x 80 %
+    const small = computeSimulation(
+      base({ worksCents: 2_000_000, mprWorksHtCents: 6_000_000 }),
+      '2026-12-11',
+      { zone: 'B1' },
+    );
+    expect(aid(small, 'maprimerenov_ampleur').amount).toBe(1_600_000); // 20 000 € x 80 %
+  });
+  it('never advances more than the works of the project (grant 24 000 € + loan 10 000 € for 20 000 € of works)', () => {
+    const c = computeSimulation(
+      base({ worksCents: 2_000_000, selectedAids: ['maprimerenov_ampleur', 'al_pret_travaux'] }),
+      '2026-12-11',
+      { zone: 'B1' },
+    );
+    expect(c.cashAdvance).toBe(2_000_000);
+  });
+  it('counts the works loan instalment in the debt ratio only when it is chosen, without changing the plan', () => {
+    const off = computeSimulation(base({ selectedAids: [] }), '2026-12-11', { zone: 'B1' });
+    const on = computeSimulation(base({ selectedAids: ['al_pret_travaux'] }), '2026-12-11', { zone: 'B1' });
+    expect(on.rows[0]!.postWorksMonthly).toBe(8_979); // 10 000 € at 1,5 % over 120 months
+    expect(off.rows[0]!.postWorksMonthly).toBe(0);
+    expect(on.plan.remainingToFinance).toBe(off.plan.remainingToFinance);
+    expect(on.rows[0]!.creditCost).toBe(off.rows[0]!.creditCost);
+    // exact delta = 89,79 / 6 000 = 1,4965 points; each ratio is rounded to the basis point, so allow +/- 0,01
+    const delta = on.rows[0]!.debtRatioPercent! - off.rows[0]!.debtRatioPercent!;
+    expect(delta).toBeGreaterThan(1.48);
+    expect(delta).toBeLessThan(1.52);
+  });
+});

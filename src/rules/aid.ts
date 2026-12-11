@@ -25,4 +25,6 @@ export interface AidResult {
   paidAt: 'closing' | 'after_works' | 'monthly' | 'tax_year';
   /** For loan-type aids: how the amount enters the financing plan. */
   loan?: { years: number; deferralYears: number; annualRatePercent?: number };
+  /** Loan released after the works: repaid later, not part of the plan at signing, but counted in the monthly burden. */
+  repaidAfterWorks?: { years: number; annualRatePercent: number };
 }

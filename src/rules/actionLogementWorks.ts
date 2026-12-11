@@ -75,5 +75,12 @@ export function evaluateActionLogementWorks(i: ActionLogementWorksInput): AidRes
 
   if (no.length) return { ...base, eligible: false, amount: cents(0), reasons: no, steps };
   if (unknown.length || amount === null) return { ...base, eligible: null, reasons: unknown, steps };
-  return { ...base, eligible: true, amount, reasons: [], steps };
+  return {
+    ...base,
+    eligible: true,
+    amount,
+    reasons: [],
+    steps,
+    repaidAfterWorks: { years, annualRatePercent: p.annualRatePercent },
+  };
 }

@@ -21,6 +21,8 @@ export interface DurationRow {
   monthlyWithInsurance: Cents;
   /** Highest monthly payment (insurance included) over the whole term: differs from month 1 when a loan is deferred. */
   peakMonthlyWithInsurance: Cents;
+  /** Instalment of a loan released after the works, added on top of the peak for the debt ratio. */
+  postWorksMonthly: Cents;
   totalInterest: Cents;
   totalInsurance: Cents;
   /** Borrowed total x months... = interest + insurance, fees excluded. */
@@ -132,7 +134,9 @@ export function computeSimulation(
     insulationPosts: sim.insulationPosts,
     rgeContractors: sim.rgeContractors,
     fossilHeatingAfterWorks: sim.fossilHeatingAfterWorks,
-    worksHtCents: sim.mprWorksHtCents === undefined ? undefined : cents(sim.mprWorksHtCents),
+    // The grant cannot be computed on more works than the project contains.
+    worksHtCents:
+      sim.mprWorksHtCents === undefined ? undefined : cents(Math.min(sim.mprWorksHtCents, sim.worksCents)),
     date,
   });
   const alWorks = evaluateActionLogementWorks({
@@ -145,12 +149,23 @@ export function computeSimulation(
   });
   const aids = [ptz, alResult, alWorks, eco, mpr];
   // SPEC 5.3: a grant paid after the works is a cash advance, not a deduction from the loan.
-  const cashAdvance = sum(
+  const cashAdvanceRaw = sum(
     aids
       .filter((a) => chosen(a.id) && a.eligible === true && a.amount && !a.loan && a.paidAt === 'after_works')
       .map((a) => a.amount!),
   );
+  // What is advanced until the payments cannot exceed the works of the project.
+  const cashAdvance = cents(Math.min(cashAdvanceRaw, sim.worksCents));
   // Chosen, eligible aids enter the plan as fixed loans (ids that are not UUIDs mark synthetic loans).
+  // Loans released after the works (Action Logement works loan): repaid later, so counted in the monthly burden only.
+  const postWorks = aids.find((a) => chosen(a.id) && a.eligible === true && a.amount && a.repaidAfterWorks);
+  const postWorksMonthly = postWorks
+    ? amortize({
+        principal: postWorks.amount!,
+        months: postWorks.repaidAfterWorks!.years * 12,
+        annualRatePercent: postWorks.repaidAfterWorks!.annualRatePercent,
+      }).monthlyPayment
+    : cents(0);
   const aidKind: Record<string, SimulationInput['loans'][number]['kind']> = {
     ptz: 'ptz',
     al_pret_accession: 'action_logement',
@@ -242,11 +257,12 @@ export function computeSimulation(
         monthlyWithoutInsurance: sum(parts.map((p) => p.a.monthlyPayment)),
         monthlyWithInsurance: cents(outflows[0] ?? 0),
         peakMonthlyWithInsurance: peak,
+        postWorksMonthly,
         totalInterest: interest,
         totalInsurance: insurance,
         creditCost: cents(interest + insurance),
         taegPercent: taeg(borrowed, outflows),
-        ...household(sim, peak, y || Math.max(...loans.map((l) => l.years)), date),
+        ...household(sim, cents(peak + postWorksMonthly), y || Math.max(...loans.map((l) => l.years)), date),
       });
     }
   }

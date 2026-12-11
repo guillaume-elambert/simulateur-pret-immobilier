@@ -115,3 +115,15 @@ describe("MaPrimeRénov' ampleur — conditions", () => {
     expect(run().sources.length).toBeGreaterThan(0);
   });
 });
+
+describe("MaPrimeRénov' ampleur — overseas", () => {
+  it('stays undecided overseas (metropolitan scale only) and never gives an amount', () => {
+    for (const department of ['971', '974', '976', '988']) {
+      const r = run({ department });
+      expect(r.eligible).toBeNull();
+      expect(r.amount).toBeNull();
+      expect(r.reasons.map((x) => x.code)).toContain('mpr.overseas');
+    }
+    expect(run({ department: '2A' }).eligible).toBe(true);
+  });
+});

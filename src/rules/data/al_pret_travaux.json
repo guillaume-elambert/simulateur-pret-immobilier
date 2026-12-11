@@ -1,7 +1,10 @@
 {
   "id": "al_pret_travaux",
   "kind": "loan",
-  "label": { "fr": "Prêt travaux Action Logement", "en": "Action Logement works loan" },
+  "label": {
+    "fr": "Prêt travaux Action Logement",
+    "en": "Action Logement works loan"
+  },
   "versions": [
     {
       "validFrom": "2025-11-20",
@@ -35,7 +38,7 @@
         "Même bénéficiaire que le prêt accession (salarié d'une entreprise privée non agricole de 10 salariés et plus), propriétaire occupant, résidence principale. Le plafond de ressources n'est pas bloquant pour un dossier individuel (80 % des bénéficiaires doivent être sous les plafonds, en moyenne).",
         "Travaux éligibles : performance énergétique, amélioration/accessibilité/adaptation/entretien, travaux Anah, copropriétés dégradées. Extensions exclues. Saisi comme une seule case : non vérifié par le simulateur.",
         "100 % du coût (travaux, honoraires, diagnostics) plafonné à 10 000 €, durée libre jusqu'à 10 ans, assurance facultative non modélisée.",
-        "Déblocage sur factures, à demander au plus tard 3 mois après la fin des travaux (dans l'année suivant l'offre) : somme à avancer. Le prêt n'est pas déduit de l'emprunt à la signature et ses échéances ne sont pas incluses dans le plan.",
+        "Déblocage sur factures, à demander au plus tard 3 mois après la fin des travaux (dans l'année suivant l'offre) : somme à avancer. Le prêt n'est pas déduit de l'emprunt à la signature ; sa mensualité est ajoutée à la charge mensuelle du taux d'endettement (pas au coût du crédit ni au TAEG).",
         "Cumulable avec le prêt accession une fois l'acquisition faite ; capital restant dû cumulé plafonné à 10 000 € : non contrôlé."
       ],
       "parameters": {

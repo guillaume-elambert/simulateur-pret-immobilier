@@ -82,6 +82,8 @@ export function evaluateMprAmpleur(i: MprInput): AidResult {
   if (!i.occupants || i.occupants < 1) unknown.push({ code: 'mpr.need_occupants' });
   if (i.referenceIncomeN1Cents === undefined) unknown.push({ code: 'mpr.need_income' });
   if (i.department === undefined) unknown.push({ code: 'mpr.need_department' });
+  else if (i.department.startsWith('97') || i.department.startsWith('98'))
+    unknown.push({ code: 'mpr.overseas' });
 
   const steps: Line[] = [];
   let gain = -1;

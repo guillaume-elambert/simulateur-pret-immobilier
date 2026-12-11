@@ -235,6 +235,11 @@ export function Results({ id }: { id: string }) {
                   {r.peakMonthlyWithInsurance !== r.monthlyWithInsurance && (
                     <div className="muted">
                       {t('results.duringDeferral', { amount: eur(r.monthlyWithInsurance) })}
+                      {r.postWorksMonthly > 0 && (
+                        <span className="muted block">
+                          {t('results.afterWorks', { amount: eur(r.postWorksMonthly) })}
+                        </span>
+                      )}
                     </div>
                   )}
                 </td>
