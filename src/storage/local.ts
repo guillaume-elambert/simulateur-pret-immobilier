@@ -1,5 +1,10 @@
 import { openDB, type IDBPDatabase } from 'idb';
-import { DATA_VERSION, SimulationInputSchema, type SimulationInput, type StoredSimulation } from '../domain/simulation';
+import {
+  DATA_VERSION,
+  SimulationInputSchema,
+  type SimulationInput,
+  type StoredSimulation,
+} from '../domain/simulation';
 import type { PutResult, StorageAdapter } from './adapter';
 
 export class LocalAdapter implements StorageAdapter {
@@ -34,7 +39,14 @@ export class LocalAdapter implements StorageAdapter {
       return { ok: false, conflict: true, current: cur ?? null };
     }
     const rev = baseRev + 1;
-    await tx.store.put({ id, rev, dataVersion: DATA_VERSION, updatedAt: now, deletedAt: null, data: clean } satisfies StoredSimulation);
+    await tx.store.put({
+      id,
+      rev,
+      dataVersion: DATA_VERSION,
+      updatedAt: now,
+      deletedAt: null,
+      data: clean,
+    } satisfies StoredSimulation);
     await tx.done;
     return { ok: true, rev };
   }

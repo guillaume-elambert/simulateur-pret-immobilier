@@ -28,7 +28,10 @@ export const SimulationInputSchema = z
     notes: z.string().optional(),
     usage: z.enum(['primary', 'secondary', 'rental']),
     /** Only the INSEE code is stored; name, zone, department are recomputed on open. */
-    communeInsee: z.string().regex(/^[0-9][0-9AB][0-9]{3}$/).optional(),
+    communeInsee: z
+      .string()
+      .regex(/^[0-9][0-9AB][0-9]{3}$/)
+      .optional(),
     /** Explicit manual override, displayed next to the official zone. */
     zoneOverride: z.enum(['A_bis', 'A', 'B1', 'B2', 'C']).optional(),
     propertyType: z.enum(['house', 'apartment']),
@@ -37,8 +40,13 @@ export const SimulationInputSchema = z
     worksCents: cents.default(0),
     contributionCents: cents.default(0),
     loans: z.array(LoanInputSchema).default([]),
+    /** Durations (years) compared in the results table. */
+    comparedYears: z.array(z.number().int().min(1).max(40)).optional(),
     /** Optional pinned reference date; otherwise "today" at each opening. */
-    referenceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    referenceDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
   })
   .strict();
 

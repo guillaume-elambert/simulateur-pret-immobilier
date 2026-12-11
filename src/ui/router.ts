@@ -1,0 +1,27 @@
+import { useEffect, useState } from 'react';
+
+export type Route =
+  { name: 'home' } | { name: 'storage' } | { name: 'editor'; id: string } | { name: 'results'; id: string };
+
+export function parseHash(hash: string): Route {
+  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  if (parts[0] === 'storage') return { name: 'storage' };
+  if (parts[0] === 'sim' && parts[1])
+    return parts[2] === 'results' ? { name: 'results', id: parts[1] } : { name: 'editor', id: parts[1] };
+  return { name: 'home' };
+}
+export const href = {
+  home: () => '#/',
+  storage: () => '#/storage',
+  editor: (id: string) => `#/sim/${id}`,
+  results: (id: string) => `#/sim/${id}/results`,
+};
+export function useRoute(): Route {
+  const [route, setRoute] = useState(() => parseHash(location.hash));
+  useEffect(() => {
+    const on = () => setRoute(parseHash(location.hash));
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return route;
+}

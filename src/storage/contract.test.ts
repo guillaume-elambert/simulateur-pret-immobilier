@@ -4,8 +4,16 @@ import { LocalAdapter } from './local';
 import type { SimulationInput } from '../domain/simulation';
 
 const sim = (id: string): SimulationInput => ({
-  id, name: 'Test', usage: 'primary', communeInsee: '73065', propertyType: 'apartment',
-  acquisition: 'existing', priceCents: 20_000_000, worksCents: 0, contributionCents: 2_000_000, loans: [],
+  id,
+  name: 'Test',
+  usage: 'primary',
+  communeInsee: '73065',
+  propertyType: 'apartment',
+  acquisition: 'existing',
+  priceCents: 20_000_000,
+  worksCents: 0,
+  contributionCents: 2_000_000,
+  loans: [],
 });
 const ID = '11111111-1111-4111-8111-111111111111';
 

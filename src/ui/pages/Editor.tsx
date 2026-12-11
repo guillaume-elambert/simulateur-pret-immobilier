@@ -1,0 +1,339 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { SimulationInputSchema, type SimulationInput } from '../../domain/simulation';
+import { adapter } from '../store';
+import { href } from '../router';
+import { centsToEurosText, eurosToCents, formatEuros } from '../money';
+
+const YEARS = [10, 15, 20, 25, 30];
+const ZONES = ['A_bis', 'A', 'B1', 'B2', 'C'] as const;
+type Status = 'saved' | 'saving' | 'conflict';
+
+function Euro({ label, cents, onChange }: { label: string; cents: number; onChange: (c: number) => void }) {
+  const [text, setText] = useState(centsToEurosText(cents));
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <input
+        inputMode="decimal"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          onChange(eurosToCents(e.target.value));
+        }}
+      />
+    </label>
+  );
+}
+
+export function Editor({ id }: { id: string }) {
+  const { t, i18n } = useTranslation();
+  const [data, setData] = useState<SimulationInput | null | undefined>(undefined);
+  const [status, setStatus] = useState<Status>('saved');
+  const rev = useRef(0);
+  const timer = useRef<number>(0);
+
+  useEffect(() => {
+    void adapter.get(id).then((s) => {
+      rev.current = s?.rev ?? 0;
+      setData(s && !s.deletedAt ? s.data : null);
+    });
+  }, [id]);
+
+  const update = (patch: Partial<SimulationInput>) => {
+    setData((d) => {
+      if (!d) return d;
+      const next = { ...d, ...patch };
+      setStatus('saving');
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => {
+        const parsed = SimulationInputSchema.safeParse(next);
+        if (!parsed.success) {
+          setStatus('saved');
+          return;
+        }
+        void adapter.putIfRev(id, rev.current, parsed.data, new Date().toISOString()).then((r) => {
+          if (r.ok) {
+            rev.current = r.rev;
+            setStatus('saved');
+          } else setStatus('conflict');
+        });
+      }, 400);
+      return next;
+    });
+  };
+
+  if (data === undefined) return <p className="muted">{t('home.loading')}</p>;
+  if (data === null)
+    return (
+      <p>
+        {t('editor.notFound')} <a href={href.home()}>{t('editor.back')}</a>
+      </p>
+    );
+
+  const years = data.comparedYears ?? YEARS;
+  const inseeOk = !data.communeInsee || /^[0-9][0-9AB][0-9]{3}$/.test(data.communeInsee);
+  const patchLoan = (i: number, patch: Partial<SimulationInput['loans'][number]>) =>
+    update({ loans: data.loans.map((l, k) => (k === i ? { ...l, ...patch } : l)) });
+  const priceWorks = data.priceCents + data.worksCents;
+
+  return (
+    <div className="two-col">
+      <div>
+        <div className="row between">
+          <a href={href.home()}>← {t('editor.back')}</a>
+          <span className="muted" role="status">
+            {status === 'saving' ? t('editor.saving') : status === 'saved' ? t('editor.saved') : ''}
+          </span>
+        </div>
+        {status === 'conflict' && (
+          <div className="banner" role="alert">
+            {t('editor.conflict')}{' '}
+            <button className="btn" onClick={() => location.reload()}>
+              {t('editor.reload')}
+            </button>
+          </div>
+        )}
+
+        <details open className="card section">
+          <summary>1 · {t('editor.s1')}</summary>
+          <label className="field">
+            <span>{t('editor.name')}</span>
+            <input value={data.name} onChange={(e) => update({ name: e.target.value || data.name })} />
+          </label>
+          <label className="field">
+            <span>{t('editor.notes')}</span>
+            <textarea value={data.notes ?? ''} onChange={(e) => update({ notes: e.target.value })} />
+          </label>
+          <label className="field">
+            <span>{t('editor.usage')}</span>
+            <select
+              value={data.usage}
+              onChange={(e) => update({ usage: e.target.value as SimulationInput['usage'] })}
+            >
+              {(['primary', 'secondary', 'rental'] as const).map((v) => (
+                <option key={v} value={v}>
+                  {t(`usage.${v}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>{t('editor.propertyType')}</span>
+            <select
+              value={data.propertyType}
+              onChange={(e) => update({ propertyType: e.target.value as SimulationInput['propertyType'] })}
+            >
+              {(['house', 'apartment'] as const).map((v) => (
+                <option key={v} value={v}>
+                  {t(`propertyType.${v}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>{t('editor.acquisition')}</span>
+            <select
+              value={data.acquisition}
+              onChange={(e) => update({ acquisition: e.target.value as SimulationInput['acquisition'] })}
+            >
+              {(['existing', 'new', 'build'] as const).map((v) => (
+                <option key={v} value={v}>
+                  {t(`acquisition.${v}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Euro
+            label={t('editor.price')}
+            cents={data.priceCents}
+            onChange={(c) => update({ priceCents: c })}
+          />
+          <Euro
+            label={t('editor.works')}
+            cents={data.worksCents}
+            onChange={(c) => update({ worksCents: c })}
+          />
+          <Euro
+            label={t('editor.contribution')}
+            cents={data.contributionCents}
+            onChange={(c) => update({ contributionCents: c })}
+          />
+        </details>
+
+        <details open className="card section">
+          <summary>2 · {t('editor.s2')}</summary>
+          <label className="field">
+            <span>{t('editor.insee')}</span>
+            <input
+              value={data.communeInsee ?? ''}
+              maxLength={5}
+              aria-invalid={!inseeOk}
+              onChange={(e) => update({ communeInsee: e.target.value.toUpperCase() || undefined })}
+            />
+          </label>
+          {!inseeOk && <p className="error">{t('editor.inseeInvalid')}</p>}
+          <p className="muted">{t('editor.inseeHelp')}</p>
+          <label className="field">
+            <span>{t('editor.zoneOverride')}</span>
+            <select
+              value={data.zoneOverride ?? ''}
+              onChange={(e) =>
+                update({ zoneOverride: (e.target.value || undefined) as SimulationInput['zoneOverride'] })
+              }
+            >
+              <option value="">{t('editor.zoneNone')}</option>
+              {ZONES.map((z) => (
+                <option key={z} value={z}>
+                  {z.replace('_', ' ')}
+                </option>
+              ))}
+            </select>
+          </label>
+        </details>
+
+        <details className="card section">
+          <summary>3 · {t('editor.s3')}</summary>
+          <p className="muted">{t('editor.householdSoon')}</p>
+        </details>
+
+        <details open className="card section">
+          <summary>4 · {t('editor.s4')}</summary>
+          <fieldset className="field">
+            <legend>{t('editor.years')}</legend>
+            <div className="row wrap">
+              {YEARS.map((y) => (
+                <label key={y} className="chip-toggle">
+                  <input
+                    type="checkbox"
+                    checked={years.includes(y)}
+                    onChange={() =>
+                      update({
+                        comparedYears: years.includes(y)
+                          ? years.filter((x) => x !== y)
+                          : [...years, y].sort((a, b) => a - b),
+                      })
+                    }
+                  />
+                  {y}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <h4>{t('editor.loans')}</h4>
+          {data.loans.map((l, i) => (
+            <div key={l.id} className="card inner">
+              <label className="field">
+                <span>{t('editor.loanKind')}</span>
+                <select
+                  value={l.kind}
+                  onChange={(e) => patchLoan(i, { kind: e.target.value as typeof l.kind })}
+                >
+                  {(['bank', 'ptz', 'action_logement', 'eco_ptz', 'pel', 'other'] as const).map((k) => (
+                    <option key={k} value={k}>
+                      {t(`loanKind.${k}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>{t('editor.amountMode')}</span>
+                <select
+                  value={l.amountMode}
+                  onChange={(e) => patchLoan(i, { amountMode: e.target.value as typeof l.amountMode })}
+                >
+                  <option value="fixed">{t('editor.fixed')}</option>
+                  <option value="remaining">{t('editor.remaining')}</option>
+                </select>
+              </label>
+              {l.amountMode === 'fixed' && (
+                <Euro
+                  label={t('editor.amount')}
+                  cents={l.amountCents ?? 0}
+                  onChange={(c) => patchLoan(i, { amountCents: c })}
+                />
+              )}
+              <label className="field">
+                <span>{t('editor.loanYears')}</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={40}
+                  value={l.years}
+                  onChange={(e) =>
+                    patchLoan(i, { years: Math.min(40, Math.max(1, Number(e.target.value) || 1)) })
+                  }
+                />
+              </label>
+              <label className="field">
+                <span>{t('editor.rate')}</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  value={l.annualRatePercent}
+                  onChange={(e) =>
+                    patchLoan(i, { annualRatePercent: Math.max(0, Number(e.target.value) || 0) })
+                  }
+                />
+              </label>
+              <label className="field">
+                <span>{t('editor.insurance')}</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  value={l.insuranceRatePercent ?? 0}
+                  onChange={(e) =>
+                    patchLoan(i, { insuranceRatePercent: Math.max(0, Number(e.target.value) || 0) })
+                  }
+                />
+              </label>
+              <button className="btn" onClick={() => update({ loans: data.loans.filter((_, k) => k !== i) })}>
+                {t('editor.removeLoan')}
+              </button>
+            </div>
+          ))}
+          <button
+            className="btn"
+            onClick={() =>
+              update({
+                loans: [
+                  ...data.loans,
+                  {
+                    id: crypto.randomUUID(),
+                    kind: 'bank',
+                    amountMode: 'remaining',
+                    years: 20,
+                    annualRatePercent: 0,
+                    insuranceRatePercent: 0,
+                  },
+                ],
+              })
+            }
+          >
+            {t('editor.addLoan')}
+          </button>
+        </details>
+      </div>
+
+      <aside className="card sticky" aria-label={t('editor.summary')}>
+        <h3>{t('editor.summary')}</h3>
+        <dl className="kv">
+          <dt>{t('editor.priceWorks')}</dt>
+          <dd className="num">{formatEuros(priceWorks, i18n.language)}</dd>
+          <dt>{t('home.contribution')}</dt>
+          <dd className="num">{formatEuros(data.contributionCents, i18n.language)}</dd>
+          <dt>{t('editor.toFinance')}</dt>
+          <dd>
+            <span className="badge amber">{t('tbc')}</span>
+          </dd>
+        </dl>
+        <p className="muted">{t('engineSoon')}</p>
+        <a className="btn primary" href={href.results(id)}>
+          {t('editor.results')}
+        </a>
+      </aside>
+    </div>
+  );
+}

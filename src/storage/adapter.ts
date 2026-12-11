@@ -1,6 +1,7 @@
 import type { SimulationInput, StoredSimulation } from '../domain/simulation';
 
-export type PutResult = { ok: true; rev: number } | { ok: false; conflict: true; current: StoredSimulation | null };
+export type PutResult =
+  { ok: true; rev: number } | { ok: false; conflict: true; current: StoredSimulation | null };
 
 export interface StorageAdapter {
   readonly capabilities: { autoMigrate: boolean; realtime: boolean; atomicCas: boolean };

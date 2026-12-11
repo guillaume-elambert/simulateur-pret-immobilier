@@ -19,3 +19,5 @@ test-results/
 .claude/settings.local.json
 *.log
 tmp/
+
+.superdesign/tmp/
