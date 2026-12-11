@@ -61,6 +61,9 @@ export function Results({ id }: { id: string }) {
             {t('results.remainingToFinance')} : {eur(c.plan.remainingToFinance)}
             {c.plan.surplus > 0 && ` · ${t('results.surplus')} : ${eur(c.plan.surplus)}`}
           </p>
+          {c.postWorksMonthly > 0 && (
+            <p className="muted">{t('results.worksLoanMonthly', { amount: eur(c.postWorksMonthly) })}</p>
+          )}
           {c.cashAdvance > 0 && (
             <p className="muted">{t('results.cashAdvance', { amount: eur(c.cashAdvance) })}</p>
           )}

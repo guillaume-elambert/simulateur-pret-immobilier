@@ -42,6 +42,8 @@ export interface Computation {
   plan: Plan;
   rows: DurationRow[];
   aids: AidResult[];
+  /** Instalment of a loan released after the works (0 if none chosen), shown even when no bank loan produces a row. */
+  postWorksMonthly: Cents;
   /** Grants paid after the works that the user chose: cash to advance (never deducted from the amount to borrow). */
   cashAdvance: Cents;
 }
@@ -277,7 +279,7 @@ export function computeSimulation(
       });
     }
   }
-  return { fees, projectCostComplete, plan, rows, aids, cashAdvance };
+  return { fees, projectCostComplete, plan, rows, aids, cashAdvance, postWorksMonthly };
 }
 
 function household(sim: SimulationInput, monthly: Cents, years: number, date: string) {

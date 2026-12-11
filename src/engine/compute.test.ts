@@ -661,3 +661,29 @@ describe('PEL loan in the plan', () => {
     ).toBe(computeSimulation(pelSim(), '2026-12-11', {}).plan.remainingToFinance);
   });
 });
+
+describe('works loan instalment without a bank loan', () => {
+  it('is exposed at the top level even when no row exists (no loan to compare)', () => {
+    const c = computeSimulation(
+      sim({
+        acquisition: 'existing',
+        communeInsee: undefined,
+        worksCents: 1_500_000,
+        loans: [],
+        privateEmployer10Plus: true,
+        alWorksEligible: true,
+        selectedAids: ['al_pret_travaux'],
+      }),
+      '2026-12-11',
+      {},
+    );
+    expect(c.rows).toHaveLength(0);
+    expect(c.postWorksMonthly).toBe(8_979);
+    const off = computeSimulation(
+      sim({ acquisition: 'existing', communeInsee: undefined, worksCents: 1_500_000, loans: [] }),
+      '2026-12-11',
+      {},
+    );
+    expect(off.postWorksMonthly).toBe(0);
+  });
+});

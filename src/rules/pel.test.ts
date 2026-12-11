@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { amortize } from '../engine/amortization';
 import { cents } from '../engine/cents';
 import { evaluatePel, type PelInput } from './pel';
 
@@ -14,13 +15,14 @@ const base: PelInput = {
 const run = (o: Partial<PelInput> = {}) => evaluatePel({ ...base, ...o });
 const step = (r: ReturnType<typeof run>, code: string) => r.steps.find((s) => s.code === code)!.params!;
 
-// Golden cases recomputed independently in Python Decimal (interest total = rights x 2,5 spread over an annuity loan).
+// Golden cases recomputed independently in Python Decimal: largest capital (in cents) whose per-instalment-rounded
+// schedule has total interest <= rights x 2,5.
 describe('PEL loan — amount whose interest equals 2,5 x the loan rights', () => {
   const cases: [string, number, number, number, number, number][] = [
     ['2026-03-01', 2_000, 15, 1_919_871, 134.44, 3.2],
     ['2026-03-01', 2_000, 10, 2_943_942, 287, 3.2],
-    ['2025-06-15', 1_500, 12, 1_987_943, 164.09, 2.95],
-    ['2020-01-01', 500, 2, 5_416_515, 2308.96, 2.2],
+    ['2025-06-15', 1_500, 12, 1_987_930, 164.09, 2.95],
+    ['2020-01-01', 500, 2, 5_416_500, 2308.96, 2.2],
     ['2026-03-01', 9_000, 15, 8_639_419, 604.97, 3.2],
   ];
   it.each(cases)(
@@ -80,5 +82,25 @@ describe('PEL loan — conditions', () => {
       expect(r.eligible).toBeNull();
       expect(r.amount).toBeNull();
     }
+  });
+});
+
+describe('PEL loan — the real interest of the schedule never exceeds 2,5 x the rights', () => {
+  // Cases found by verif-calculs where the rounded schedule overshot the target by 1 to 7 cents.
+  const cases: [string, number, number][] = [
+    ['2024-06-01', 2_000, 7],
+    ['2025-06-01', 2_000, 10],
+    ['2026-03-01', 2_000, 15],
+    ['2020-01-01', 1_234, 9],
+  ];
+  it.each(cases)('plan opened %s, rights %d €, %d years', (openedOn, rights, years) => {
+    const r = run({ openedOn, rightsCents: e(rights), years });
+    const rate = r.loan!.annualRatePercent!;
+    const a = amortize({ principal: r.amount!, months: years * 12, annualRatePercent: rate });
+    expect(a.totalInterest).toBeLessThanOrEqual(rights * 100 * 2.5);
+    // the capital is the exact value (floored) or, only when the rounded schedule overshoots, a few cents below it
+    const exact = Math.round(Number(step(r, 'pel.step_amount').uncapped) * 100);
+    expect(exact - r.amount!).toBeGreaterThanOrEqual(0);
+    expect(exact - r.amount!).toBeLessThanOrEqual(30);
   });
 });

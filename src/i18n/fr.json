@@ -222,7 +222,8 @@
     "notYet": "Évaluation à venir (jalon M3)",
     "duringDeferral": "{{amount}} pendant le différé",
     "cashAdvance": "Somme versée après travaux, à avancer : {{amount}} (non déduite de l'emprunt).",
-    "afterWorks": "+ {{amount}} par mois après les travaux (prêt travaux, compté dans l'endettement)"
+    "afterWorks": "+ {{amount}} par mois après les travaux (prêt travaux, compté dans l'endettement)",
+    "worksLoanMonthly": "Prêt travaux : {{amount}} par mois à partir du déblocage, après les travaux."
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",

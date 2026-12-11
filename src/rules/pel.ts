@@ -82,7 +82,18 @@ export function evaluatePel(i: PelInput): AidResult {
     const totalInterest = new D(i.rightsCents).mul(p.interestMultiplier);
     // Interest of an annuity loan is linear in the capital: interest = capital x (n x factor - 1).
     const uncapped = totalInterest.div(factor.mul(n).sub(1)).floor();
-    const capped = Math.min(uncapped.toNumber(), p.maxAmountCents);
+    let capped = Math.min(uncapped.toNumber(), p.maxAmountCents);
+    // The instalments are rounded to the cent one by one: step the capital down until the real interest of the
+    // schedule does not exceed 2,5 x the rights (bounded loop, the overshoot is a few cents at most).
+    const ceilingInterest = totalInterest.toNumber();
+    for (let k = 0; k < 1000 && capped < uncapped.toNumber() + 1; k++) {
+      if (
+        amortize({ principal: cents(capped), months: n, annualRatePercent: rate }).totalInterest <=
+        ceilingInterest
+      )
+        break;
+      capped -= 1;
+    }
     amount = cents(capped);
     const monthly = amortize({ principal: amount, months: n, annualRatePercent: rate }).monthlyPayment;
     steps.push({

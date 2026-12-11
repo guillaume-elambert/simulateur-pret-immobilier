@@ -222,7 +222,8 @@
     "notYet": "Evaluation coming (milestone M3)",
     "duringDeferral": "{{amount}} during the deferral",
     "cashAdvance": "Amount paid after works, to advance: {{amount}} (not deducted from the loan).",
-    "afterWorks": "+ {{amount}} a month after the works (works loan, counted in the debt ratio)"
+    "afterWorks": "+ {{amount}} a month after the works (works loan, counted in the debt ratio)",
+    "worksLoanMonthly": "Works loan: {{amount}} a month from its release, after the works."
   },
   "wizard": {
     "title": "Where to store your simulations?",
