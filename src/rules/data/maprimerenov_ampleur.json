@@ -34,7 +34,7 @@
         }
       ],
       "notes": [
-        "Barème de ressources : seuils d'une personne recoupés entre Service-Public et France Rénov' (la page barème n'a livré que ceux-ci) ; les autres tailles de foyer viennent de la seule page Service-Public : à recouper.",
+        "Barème de ressources relu le 2026-12-11 sur Service-Public F35083 (vérifié le 01/09/2026) : les tableaux hors Île-de-France et Île-de-France (5 tailles de foyer + personne supplémentaire, trois couleurs) correspondent aux valeurs encodées.",
         "Dossier ouvert depuis le 2026-02-23 (guichet fermé du 2026-01-01 au 2026-02-22). Règles 2027 non confirmées : le budget 2027 est voté, pas les règles.",
         "Le coefficient DPE de l'électricité passe de 1,9 à 1,7 le 2027-01-01 : peut faire sortir un logement des classes E, F, G.",
         "Revenu retenu : RFR de l'année N-1 (2025 pour une demande en 2026), différent du N-2 utilisé par le PTZ.",

@@ -1,7 +1,10 @@
 {
   "id": "notary_emoluments_sale",
   "kind": "cost_table",
-  "label": { "fr": "Émoluments du notaire (vente immobilière)", "en": "Notary fees scale (property sale)" },
+  "label": {
+    "fr": "Émoluments du notaire (vente immobilière)",
+    "en": "Notary fees scale (property sale)"
+  },
   "versions": [
     {
       "validFrom": "2026-03-01",
@@ -23,14 +26,27 @@
       "notes": [
         "Légifrance renvoie 403 aux robots : l'arrêté lui-même n'a pas été relu à la source (confiance officielle indirecte).",
         "Le simulateur de notaires.fr applique encore l'ancien barème : ne pas l'utiliser comme oracle.",
-        "formalitiesCents est un forfait de simulateur (formalités + débours), PAS un texte réglementaire : confiance secondary, modifiable."
+        "formalitiesCents est un forfait de simulateur (formalités + débours), PAS un texte réglementaire : confiance secondary, modifiable.",
+        "2026-12-11 : période de validité 2026-03-01 → 2028-02-29 confirmée par Service-Public A18834. Les quatre tranches (3,870 / 1,596 / 1,064 / 0,799 %) figurent dans le tarif 2026 publié par Weblex (échange d'immeubles) ; non relues sur l'arrêté lui-même (Légifrance inaccessible aux robots)."
       ],
       "parameters": {
         "bands": [
-          { "upToCents": 650000, "ratePercent": "3.870" },
-          { "upToCents": 1700000, "ratePercent": "1.596" },
-          { "upToCents": 6000000, "ratePercent": "1.064" },
-          { "upToCents": null, "ratePercent": "0.799" }
+          {
+            "upToCents": 650000,
+            "ratePercent": "3.870"
+          },
+          {
+            "upToCents": 1700000,
+            "ratePercent": "1.596"
+          },
+          {
+            "upToCents": 6000000,
+            "ratePercent": "1.064"
+          },
+          {
+            "upToCents": null,
+            "ratePercent": "0.799"
+          }
         ],
         "vatPercent": "20",
         "csiPercent": "0.10",

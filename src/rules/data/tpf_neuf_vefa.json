@@ -13,8 +13,8 @@
       "confidence": "official",
       "sources": [
         {
-          "title": "impots.gouv.fr : achat d'un immeuble bâti (exemple 100 000 € de neuf)",
-          "url": "https://www.impots.gouv.fr/particulier/achat-dun-immeuble-bati",
+          "title": "impots.gouv.fr : J'achète un bien immobilier, quels frais dois-je payer chez le notaire ? (taux réduit 0,70 % en neuf, frais d'assiette 2,14 %)",
+          "url": "https://impots.gouv.fr/particulier/questions/jachete-un-bien-immobilier-quaurai-je-payer-comme-frais-au-notaire",
           "retrievedAt": "2026-12-11"
         },
         {
@@ -28,9 +28,15 @@
         "Taux 0,70 % + 2,14 % de frais d'assiette = 0,715 % sur le prix hors taxes ; TVA 20 % incluse dans le prix.",
         "Émoluments VEFA : règle non lue (le simulateur notaires.fr donne environ 2/3 du barème ancien pour 25-99 lots, avec l'ancien barème) : NON modélisés.",
         "Base de la CSI (HT ou TTC) non tranchée : le simulateur notaires.fr prend le TTC, retenu ici par prudence.",
-        "CGI 1594-0 G A non relu à la source. TVA réduite 5,5 % (QPV, BRS) hors périmètre de ce calcul."
+        "CGI 1594-0 G A non relu à la source. TVA réduite 5,5 % (QPV, BRS) hors périmètre de ce calcul.",
+        "2026-12-11 : l'ancienne adresse impots.gouv.fr/particulier/achat-dun-immeuble-bati renvoyait 404 ; remplacée par la page officielle qui donne 0,70 % + 2,14 % de frais d'assiette (exemple 100 000 € : 700 € de taxe, 15 € de frais d'assiette)."
       ],
-      "parameters": { "tpfPercent": "0.715", "vatPercent": "20", "csiPercent": "0.10", "csiMinCents": 1500 },
+      "parameters": {
+        "tpfPercent": "0.715",
+        "vatPercent": "20",
+        "csiPercent": "0.10",
+        "csiMinCents": 1500
+      },
       "paidAt": "closing"
     }
   ]

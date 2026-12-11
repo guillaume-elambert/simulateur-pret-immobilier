@@ -21,7 +21,8 @@
       "notes": [
         "Table valable jusqu'au 2026-12-31 : aucune table 2027 publiée au 2026-12-11, donc pas de résultat après cette date.",
         "Régimes particuliers non modélisés : 65 (3,80 % ventes par lots), 73 (4,00 % première propriété), 14 (abattement 46 000 €, conditions non lues), 976 Mayotte, communes de Lamentin (971) et Tsingoni (976).",
-        "Primo-accédants : hausse à 5 % non applicable (4,50 %), d'après le rapport de recherche du 2026-12-11."
+        "Primo-accédants : hausse à 5 % non applicable (4,50 %), d'après le rapport de recherche du 2026-12-11.",
+        "2026-12-11 : les 101 taux départementaux (89 à 5 %, 11 à 4,50 %, Indre à 3,80 %) correspondent au jeu de données data.gouv.fr « taux des droits de mutation par département » au 2026-06-01 (reprise du tableau PDF DGFiP, producteur tiers Pillr). Le taux de 5 % est une faculté temporaire (actes du 2025-04-01 au 2028-03-31) ; l'article 121 de la loi de finances 2026 prévoit des délibérations notifiées du 2026-12-01 au 2027-04-15 : la table peut changer en 2027."
       ],
       "parameters": {
         "defaultDepartmentRatePercent": "5.00",
