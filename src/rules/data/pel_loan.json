@@ -1,7 +1,10 @@
 {
   "id": "pel_loan",
   "kind": "loan",
-  "label": { "fr": "Prêt épargne-logement (PEL)", "en": "Home savings plan loan (PEL)" },
+  "label": {
+    "fr": "Prêt épargne-logement (PEL)",
+    "en": "Home savings plan loan (PEL)"
+  },
   "versions": [
     {
       "validFrom": "2026-01-01",
@@ -28,25 +31,71 @@
       "notes": [
         "Droits à prêt = intérêts acquis sur le plan, à saisir depuis le relevé de la banque : le simulateur ne les estime pas.",
         "Intérêts totaux à rembourser = droits × 2,5 (× 1,5 pour des parts de SCPI : non modélisé). Le capital est celui dont les intérêts, sur la durée choisie, égalent ce total.",
-        "Taux du prêt selon la date d'ouverture du plan. Les plans ouverts avant le 2016-08-01 ne sont pas encodés (taux non lu) : résultat « à confirmer ».",
-        "Le minimum de 5 000 € ne s'applique qu'aux plans ouverts de mars 2011 à décembre 2017 : appliqué ici aux plans ouverts avant 2018.",
+        "Taux du prêt selon la date d'ouverture du plan, relu sur Service-Public F16142 pour les trois familles de plans : depuis 2018, mars 2011–décembre 2017, août 2003–février 2011. Les plans ouverts avant le 2003-08-01 ne sont pas encodés : résultat « à confirmer ».",
+        "Le minimum de 5 000 € ne s'applique qu'aux plans ouverts de mars 2011 à décembre 2017 (la page ne mentionne aucun minimum pour les plans d'août 2003 à février 2011 ni depuis 2018).",
         "Prêt utilisable 1 an après la clôture du plan et au plus 5 ans après l'échéance ; clôture avant 4 ans : perte des droits. Saisi comme une seule case « plan arrivé à son terme » : non vérifié.",
         "Cession des droits à un proche, parts de SCPI et prêt CEL (coefficient des droits unverified) non modélisés.",
-        "Cumul PEL + CEL plafonné à 92 000 € dans la même banque : le CEL n'est pas modélisé."
+        "Cumul PEL + CEL plafonné à 92 000 € dans la même banque : le CEL n'est pas modélisé.",
+        "Plans d'avant 2018 : le taux du prêt peut dépasser le taux d'usure, auquel cas la banque ne peut pas accorder le prêt (non modélisé). Les droits à prêt s'entendent déduction faite de la prime d'État si elle a été ajoutée aux intérêts : à saisir tels que la banque les indique. La prime d'État (plans d'avant 2018) n'est pas modélisée.",
+        "Le PEL arrive à terme à 4 ans (modifiable par périodes d'un an ; jusqu'à 10 ans pour les plans anciens). Aucun prêt au-delà de 5 ans après le terme contractuel (plans depuis 2018). Opérations financées : résidence principale (achat, construction, extension, isolation, chauffage, énergies nouvelles, parts de SCPI, local mixte) ; les plans d'août 2003 à février 2011 couvrent aussi résidence secondaire neuve ou rénovée et résidence de loisirs (non modélisé : usage principal seul)."
       ],
       "parameters": {
         "maxAmountCents": 9200000,
-        "minAmountCentsOpenedBefore2018": 500000,
         "interestMultiplier": 2.5,
         "yearsMin": 2,
         "yearsMax": 15,
         "ratesByOpening": [
-          { "from": "2026-01-01", "to": null, "loanRatePercent": 3.2 },
-          { "from": "2025-01-01", "to": "2025-12-31", "loanRatePercent": 2.95 },
-          { "from": "2024-01-01", "to": "2024-12-31", "loanRatePercent": 3.45 },
-          { "from": "2023-01-01", "to": "2023-12-31", "loanRatePercent": 3.2 },
-          { "from": "2016-08-01", "to": "2022-12-31", "loanRatePercent": 2.2 }
-        ]
+          {
+            "from": "2026-01-01",
+            "to": null,
+            "loanRatePercent": 3.2
+          },
+          {
+            "from": "2025-01-01",
+            "to": "2025-12-31",
+            "loanRatePercent": 2.95
+          },
+          {
+            "from": "2024-01-01",
+            "to": "2024-12-31",
+            "loanRatePercent": 3.45
+          },
+          {
+            "from": "2023-01-01",
+            "to": "2023-12-31",
+            "loanRatePercent": 3.2
+          },
+          {
+            "from": "2016-08-01",
+            "to": "2022-12-31",
+            "loanRatePercent": 2.2
+          },
+          {
+            "from": "2016-02-01",
+            "to": "2016-07-31",
+            "loanRatePercent": 2.7
+          },
+          {
+            "from": "2015-02-01",
+            "to": "2016-01-31",
+            "loanRatePercent": 3.2
+          },
+          {
+            "from": "2011-03-01",
+            "to": "2015-01-31",
+            "loanRatePercent": 4.2
+          },
+          {
+            "from": "2003-08-01",
+            "to": "2011-02-28",
+            "loanRatePercent": 4.2
+          }
+        ],
+        "minAmount": {
+          "cents": 500000,
+          "openedFrom": "2011-03-01",
+          "openedTo": "2017-12-31"
+        }
       },
       "paidAt": "closing"
     }

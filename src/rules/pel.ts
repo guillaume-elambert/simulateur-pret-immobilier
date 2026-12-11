@@ -21,7 +21,7 @@ export interface PelInput {
 
 interface Params {
   maxAmountCents: number;
-  minAmountCentsOpenedBefore2018: number;
+  minAmount: { cents: number; openedFrom: string; openedTo: string };
   interestMultiplier: number;
   yearsMin: number;
   yearsMax: number;
@@ -105,8 +105,12 @@ export function evaluatePel(i: PelInput): AidResult {
       params: { uncapped: uncapped.toNumber() / 100, ceiling: p.maxAmountCents / 100, amount: capped / 100 },
     });
     steps.push({ code: 'pel.step_loan', params: { rate, years, monthly: monthly / 100 } });
-    if (i.openedOn! < '2018-01-01' && capped < p.minAmountCentsOpenedBefore2018) {
-      no.push({ code: 'pel.minimum', params: { min: p.minAmountCentsOpenedBefore2018 / 100 } });
+    if (
+      i.openedOn! >= p.minAmount.openedFrom &&
+      i.openedOn! <= p.minAmount.openedTo &&
+      capped < p.minAmount.cents
+    ) {
+      no.push({ code: 'pel.minimum', params: { min: p.minAmount.cents / 100 } });
     }
   }
 

@@ -52,7 +52,15 @@ describe('PEL loan — amount whose interest equals 2,5 x the loan rights', () =
       rate('2023-01-01'),
       rate('2022-12-31'),
       rate('2016-08-01'),
-    ]).toEqual([3.2, 2.95, 2.95, 3.45, 3.45, 3.2, 3.2, 2.2, 2.2]);
+      rate('2016-07-31'),
+      rate('2016-02-01'),
+      rate('2016-01-31'),
+      rate('2015-02-01'),
+      rate('2015-01-31'),
+      rate('2011-03-01'),
+      rate('2011-02-28'),
+      rate('2003-08-01'),
+    ]).toEqual([3.2, 2.95, 2.95, 3.45, 3.45, 3.2, 3.2, 2.2, 2.2, 2.7, 2.7, 3.2, 3.2, 4.2, 4.2, 4.2, 4.2]);
   });
 });
 
@@ -64,14 +72,18 @@ describe('PEL loan — conditions', () => {
     expect(run({ years: 16 }).eligible).toBe(false);
     expect(run({ years: 2 }).eligible).toBe(true);
   });
-  it('applies the 5 000 € minimum only to plans opened before 2018', () => {
+  it('applies the 5 000 € minimum only to plans opened from 2011-03 to 2017-12', () => {
     expect(
       run({ openedOn: '2017-06-01', rightsCents: e(50), years: 15 }).reasons.map((x) => x.code),
     ).toContain('pel.minimum');
+    expect(
+      run({ openedOn: '2011-03-01', rightsCents: e(50), years: 15 }).reasons.map((x) => x.code),
+    ).toContain('pel.minimum');
     expect(run({ openedOn: '2018-06-01', rightsCents: e(50), years: 15 }).eligible).toBe(true);
+    expect(run({ openedOn: '2011-02-28', rightsCents: e(50), years: 15 }).eligible).toBe(true);
   });
-  it('is undecided for a plan opened before 2016-08-01 (rate not encoded) and when data is missing', () => {
-    expect(run({ openedOn: '2016-07-31' }).eligible).toBeNull();
+  it('is undecided for a plan opened before 2003-08-01 (rate not encoded) and when data is missing', () => {
+    expect(run({ openedOn: '2003-07-31' }).eligible).toBeNull();
     for (const o of [
       { openedOn: undefined },
       { rightsCents: undefined },
