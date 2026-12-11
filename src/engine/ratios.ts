@@ -31,7 +31,9 @@ export interface AlertLimits {
   maxYears: number;
 }
 export type Alert =
-  { code: 'debt_ratio'; value: number; limit: number } | { code: 'duration'; value: number; limit: number };
+  | { code: 'debt_ratio'; value: number; limit: number }
+  | { code: 'duration'; value: number; limit: number }
+  | { code: 'usury'; value: number; limit: number };
 /** Indicative alerts, never blocking. Limits come from the rules data (HCSF), not from this file. */
 export function alerts(ratio: number | null, years: number, l: AlertLimits): Alert[] {
   const out: Alert[] = [];

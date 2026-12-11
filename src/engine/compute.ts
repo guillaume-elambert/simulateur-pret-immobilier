@@ -16,6 +16,7 @@ import { evaluateMprAmpleur } from '../rules/maprimerenov';
 import { departmentOf } from '../rules/fees';
 import type { Zone } from '../geo/search';
 import { taeg } from './taeg';
+import { usuryLimitPercent } from '../rules/usury';
 
 export interface DurationRow {
   years: number;
@@ -31,6 +32,8 @@ export interface DurationRow {
   creditCost: Cents;
   /** Actuarial rate on payments + insurance; excludes guarantee and application fees (not modelled yet). */
   taegPercent: number | null;
+  /** Rate compared with the usury ceiling: bank loans only, brokerage and all lender costs included (art. R314-4). Null when it cannot be computed. */
+  usuryRatePercent: number | null;
   /** Null without a net income. Insurance included, existing debt included. */
   debtRatioPercent: number | null;
   remainingIncome: Cents | null;
@@ -297,7 +300,7 @@ export function computeSimulation(
   if (plan.remainingToFinance > 0 || loans.some((l) => (l.amountCents ?? 0) > 0)) {
     for (const y of hasRemaining ? years : [0]) {
       let remainingUsed = false;
-      const parts: { principal: Cents; a: Amortization }[] = [];
+      const parts: { principal: Cents; a: Amortization; bank: boolean; years: number }[] = [];
       for (const l of loans) {
         const isRemaining = l.amountMode === 'remaining' && !remainingUsed;
         if (l.amountMode === 'remaining') remainingUsed = true;
@@ -311,6 +314,8 @@ export function computeSimulation(
         const months = (isRemaining && y > 0 ? y : l.years) * 12;
         parts.push({
           principal,
+          bank: l.kind === 'bank',
+          years: months / 12,
           a: amortize({
             principal,
             months,
@@ -338,6 +343,29 @@ export function computeSimulation(
         }, 0),
       );
       const peak = cents(Math.max(...regular));
+      // Usury: lender-imposed and intermediary costs all fall on the bank loans (the guarantee is computed on them).
+      const bankParts = parts.filter((p) => p.bank);
+      const bankLongest = Math.max(0, ...bankParts.map((p) => p.a.schedule.length));
+      const bankOutflows = Array.from({ length: bankLongest }, (_, k) =>
+        bankParts.reduce(
+          (acc, p) => acc + (p.a.schedule[k] ? p.a.schedule[k]!.payment + p.a.schedule[k]!.insurance : 0),
+          0,
+        ),
+      );
+      const usuryRate =
+        bankParts.length > 0
+          ? taeg(
+              cents(
+                sum(bankParts.map((p) => p.principal)) -
+                  financingCosts.guarantee.amount -
+                  financingCosts.application -
+                  financingCosts.broker,
+              ),
+              bankOutflows,
+            )
+          : null;
+      const usuryLimit =
+        bankParts.length > 0 ? usuryLimitPercent(date, Math.max(...bankParts.map((p) => p.years))) : null;
       const borrowed = sum(parts.map((p) => p.principal));
       const interest = sum(parts.map((p) => p.a.totalInterest));
       const insurance = sum(parts.map((p) => p.a.totalInsurance));
@@ -351,7 +379,18 @@ export function computeSimulation(
         totalInsurance: insurance,
         creditCost: cents(interest + insurance + upfrontTaegCosts),
         taegPercent: taeg(cents(borrowed - upfrontTaegCosts), outflows),
-        ...household(sim, cents(peak + postWorksMonthly), y || Math.max(...loans.map((l) => l.years)), date),
+        usuryRatePercent: usuryRate,
+        ...(() => {
+          const h = household(
+            sim,
+            cents(peak + postWorksMonthly),
+            y || Math.max(...loans.map((l) => l.years)),
+            date,
+          );
+          return usuryRate !== null && usuryLimit !== null && usuryRate > usuryLimit
+            ? { ...h, alerts: [...h.alerts, { code: 'usury' as const, value: usuryRate, limit: usuryLimit }] }
+            : h;
+        })(),
       });
     }
   }

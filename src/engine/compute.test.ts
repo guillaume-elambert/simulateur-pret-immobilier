@@ -860,6 +860,43 @@ describe('credit cost and uncovered need', () => {
     expect(oversized.warnings).not.toContain('extra_remaining_loan');
     expect(computeSimulation(base(), '2026-12-11', {}).warnings).toEqual([]);
   });
+  it('raises a usury alert on the bank loan rate, brokerage included, only inside an encoded quarter', () => {
+    const bank = (rate: number) => [
+      {
+        id: '77777777-7777-4777-8777-777777777777',
+        kind: 'bank' as const,
+        amountMode: 'remaining' as const,
+        years: 20,
+        annualRatePercent: rate,
+      },
+    ];
+    const usury = (over: Partial<SimulationInput>, date = '2026-12-11') =>
+      computeSimulation(sim({ comparedYears: [20], ...over }), date).rows[0]!;
+    // Reference values recomputed independently (Python Decimal): principal 240 339,95 €, 240 months, no insurance.
+    const calm = usury({ loans: bank(5.2) });
+    expect(calm.usuryRatePercent!).toBeCloseTo(5.3257, 3);
+    expect(calm.alerts.some((a) => a.code === 'usury')).toBe(false);
+    // Brokerage of 3 000 € is financed (principal 243 339,95 €) and counts as a cost: 5.4829 %, above 5.40 %.
+    const withBroker = usury({ loans: bank(5.2), brokerFeeCents: 300_000 });
+    expect(withBroker.usuryRatePercent!).toBeCloseTo(5.4829, 3);
+    expect(withBroker.alerts).toContainEqual({
+      code: 'usury',
+      value: withBroker.usuryRatePercent,
+      limit: 5.4,
+    });
+    expect(withBroker.taegPercent).toBe(calm.taegPercent); // the displayed APR still excludes brokerage
+    const high = usury({ loans: bank(5.4) });
+    expect(high.usuryRatePercent!).toBeCloseTo(5.5357, 3);
+    expect(high.alerts).toContainEqual({ code: 'usury', value: high.usuryRatePercent, limit: 5.4 });
+    // Quarter not encoded: no alert and no limit invented.
+    expect(usury({ loans: bank(7) }, '2027-01-15').alerts.some((a) => a.code === 'usury')).toBe(false);
+    // No bank loan (state-aided only): nothing to compare.
+    expect(
+      usury({
+        loans: [{ ...bank(0)[0]!, kind: 'ptz' as const, annualRatePercent: 9 }],
+      }).usuryRatePercent,
+    ).toBeNull();
+  });
   it('hides the estimated rate when a manual guarantee amount is given', () => {
     const c = computeSimulation(
       base({ guaranteeKind: 'caution', guaranteeOverrideCents: 250_000 }),

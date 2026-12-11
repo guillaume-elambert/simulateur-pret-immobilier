@@ -1,0 +1,36 @@
+{
+  "id": "usury_immobilier",
+  "kind": "constraint",
+  "label": {
+    "fr": "Taux d'usure (crédits immobiliers)",
+    "en": "Usury rate (mortgage loans)"
+  },
+  "versions": [
+    {
+      "validFrom": "2026-10-01",
+      "validTo": "2026-12-31",
+      "verifiedAt": "2026-12-11",
+      "confidence": "official",
+      "sources": [
+        {
+          "title": "Banque de France : Taux d'usure 2026-Q4 (mise en ligne le 28/09/2026, applicable au 1er octobre 2026)",
+          "url": "https://www.banque-france.fr/fr/statistiques/taux-et-cours/taux-dusure-2026-q4",
+          "retrievedAt": "2026-12-11"
+        }
+      ],
+      "notes": [
+        "Crédits immobiliers aux ménages : taux d'usure du 4e trimestre 2026 = 4,09 % (taux fixe de moins de 10 ans), 4,68 % (10 ans à moins de 20 ans), 5,40 % (20 ans et plus), 5,52 % (taux variable). Seul le taux fixe est modélisé : le simulateur ne gère pas les taux variables.",
+        "Le TEG comparé à l'usure comprend les intérêts, les frais de dossier, les frais d'intermédiaire (courtage), l'assurance et la garantie obligatoires (art. R314-4 du code de la consommation, tel que cité par la Banque de France) : le courtage y est donc inclus, contrairement au TAEG affiché.",
+        "Le taux d'usure change chaque trimestre : seul le 4e trimestre 2026 a été relu. Pour une autre date, le résultat est « à confirmer » et aucune alerte n'est affichée.",
+        "Alerte indicative. Pour un prêt mixte, la durée retenue est celle du prêt bancaire le plus long ; chaque prêt est en réalité comparé à sa propre catégorie. Le seuil de 75 000 € (100 000 € à partir du 2026-11-20) qui sépare crédits immobiliers et crédits de trésorerie n'est pas modélisé."
+      ],
+      "parameters": {
+        "fixedUnder10Percent": "4.09",
+        "fixed10to20Percent": "4.68",
+        "fixed20plusPercent": "5.40",
+        "variablePercent": "5.52"
+      },
+      "paidAt": "monthly"
+    }
+  ]
+}

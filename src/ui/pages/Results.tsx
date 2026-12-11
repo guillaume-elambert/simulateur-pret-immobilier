@@ -360,7 +360,12 @@ export function Results({ id }: { id: string }) {
                         <Badge tone="amber" icon="alert">
                           {a.code === 'debt_ratio'
                             ? t('results.alertDebt', { limit: a.limit })
-                            : t('results.alertYears', { limit: a.limit })}
+                            : a.code === 'usury'
+                              ? t('results.alertUsury', {
+                                  rate: nf.format(a.value),
+                                  limit: nf.format(a.limit),
+                                })
+                              : t('results.alertYears', { limit: a.limit })}
                         </Badge>
                       </div>
                     ))}
@@ -377,6 +382,7 @@ export function Results({ id }: { id: string }) {
         </Card>
       )}
       <p className="muted stat-sub">{t('results.taegNote')}</p>
+      <p className="muted stat-sub">{t('results.usuryNote')}</p>
 
       <h2>
         <Icon name="chart" /> {t('results.chart')}

@@ -280,7 +280,9 @@
     "optimal": "Optimal",
     "aidsAuto": "Les aides applicables sont retenues automatiquement. Désactivez celles que vous ne voulez pas compter.",
     "aidsManual": "Sélection modifiée manuellement.",
-    "aidsReset": "Revenir à la sélection automatique"
+    "aidsReset": "Revenir à la sélection automatique",
+    "alertUsury": "Taux au-dessus de l'usure ({{rate}} % > {{limit}} %)",
+    "usuryNote": "Alerte d'usure indicative : taux effectif des prêts bancaires, assurance, garantie, frais de dossier et courtage compris, comparé au plafond du trimestre (Banque de France)."
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",
