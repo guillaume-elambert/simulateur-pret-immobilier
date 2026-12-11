@@ -254,7 +254,7 @@ export function Editor({ id }: { id: string }) {
           </Section>
 
           <Section {...step(2)} title={t('editor.s2')}>
-            <div className="field wide">
+            <div className="wide">
               <CommunePicker code={data.communeInsee} onChange={(v) => update({ communeInsee: v })} />
             </div>
             <TextField

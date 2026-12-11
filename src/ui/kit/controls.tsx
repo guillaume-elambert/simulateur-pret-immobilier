@@ -24,13 +24,15 @@ export function Field({
       <span className="field-label" id={`${id}-l`}>
         {label}
       </span>
-      {children}
-      {hint && <span className="field-hint">{hint}</span>}
-      {error && (
-        <span className="field-error" role="alert">
-          {error}
-        </span>
-      )}
+      <span className="field-body">
+        {children}
+        {hint && <span className="field-hint">{hint}</span>}
+        {error && (
+          <span className="field-error" role="alert">
+            {error}
+          </span>
+        )}
+      </span>
     </>
   );
   const cls = `field${wide ? ' wide' : ''}`;

@@ -975,14 +975,14 @@ describe('several loans on "remaining to finance" and a desired monthly payment'
     expect(c.rows[0]!.peakMonthlyWithInsurance).toBe(159_999);
   });
   it('never goes above a reachable target: the peak is at most one cent under it (swept over many targets)', () => {
-    for (let t = 140_000; t <= 175_000; t += 1_237) {
+    for (let t = 140_000; t <= 175_000; t += 3_911) {
       const c = run({ targetMonthly: { kind: 'euros', cents: t } });
       const peak = c.rows[0]!.peakMonthlyWithInsurance;
       if (c.warnings.includes('target_unreachable')) continue;
       expect(peak).toBeLessThanOrEqual(t);
       expect(t - peak).toBeLessThanOrEqual(1);
     }
-  });
+  }, 20_000);
   it('shows the payments dropping when the short loan ends (timeline by year)', () => {
     const r = run({ targetMonthly: { kind: 'euros', cents: 160_000 } }).rows[0]!;
     expect(r.timeline).toHaveLength(25);

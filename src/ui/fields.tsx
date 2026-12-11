@@ -268,7 +268,9 @@ export function TargetMonthlyFields({
   const target = value.targetMonthly;
   const [typedOver, setTypedOver] = useState(false);
   const r = resolveTarget(target, income, debt, max);
-  const kind = target?.kind ?? 'ratio';
+  // Which unit is being typed: kept here too, because an empty field has no target to carry it.
+  const [typing, setTyping] = useState<'ratio' | 'euros'>(target?.kind ?? 'ratio');
+  const kind = target?.kind ?? typing;
   const eur = (v: number) => formatEuros(v, i18n.language);
   const nf = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 });
   return (
@@ -282,6 +284,8 @@ export function TargetMonthlyFields({
         ]}
         onChange={(v) => {
           if (v === kind) return;
+          setTyping(v as 'ratio' | 'euros');
+          setTypedOver(false);
           // Switching kind keeps the same payment, expressed in the other unit when it can be.
           if (v === 'euros') onChange(r.cents ? { kind: 'euros', cents: r.cents } : undefined);
           else

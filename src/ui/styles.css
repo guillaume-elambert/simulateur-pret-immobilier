@@ -364,9 +364,12 @@ footer {
   gap: 1rem 1.25rem;
 }
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
+  /* Two rows (label, control) shared with the neighbours of the same grid row (subgrid): the labels line up, so
+     do the inputs, selects and toggles, whatever the number of lines a label or a hint takes. */
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  row-gap: 0.3rem;
   min-width: 0;
   border: 0;
   padding: 0;
@@ -374,6 +377,12 @@ footer {
 }
 .field.wide {
   grid-column: 1 / -1;
+}
+.field-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
 }
 .field-label {
   color: var(--muted);
@@ -431,7 +440,7 @@ input[type='checkbox'] {
   gap: 0.4rem;
 }
 .pill {
-  min-height: 2.4rem;
+  min-height: 2.6rem;
   padding: 0.3rem 0.9rem;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -999,4 +1008,11 @@ input[type='checkbox'] {
 }
 .loans-table td:first-child {
   min-width: 11rem;
+}
+/* A field with its own inner layout (commune picker: label, input, list, note) keeps a plain column. */
+.field.plain {
+  display: flex;
+  flex-direction: column;
+  grid-row: auto;
+  gap: 0.3rem;
 }

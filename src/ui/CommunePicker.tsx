@@ -23,7 +23,7 @@ export function CommunePicker({
   const results = data && q ? search(data.index, q) : [];
 
   return (
-    <div className="field">
+    <div className="field plain">
       <label htmlFor="commune-q" className="field-label">
         {t('editor.communeSearch')}
       </label>
