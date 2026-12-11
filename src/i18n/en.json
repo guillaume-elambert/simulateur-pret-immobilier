@@ -509,7 +509,8 @@
     "timelineTitle": "Monthly payment year after year",
     "timelineNote": "Each column is the payment for that year, stacked by loan: it drops when a loan is repaid. Selected aid loans are included; the payment of a loan repaid after works is not.",
     "yearAxis": "Loan year",
-    "yearN": "year {{n}}"
+    "yearN": "year {{n}}",
+    "tipTotal": "All loans"
   },
   "warning": {
     "guarantee_on_surplus": "Fixed-amount loans and aids exceed the need: the guarantee is still computed on the whole bank principal entered, so it may be overstated.",

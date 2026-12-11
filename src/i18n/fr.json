@@ -509,7 +509,8 @@
     "timelineTitle": "Mensualité année après année",
     "timelineNote": "Chaque colonne est la mensualité de l'année, empilée par prêt : elle baisse quand un prêt est remboursé. Les prêts d'aide retenus sont inclus ; la mensualité du prêt remboursé après travaux ne l'est pas.",
     "yearAxis": "Année du prêt",
-    "yearN": "année {{n}}"
+    "yearN": "année {{n}}",
+    "tipTotal": "Total des prêts"
   },
   "warning": {
     "guarantee_on_surplus": "Les prêts à montant fixe et les aides dépassent le besoin : la garantie est tout de même calculée sur le capital bancaire saisi en entier, elle peut donc être surévaluée.",

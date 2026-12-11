@@ -88,6 +88,14 @@ export function Results({ id }: { id: string }) {
   // Loan breakdown: the compared duration the user picked, else the best one, else the middle one.
   const shown =
     c.rows.find((r) => r.years === shownYears) ?? optimal ?? c.rows[Math.floor((c.rows.length - 1) / 2)];
+  const loanDetails = (l: { principal: number; monthly: number; years: number }) => {
+    const total = shown?.loans.reduce((a, x) => a + x.principal, 0) ?? 0;
+    return [
+      `${t('results.shareCol')} : ${pct(total > 0 ? (l.principal / total) * 100 : 0)}`,
+      `${t('results.monthlyCol')} : ${eur(l.monthly)}`,
+      `${t('results.endsCol')} : ${t('chart.years', { n: l.years })}`,
+    ];
+  };
   const loanLabel = (l: { kind: string; ratePercent: number; years: number }) =>
     `${t(`loanKind.${l.kind}`)} · ${nf.format(l.ratePercent)} % · ${t('chart.years', { n: l.years })}`;
 
@@ -403,7 +411,7 @@ export function Results({ id }: { id: string }) {
       <p className="muted stat-sub">{t('results.usuryNote')}</p>
 
       {shown && shown.loans.length > 0 && (
-        <>
+        <div className="results-loans">
           <h2>{t('results.loansTitle')}</h2>
           {c.rows.length > 1 && (
             <ToggleGroup
@@ -416,7 +424,7 @@ export function Results({ id }: { id: string }) {
               onChange={(v) => setShownYears(Number(v))}
             />
           )}
-          <div className="grid cards">
+          <div className="results-loans-body">
             <Card flush className="table-scroll">
               <table className="table loans-table">
                 <thead>
@@ -457,6 +465,7 @@ export function Results({ id }: { id: string }) {
                       tone: i,
                       label: loanLabel(l),
                       value: l.principal,
+                      details: loanDetails(l),
                     })),
                   },
                 ]}
@@ -470,12 +479,17 @@ export function Results({ id }: { id: string }) {
               title={t('chart.timelineTitle')}
               format={eur}
               yearLabel={(n) => (n === 0 ? t('chart.yearAxis') : t('chart.yearN', { n }))}
-              series={shown.loans.map((l, i) => ({ tone: i, label: loanLabel(l) }))}
+              series={shown.loans.map((l, i) => ({
+                tone: i,
+                label: loanLabel(l),
+                details: loanDetails(l),
+              }))}
+              totalLabel={t('chart.tipTotal')}
               values={shown.timeline}
               reference={monthlyLimit}
             />
           </Card>
-        </>
+        </div>
       )}
 
       <h2>

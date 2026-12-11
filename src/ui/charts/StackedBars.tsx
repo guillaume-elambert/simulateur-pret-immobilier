@@ -1,11 +1,14 @@
 import { useId } from 'react';
 import { stack } from './scales';
+import { useChartTip } from './Tooltip';
 
 export interface Segment {
   label: string;
   value: number;
   /** Colour slot 0..4 (defaults to the segment position). */
   tone?: number;
+  /** Extra lines shown in the hover tooltip, under the label and the amount. */
+  details?: string[];
 }
 export interface StackRow {
   label: string;
@@ -26,7 +29,13 @@ export function StackedBars({
   format: (v: number) => string;
 }) {
   const id = useId();
+  const tip = useChartTip();
   const max = Math.max(...rows.map((r) => r.segments.reduce((s, x) => s + Math.max(0, x.value), 0)), 1);
+  const content = (s: Segment, i: number) => ({
+    title: s.label,
+    lines: [format(s.value), ...(s.details ?? [])],
+    tone: s.tone ?? i,
+  });
   const summary = rows
     .map(
       (r) =>
@@ -37,7 +46,7 @@ export function StackedBars({
     )
     .join(' ; ');
   return (
-    <figure className="chart-figure">
+    <figure className="chart-figure" ref={tip.ref}>
       <svg
         className="chart"
         viewBox={`0 0 ${W} ${rows.length * (BAR_H + 22)}`}
@@ -60,13 +69,24 @@ export function StackedBars({
               {segs.map((s) => (
                 <rect
                   key={s.index}
-                  className={`seg-${(r.segments[s.index]?.tone ?? s.index) % 5}`}
                   x={s.x}
                   y={y + 18}
                   width={s.width}
                   height={BAR_H - 6}
                   stroke="var(--surface)"
                   strokeWidth={1.5}
+                  className={`seg-${(r.segments[s.index]?.tone ?? s.index) % 5} hoverable`}
+                  tabIndex={0}
+                  onMouseMove={(e) => tip.show(e, content(r.segments[s.index]!, s.index))}
+                  onMouseLeave={tip.hide}
+                  onFocus={(e) => {
+                    const b = e.currentTarget.getBoundingClientRect();
+                    tip.show(
+                      { clientX: b.left + b.width / 2, clientY: b.top },
+                      content(r.segments[s.index]!, s.index),
+                    );
+                  }}
+                  onBlur={tip.hide}
                 />
               ))}
             </g>
@@ -87,6 +107,7 @@ export function StackedBars({
           </ul>
         ))}
       </div>
+      {tip.node}
     </figure>
   );
 }

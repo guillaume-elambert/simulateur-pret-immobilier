@@ -1025,3 +1025,45 @@ input[type='checkbox'] {
   grid-row: auto;
   gap: 0.3rem;
 }
+
+/* Chart hover details */
+.chart-figure {
+  position: relative;
+}
+.chart .hoverable,
+.chart rect[tabindex] {
+  cursor: pointer;
+  outline: none;
+}
+.chart rect[tabindex]:hover,
+.chart rect[tabindex]:focus-visible {
+  opacity: 0.8;
+  stroke: var(--fg);
+  stroke-width: 1.5px;
+}
+.chart-tip {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  gap: 0.15rem;
+  max-width: 16rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+  font-size: 0.82rem;
+  pointer-events: none;
+}
+.results-loans {
+  display: grid;
+  gap: 1.5rem;
+}
+/* Table, split bar and timeline stack at full width, with the same gap between them. */
+.results-loans-body {
+  display: grid;
+  gap: 1.5rem;
+}
+.results-loans-body .chart {
+  max-width: 720px;
+}

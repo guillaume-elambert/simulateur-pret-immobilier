@@ -1,8 +1,11 @@
 import { useId } from 'react';
 import { niceCeil, scale, ticks } from './scales';
+import { useChartTip } from './Tooltip';
 
 export interface TimelineSeries {
   label: string;
+  /** Extra lines for the hover tooltip. */
+  details?: string[];
   /** Colour slot 0..4. */
   tone: number;
 }
@@ -21,6 +24,7 @@ export function TimelineChart({
   values,
   format,
   yearLabel,
+  totalLabel,
   reference,
 }: {
   title: string;
@@ -28,9 +32,12 @@ export function TimelineChart({
   values: number[][];
   format: (v: number) => string;
   yearLabel: (n: number) => string;
+  /** Label of the sum of all loans in the tooltip. */
+  totalLabel: string;
   reference?: { value: number; label: string } | null;
 }) {
   const id = useId();
+  const tip = useChartTip();
   const totals = values.map((r) => r.reduce((a, b) => a + Math.max(0, b), 0));
   const top = niceCeil(Math.max(...totals, reference?.value ?? 0));
   const pw = W - M.left - M.right;
@@ -38,6 +45,15 @@ export function TimelineChart({
   const slot = values.length ? pw / values.length : pw;
   const bw = Math.max(2, slot * 0.78);
   const y = (v: number) => M.top + ph - scale(v, top, ph);
+  const content = (yr: number, i: number) => ({
+    title: series[i]?.label ?? '',
+    lines: [
+      `${yearLabel(yr + 1)} : ${format(values[yr]![i] ?? 0)}`,
+      ...(series[i]?.details ?? []),
+      `${totalLabel} : ${format(totals[yr]!)}`,
+    ],
+    tone: series[i]?.tone ?? i,
+  });
   // One label every few years so the axis stays readable at 30 columns.
   const every = values.length > 20 ? 5 : values.length > 10 ? 2 : 1;
   // The text alternative lists the years where the payment changes.
@@ -47,7 +63,7 @@ export function TimelineChart({
     .map((yr) => `${yearLabel(yr + 1)} : ${format(totals[yr]!)}`)
     .join(' ; ');
   return (
-    <figure className="chart-figure">
+    <figure className="chart-figure" ref={tip.ref}>
       <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={`${id}-t`}>
         <title id={`${id}-t`}>{`${title}. ${changes}`}</title>
         {ticks(top).map((v) => (
@@ -75,6 +91,14 @@ export function TimelineChart({
                     y={yTop}
                     width={bw}
                     height={h}
+                    tabIndex={0}
+                    onMouseMove={(e) => tip.show(e, content(yr, i))}
+                    onMouseLeave={tip.hide}
+                    onFocus={(e) => {
+                      const b = e.currentTarget.getBoundingClientRect();
+                      tip.show({ clientX: b.left + b.width / 2, clientY: b.top }, content(yr, i));
+                    }}
+                    onBlur={tip.hide}
                   />
                 ) : null;
               })}
@@ -111,6 +135,7 @@ export function TimelineChart({
           </li>
         ))}
       </ul>
+      {tip.node}
     </figure>
   );
 }
