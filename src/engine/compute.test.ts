@@ -816,6 +816,43 @@ describe('credit cost and uncovered need', () => {
     expect(c.uncoveredNeed).toBe(17_250_000);
     expect(computeSimulation(base(), '2026-12-11', {}).uncoveredNeed).toBe(0);
   });
+  it('warns about a second "remaining" loan (ignored) and a guarantee charged on a surplus', () => {
+    const loan = (id: string, over: object) =>
+      ({
+        id,
+        kind: 'bank',
+        amountMode: 'remaining',
+        years: 20,
+        annualRatePercent: 3,
+        ...over,
+      }) as const;
+    const two = computeSimulation(
+      base({
+        loans: [
+          loan('44444444-4444-4444-8444-444444444444', {}),
+          loan('55555555-5555-4555-8555-555555555555', {}),
+        ],
+      }),
+      '2026-12-11',
+      {},
+    );
+    expect(two.warnings).toContain('extra_remaining_loan');
+    expect(two.warnings).not.toContain('guarantee_on_surplus');
+    const oversized = computeSimulation(
+      base({
+        guaranteeKind: 'caution',
+        loans: [
+          loan('66666666-6666-4666-8666-666666666666', { amountMode: 'fixed', amountCents: 90_000_000 }),
+        ],
+      }),
+      '2026-12-11',
+      {},
+    );
+    expect(oversized.plan.surplus).toBeGreaterThan(0);
+    expect(oversized.warnings).toContain('guarantee_on_surplus');
+    expect(oversized.warnings).not.toContain('extra_remaining_loan');
+    expect(computeSimulation(base(), '2026-12-11', {}).warnings).toEqual([]);
+  });
   it('hides the estimated rate when a manual guarantee amount is given', () => {
     const c = computeSimulation(
       base({ guaranteeKind: 'caution', guaranteeOverrideCents: 250_000 }),

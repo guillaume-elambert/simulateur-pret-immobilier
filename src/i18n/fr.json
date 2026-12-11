@@ -470,5 +470,9 @@
     "years": "{{n}} ans",
     "limit": "Limite : {{limit}} % du revenu",
     "finCosts": "Frais de financement"
+  },
+  "warning": {
+    "extra_remaining_loan": "Plusieurs prêts sont réglés sur « reste à financer » : seul le premier reçoit le montant à emprunter, les autres sont ignorés (capital nul).",
+    "guarantee_on_surplus": "Les prêts à montant fixe et les aides dépassent le besoin : la garantie est tout de même calculée sur le capital bancaire saisi en entier, elle peut donc être surévaluée."
   }
 }

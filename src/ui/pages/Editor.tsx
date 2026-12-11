@@ -8,6 +8,7 @@ import { href } from '../router';
 import { CommunePicker } from '../CommunePicker';
 import { formatEuros } from '../money';
 import { computeFor, headlineRow, resourcesTotal } from '../summary';
+import { Warnings } from '../Warnings';
 import {
   Badge,
   Button,
@@ -602,6 +603,7 @@ export function Editor({ id }: { id: string }) {
               </Badge>
             </p>
           )}
+          <Warnings codes={c.warnings} />
           <Button variant="primary" block href={href.results(id)}>
             {t('editor.fullAnalysis')}
           </Button>

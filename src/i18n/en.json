@@ -470,5 +470,9 @@
     "years": "{{n}} years",
     "limit": "Limit: {{limit}} % of income",
     "finCosts": "Financing costs"
+  },
+  "warning": {
+    "extra_remaining_loan": "Several loans are set to 'remaining': only the first one receives the amount to borrow, the others are ignored (zero principal).",
+    "guarantee_on_surplus": "Fixed-amount loans and aids exceed the need: the guarantee is still computed on the whole bank principal entered, so it may be overstated."
   }
 }

@@ -67,6 +67,8 @@ export interface Computation {
   cashAdvance: Cents;
   /** Remaining to borrow that no loan of the simulation is set to cover (no "remaining" loan): shown as a warning. */
   uncoveredNeed: Cents;
+  /** Non-blocking notices about the loan set-up (codes, translated by the UI). */
+  warnings: ('extra_remaining_loan' | 'guarantee_on_surplus')[];
   /** Guarantee, application and brokerage fees: part of the financing need (SPEC 5.1), not of the project cost. */
   financingCosts: FinancingCosts;
 }
@@ -362,6 +364,14 @@ export function computeSimulation(
     postWorksMonthly,
     financingCosts,
     uncoveredNeed: hasRemaining ? cents(0) : plan.remainingToFinance,
+    warnings: [
+      // Only the first "remaining" loan receives the amount to borrow; the others get 0.
+      ...(sim.loans.filter((l) => l.amountMode === 'remaining').length > 1
+        ? (['extra_remaining_loan'] as const)
+        : []),
+      // The guarantee is charged on the whole bank capital, even when fixed loans and aids exceed the need.
+      ...(plan.surplus > 0 && guaranteeBase > 0 ? (['guarantee_on_surplus'] as const) : []),
+    ],
   };
 }
 

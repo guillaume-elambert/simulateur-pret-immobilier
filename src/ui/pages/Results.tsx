@@ -10,6 +10,7 @@ import { zoneLabel } from '../CommunePicker';
 import { hcsfLimits } from '../../rules/hcsf';
 import { BarChart } from '../charts/BarChart';
 import { StackedBars } from '../charts/StackedBars';
+import { Warnings } from '../Warnings';
 import { Badge, Button, Card, Icon, KeyValueTable, Notice, PageHeader, Stat } from '../kit';
 
 export function Results({ id }: { id: string }) {
@@ -131,6 +132,8 @@ export function Results({ id }: { id: string }) {
         </Card>
       </div>
 
+      <Warnings codes={c.warnings} />
+
       {c.fees && (
         <>
           <h2>{t(c.fees.partial ? 'results.feesTitleNew' : 'results.feesTitle')}</h2>
@@ -208,7 +211,7 @@ export function Results({ id }: { id: string }) {
 
       <h2>{t('results.aids')}</h2>
       <Card flush className="table-scroll">
-        <table className="table">
+        <table className="table aid-table">
           <thead>
             <tr>
               <th>{t('results.aidName')}</th>
