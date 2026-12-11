@@ -3,6 +3,8 @@ import { existingDwellingFees, newDwellingFees, type FeesResult } from '../rules
 import { amortize, type Amortization } from './amortization';
 import { cents, sum, type Cents } from './cents';
 import { buildPlan, type Plan } from './plan';
+import { alerts, debtRatioPercent, remainingIncome, type Alert } from './ratios';
+import { hcsfLimits } from '../rules/hcsf';
 import { taeg } from './taeg';
 
 export interface DurationRow {
@@ -15,6 +17,10 @@ export interface DurationRow {
   creditCost: Cents;
   /** Actuarial rate on payments + insurance; excludes guarantee and application fees (not modelled yet). */
   taegPercent: number | null;
+  /** Null without a net income. Insurance included, existing debt included. */
+  debtRatioPercent: number | null;
+  remainingIncome: Cents | null;
+  alerts: Alert[];
 }
 export interface Computation {
   fees: FeesResult | null;
@@ -25,7 +31,11 @@ export interface Computation {
 }
 
 /** Pure: everything derived from inputs + rules + reference date (ADR-016). Nothing here is ever persisted. */
-export function computeSimulation(sim: SimulationInput, date: string, firstTimeBuyer = false): Computation {
+export function computeSimulation(
+  sim: SimulationInput,
+  date: string,
+  firstTimeBuyer = sim.firstTimeBuyer ?? false,
+): Computation {
   const price = cents(sim.priceCents);
   const known = sim.communeInsee && price > 0;
   const fees =
@@ -93,8 +103,36 @@ export function computeSimulation(sim: SimulationInput, date: string, firstTimeB
         totalInsurance: insurance,
         creditCost: cents(interest + insurance),
         taegPercent: taeg(borrowed, outflows),
+        ...household(sim, cents(outflows[0] ?? 0), y || Math.max(...sim.loans.map((l) => l.years)), date),
       });
     }
   }
   return { fees, projectCostComplete, plan, rows };
+}
+
+function household(sim: SimulationInput, monthly: Cents, years: number, date: string) {
+  const income = sim.netMonthlyIncomeCents;
+  const ratio =
+    income && income > 0
+      ? debtRatioPercent({
+          newMonthlyPayments: monthly,
+          existingMonthlyDebt: cents(sim.existingMonthlyDebtCents ?? 0),
+          netMonthlyIncome: cents(income),
+        })
+      : null;
+  // Deferred occupancy (new build / construction) allows the longer HCSF term; limits come from the rules data.
+  const limits = hcsfLimits(date, sim.acquisition !== 'existing');
+  return {
+    debtRatioPercent: ratio,
+    remainingIncome:
+      income && income > 0
+        ? remainingIncome({
+            newMonthlyPayments: monthly,
+            existingMonthlyDebt: cents(sim.existingMonthlyDebtCents ?? 0),
+            netMonthlyIncome: cents(income),
+            otherMonthlyCharges: cents(sim.otherMonthlyChargesCents ?? 0),
+          })
+        : null,
+    alerts: limits ? alerts(ratio, years, limits) : [],
+  };
 }

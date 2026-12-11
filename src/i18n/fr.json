@@ -80,7 +80,7 @@
     "inseeInvalid": "Format attendu : 5 caractères (ex. 73065).",
     "zoneOverride": "Forcer la zone (saisie manuelle)",
     "zoneNone": "Zone officielle",
-    "householdSoon": "Le foyer commun (revenus, composition, épargne) arrive avec le jalon M4.",
+    "householdSoon": "Le foyer commun entre simulations (héritage et redéfinition par champ) arrive ensuite.",
     "years": "Durées comparées (ans)",
     "loans": "Prêts",
     "addLoan": "Ajouter un prêt",
@@ -103,7 +103,11 @@
     "zoneUnsupported": "Hors zonage ABC : zone à saisir manuellement",
     "communeClear": "Changer",
     "zoneOfficial": "Zone officielle",
-    "zoneManual": "Zone saisie manuellement"
+    "zoneManual": "Zone saisie manuellement",
+    "netIncome": "Revenus nets mensuels du foyer (€)",
+    "existingDebt": "Crédits en cours, mensualités (€)",
+    "otherCharges": "Autres charges mensuelles (€)",
+    "firstTimeBuyer": "Primo-accédant"
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -157,7 +161,10 @@
     "sourcesFees": "Sources",
     "feesTitleNew": "Frais d'acquisition (neuf / VEFA, partiel)",
     "warnEmoluments": "Émoluments du notaire et formalités du neuf non modélisés (règle non relue à la source) : le total est un minimum.",
-    "warnCsi": "Base de la contribution de sécurité immobilière (HT ou TTC) non tranchée : prix TTC retenu."
+    "warnCsi": "Base de la contribution de sécurité immobilière (HT ou TTC) non tranchée : prix TTC retenu.",
+    "alertDebt": "Endettement > {{limit}} %",
+    "alertYears": "Durée > {{limit}} ans",
+    "remainingIncome": "Reste à vivre :"
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",

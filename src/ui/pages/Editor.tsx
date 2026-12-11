@@ -196,6 +196,29 @@ export function Editor({ id }: { id: string }) {
 
         <details className="card section">
           <summary>3 · {t('editor.s3')}</summary>
+          <Euro
+            label={t('editor.netIncome')}
+            cents={data.netMonthlyIncomeCents ?? 0}
+            onChange={(c) => update({ netMonthlyIncomeCents: c || undefined })}
+          />
+          <Euro
+            label={t('editor.existingDebt')}
+            cents={data.existingMonthlyDebtCents ?? 0}
+            onChange={(c) => update({ existingMonthlyDebtCents: c || undefined })}
+          />
+          <Euro
+            label={t('editor.otherCharges')}
+            cents={data.otherMonthlyChargesCents ?? 0}
+            onChange={(c) => update({ otherMonthlyChargesCents: c || undefined })}
+          />
+          <label className="chip-toggle">
+            <input
+              type="checkbox"
+              checked={data.firstTimeBuyer ?? false}
+              onChange={(e) => update({ firstTimeBuyer: e.target.checked })}
+            />
+            {t('editor.firstTimeBuyer')}
+          </label>
           <p className="muted">{t('editor.householdSoon')}</p>
         </details>
 

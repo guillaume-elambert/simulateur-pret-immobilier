@@ -1,0 +1,35 @@
+{
+  "id": "hcsf_octroi",
+  "kind": "constraint",
+  "label": {
+    "fr": "Critères d'octroi du HCSF (taux d'effort et durée)",
+    "en": "HCSF lending criteria (debt ratio and term)"
+  },
+  "versions": [
+    {
+      "validFrom": "2022-01-01",
+      "validTo": null,
+      "verifiedAt": "2026-12-11",
+      "confidence": "official",
+      "sources": [
+        {
+          "title": "Question écrite AN n° 17146 (réponse JO du 01/12/2026) : critères HCSF",
+          "url": "https://questions.assemblee-nationale.fr/dyn/17/questions/QANR5L17QE17146.pdf",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "ACPR : financement de l'habitat 2025",
+          "url": "https://acpr.banque-france.fr/system/files/2026-07/202607_AS183_Financement_habitat_2025.pdf",
+          "retrievedAt": "2026-12-11"
+        }
+      ],
+      "notes": [
+        "Décision D-HCSF-2021-7 (effective 2022-01-01) ; le texte HCSF lui-même renvoie 403 aux robots : confiance officielle indirecte.",
+        "Alerte indicative, jamais bloquante : une banque peut déroger (marge de flexibilité de 20 % de sa production, non modélisable côté ménage).",
+        "27 ans au total seulement si l'entrée en jouissance est décalée (neuf, VEFA, gros travaux) avec un différé analogue."
+      ],
+      "parameters": { "maxDebtRatioPercent": "35", "maxYears": 25, "maxYearsDeferredOccupancy": 27 },
+      "paidAt": "monthly"
+    }
+  ]
+}

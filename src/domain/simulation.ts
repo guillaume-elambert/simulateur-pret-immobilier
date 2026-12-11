@@ -40,6 +40,11 @@ export const SimulationInputSchema = z
     worksCents: cents.default(0),
     contributionCents: cents.default(0),
     loans: z.array(LoanInputSchema).default([]),
+    /** Household inputs used for the debt ratio (monthly, net). Common/inherited household comes later (M4). */
+    netMonthlyIncomeCents: cents.optional(),
+    existingMonthlyDebtCents: cents.optional(),
+    otherMonthlyChargesCents: cents.optional(),
+    firstTimeBuyer: z.boolean().optional(),
     /** Durations (years) compared in the results table. */
     comparedYears: z.array(z.number().int().min(1).max(40)).optional(),
     /** Optional pinned reference date; otherwise "today" at each opening. */

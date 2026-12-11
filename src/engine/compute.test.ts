@@ -153,3 +153,54 @@ describe('debt ratio end to end', () => {
     ]);
   });
 });
+
+describe('household ratios inside computeSimulation', () => {
+  const loan = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 20,
+    annualRatePercent: 3.5,
+    insuranceRatePercent: 0.3,
+  } as const;
+  it('stays null without income (no invented ratio)', () => {
+    const r = computeSimulation(sim({ loans: [loan], comparedYears: [20] }), '2026-12-11').rows[0]!;
+    expect(r.debtRatioPercent).toBeNull();
+    expect(r.remainingIncome).toBeNull();
+  });
+  it('computes ratio, remaining income and the HCSF alerts from the rules data', () => {
+    const r = computeSimulation(
+      sim({
+        loans: [loan],
+        comparedYears: [20, 30],
+        netMonthlyIncomeCents: 380_000,
+        existingMonthlyDebtCents: 10_000,
+        otherMonthlyChargesCents: 50_000,
+      }),
+      '2026-12-11',
+    ).rows;
+    const m = r[0]!.monthlyWithInsurance;
+    expect(r[0]!.debtRatioPercent).toBe(Math.round(((m + 10_000) * 10_000) / 380_000) / 100);
+    expect(r[0]!.remainingIncome).toBe(380_000 - m - 10_000 - 50_000);
+    expect(r[0]!.alerts.map((a) => a.code)).toContain('debt_ratio');
+    expect(r[1]!.alerts.map((a) => a.code)).toContain('duration'); // 30 years > 25 (existing dwelling)
+  });
+  it('allows 27 years for a new build (deferred occupancy), still alerts above', () => {
+    const r = computeSimulation(
+      sim({
+        acquisition: 'new',
+        loans: [{ ...loan, years: 20 }],
+        comparedYears: [26, 28],
+        netMonthlyIncomeCents: 5_000_000,
+      }),
+      '2026-12-11',
+    ).rows;
+    expect(r[0]!.alerts).toEqual([]);
+    expect(r[1]!.alerts.map((a) => a.code)).toEqual(['duration']);
+  });
+  it('uses the first-time-buyer input for duties', () => {
+    const a = computeSimulation(sim({ firstTimeBuyer: true }), '2026-12-11').fees!.dmto;
+    const b = computeSimulation(sim({ firstTimeBuyer: false }), '2026-12-11').fees!.dmto;
+    expect(a).toBeLessThan(b);
+  });
+});

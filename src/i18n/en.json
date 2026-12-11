@@ -80,7 +80,7 @@
     "inseeInvalid": "Expected format: 5 characters (e.g. 73065).",
     "zoneOverride": "Override zone (manual entry)",
     "zoneNone": "Official zone",
-    "householdSoon": "The shared household (income, composition, savings) arrives with milestone M4.",
+    "householdSoon": "A household shared across simulations (inherit and override per field) comes next.",
     "years": "Compared durations (years)",
     "loans": "Loans",
     "addLoan": "Add a loan",
@@ -103,7 +103,11 @@
     "zoneUnsupported": "Outside ABC zoning: enter the zone manually",
     "communeClear": "Change",
     "zoneOfficial": "Official zone",
-    "zoneManual": "Manually entered zone"
+    "zoneManual": "Manually entered zone",
+    "netIncome": "Household net monthly income (€)",
+    "existingDebt": "Existing loans, monthly payments (€)",
+    "otherCharges": "Other monthly charges (€)",
+    "firstTimeBuyer": "First-time buyer"
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -157,7 +161,10 @@
     "sourcesFees": "Sources",
     "feesTitleNew": "Acquisition costs (new build / off-plan, partial)",
     "warnEmoluments": "Notary fees and formalities for new builds are not modelled (rule not read at the source): the total is a minimum.",
-    "warnCsi": "Base of the property security contribution (excl. or incl. VAT) is unsettled: price incl. VAT used."
+    "warnCsi": "Base of the property security contribution (excl. or incl. VAT) is unsettled: price incl. VAT used.",
+    "alertDebt": "Debt ratio > {{limit}} %",
+    "alertYears": "Term > {{limit}} years",
+    "remainingIncome": "Remaining income:"
   },
   "wizard": {
     "title": "Where to store your simulations?",

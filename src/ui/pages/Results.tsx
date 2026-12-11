@@ -206,7 +206,21 @@ export function Results({ id }: { id: string }) {
                 <td className="num">{eur(r.totalInterest)}</td>
                 <td className="num">{eur(r.totalInsurance)}</td>
                 <td className="num">{pct(r.taegPercent)}</td>
-                <td>{tbc}</td>
+                <td>
+                  {r.debtRatioPercent === null ? tbc : pct(r.debtRatioPercent)}
+                  {r.alerts.map((a) => (
+                    <span key={a.code} className="badge amber">
+                      {a.code === 'debt_ratio'
+                        ? t('results.alertDebt', { limit: a.limit })
+                        : t('results.alertYears', { limit: a.limit })}
+                    </span>
+                  ))}
+                  {r.remainingIncome !== null && (
+                    <div className="muted">
+                      {t('results.remainingIncome')} {eur(r.remainingIncome)}
+                    </div>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
