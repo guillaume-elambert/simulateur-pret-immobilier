@@ -955,3 +955,48 @@ input[type='checkbox'] {
   max-width: 44rem;
   margin: 0 auto;
 }
+
+/* Common values (home) */
+.defaults-panel {
+  margin-bottom: 1.5rem;
+  padding: 0;
+}
+.defaults-panel > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  list-style: none;
+}
+.defaults-panel > summary::-webkit-details-marker {
+  display: none;
+}
+.defaults-body {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0 1.25rem 1.25rem;
+}
+.defaults-body .sub-title {
+  margin-top: 0.75rem;
+}
+
+/* Realign banner (editor) and timeline chart */
+.realign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.chart-line {
+  fill: none;
+  stroke-width: 2;
+}
+.table td.num {
+  white-space: nowrap;
+}
+.loans-table td:first-child {
+  min-width: 11rem;
+}

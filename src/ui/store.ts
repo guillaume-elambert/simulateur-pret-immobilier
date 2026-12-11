@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { applyDefaults, type SharedDefaults, type StoredDefaults } from '../domain/defaults';
 import type { SimulationInput, StoredSimulation } from '../domain/simulation';
 import { LocalAdapter } from '../storage/local';
 import type { StorageAdapter } from '../storage/adapter';
@@ -28,8 +29,11 @@ export function useSimulations() {
   return { items, reload };
 }
 
+/** A new simulation starts from the common values, when the user has set some (ADR-018). */
 export async function createSimulation(name: string): Promise<string> {
-  const sim = newSimulation(name);
+  const stored = await adapter.getDefaults();
+  const blank = newSimulation(name);
+  const sim = stored ? applyDefaults(blank, stored.data, () => crypto.randomUUID()) : blank;
   await adapter.putIfRev(sim.id, 0, sim, new Date().toISOString());
   return sim.id;
 }
@@ -42,4 +46,28 @@ export async function duplicateSimulation(s: StoredSimulation, copySuffix: strin
     loans: s.data.loans.map((l) => ({ ...l, id: crypto.randomUUID() })),
   };
   await adapter.putIfRev(id, 0, data, new Date().toISOString());
+}
+
+/** Common values: read once, saved with a short delay after each change (compare-and-swap on the revision). */
+export function useDefaults() {
+  const [stored, setStored] = useState<StoredDefaults | null | undefined>(undefined);
+  const rev = useRef(0);
+  const timer = useRef(0);
+  useEffect(() => {
+    void adapter.getDefaults().then((d) => {
+      rev.current = d?.rev ?? 0;
+      setStored(d);
+    });
+  }, []);
+  const save = useCallback((next: SharedDefaults) => {
+    setStored((cur) => ({ rev: cur?.rev ?? 0, updatedAt: new Date().toISOString(), data: next }));
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      void adapter.putDefaultsIfRev(rev.current, next, new Date().toISOString()).then((r) => {
+        if (r.ok) rev.current = r.rev;
+        else if (r.current) rev.current = r.current.rev; // another tab wrote first: the next change goes on top
+      });
+    }, 400);
+  }, []);
+  return { defaults: stored === undefined ? undefined : (stored?.data ?? {}), save };
 }

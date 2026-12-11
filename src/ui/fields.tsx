@@ -1,0 +1,339 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { financingHints } from '../rules/financingCosts';
+import { hcsfLimits } from '../rules/hcsf';
+import { resolveTarget } from '../engine/target';
+import type { SharedDefaults } from '../domain/defaults';
+import type { SimulationInput } from '../domain/simulation';
+import { formatEuros } from './money';
+import { Button, Card, MoneyField, NumberField, SelectField, TextField, ToggleGroup, TriState } from './kit';
+
+/**
+ * Field groups shared by the editor (one simulation) and the home page (common values): both edit the same
+ * inputs, so they render the same controls from a partial set of values.
+ */
+type Values = Partial<Omit<SimulationInput, 'loans'>> & { loans?: SimulationInput['loans'] };
+export interface FieldsProps<V extends Values = Values> {
+  value: V;
+  onChange: (patch: Partial<V>) => void;
+}
+type Loan = SimulationInput['loans'][number];
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+export function HouseholdFields({ value, onChange }: FieldsProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <MoneyField
+        label={t('editor.netIncome')}
+        cents={value.netMonthlyIncomeCents ?? 0}
+        onChange={(v) => onChange({ netMonthlyIncomeCents: v || undefined })}
+      />
+      <MoneyField
+        label={t('editor.existingDebt')}
+        cents={value.existingMonthlyDebtCents ?? 0}
+        onChange={(v) => onChange({ existingMonthlyDebtCents: v || undefined })}
+      />
+      <MoneyField
+        label={t('editor.otherCharges')}
+        cents={value.otherMonthlyChargesCents ?? 0}
+        onChange={(v) => onChange({ otherMonthlyChargesCents: v || undefined })}
+      />
+      <NumberField
+        label={t('editor.occupants')}
+        value={value.occupants}
+        min={1}
+        max={12}
+        onChange={(v) => onChange({ occupants: v })}
+      />
+      <MoneyField
+        label={t('editor.rfr')}
+        cents={value.referenceIncomeCents ?? 0}
+        onChange={(v) => onChange({ referenceIncomeCents: v || undefined })}
+      />
+      <MoneyField
+        label={t('editor.mprIncome')}
+        cents={value.referenceIncomeN1Cents ?? 0}
+        onChange={(v) => onChange({ referenceIncomeN1Cents: v || undefined })}
+      />
+      <TriState
+        label={t('editor.firstTimeBuyer')}
+        value={value.firstTimeBuyer}
+        onChange={(v) => onChange({ firstTimeBuyer: v })}
+      />
+      <TriState
+        label={t('editor.noProperty10')}
+        value={value.noPropertyLast10Years}
+        onChange={(v) => onChange({ noPropertyLast10Years: v })}
+      />
+      <TriState
+        label={t('editor.employer10')}
+        value={value.privateEmployer10Plus}
+        onChange={(v) => onChange({ privateEmployer10Plus: v })}
+      />
+    </>
+  );
+}
+
+export function PelFields({ value, onChange }: FieldsProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <TextField
+        type="date"
+        label={t('editor.pelOpenedOn')}
+        value={value.pelOpenedOn ?? ''}
+        onChange={(v) => onChange({ pelOpenedOn: v || undefined })}
+      />
+      <MoneyField
+        label={t('editor.pelRights')}
+        cents={value.pelRightsCents ?? 0}
+        onChange={(v) => onChange({ pelRightsCents: v || undefined })}
+      />
+      <NumberField
+        label={t('editor.pelYears')}
+        value={value.pelYears}
+        min={2}
+        max={15}
+        suffix={t('editor.yearsUnit')}
+        onChange={(v) => onChange({ pelYears: v })}
+      />
+      <TriState
+        label={t('editor.pelTerm')}
+        value={value.pelPlanTermReached}
+        onChange={(v) => onChange({ pelPlanTermReached: v })}
+      />
+    </>
+  );
+}
+
+/** Guarantee, application fee and brokerage. */
+export function FinancingCostFields({ value, onChange }: FieldsProps) {
+  const { t, i18n } = useTranslation();
+  const hints = financingHints(todayIso());
+  const eur = (v: number) => formatEuros(v, i18n.language);
+  return (
+    <>
+      <SelectField
+        label={t('editor.guaranteeKind')}
+        value={value.guaranteeKind ?? ''}
+        options={[
+          { value: '', label: t('editor.unknown') },
+          ...(['none', 'caution', 'ppd', 'hypotheque'] as const).map((k) => ({
+            value: k,
+            label: t(`editor.guarantee.${k}`),
+          })),
+        ]}
+        onChange={(v) => onChange({ guaranteeKind: (v || undefined) as SimulationInput['guaranteeKind'] })}
+      />
+      <MoneyField
+        label={t('editor.applicationFee')}
+        cents={value.applicationFeeCents ?? 0}
+        onChange={(v) => onChange({ applicationFeeCents: v || undefined })}
+      />
+      <MoneyField
+        label={t('editor.brokerFee')}
+        cents={value.brokerFeeCents ?? 0}
+        onChange={(v) => onChange({ brokerFeeCents: v || undefined })}
+      />
+      {hints && (
+        <p className="field-hint wide">
+          {t('editor.finCostsHints', {
+            app: eur(hints.applicationFeeAverageCents),
+            basis: eur(hints.applicationFeeAverageBasisCents),
+            min: eur(hints.brokerFlatMinCents),
+            max: eur(hints.brokerFlatMaxCents),
+            confidence: hints.confidence,
+          })}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function LoansFields({
+  loans,
+  onChange,
+}: {
+  loans: SimulationInput['loans'];
+  onChange: (loans: SimulationInput['loans']) => void;
+}) {
+  const { t } = useTranslation();
+  const patch = (i: number, p: Partial<Loan>) =>
+    onChange(loans.map((l, k) => (k === i ? { ...l, ...p } : l)));
+  const remaining = loans.filter((l) => l.amountMode === 'remaining').length;
+  return (
+    <>
+      {loans.map((l, i) => (
+        <Card key={l.id} subtle className="wide-card">
+          <div className="form-grid">
+            <SelectField
+              label={t('editor.loanKind')}
+              value={l.kind}
+              options={(['bank', 'ptz', 'action_logement', 'eco_ptz', 'pel', 'other'] as const).map((k) => ({
+                value: k,
+                label: t(`loanKind.${k}`),
+              }))}
+              onChange={(v) => patch(i, { kind: v as Loan['kind'] })}
+            />
+            <ToggleGroup
+              label={t('editor.amountMode')}
+              value={l.amountMode}
+              options={[
+                { value: 'remaining', label: t('editor.remaining') },
+                { value: 'fixed', label: t('editor.fixed') },
+              ]}
+              onChange={(v) => patch(i, { amountMode: v as Loan['amountMode'] })}
+            />
+            {l.amountMode === 'fixed' && (
+              <MoneyField
+                label={t('editor.amount')}
+                cents={l.amountCents ?? 0}
+                onChange={(v) => patch(i, { amountCents: v })}
+              />
+            )}
+            <NumberField
+              label={t('editor.loanYears')}
+              value={l.years}
+              min={1}
+              max={40}
+              suffix={t('editor.yearsUnit')}
+              onChange={(v) => patch(i, { years: v ?? 1 })}
+            />
+            <NumberField
+              label={t('editor.rate')}
+              value={l.annualRatePercent}
+              min={0}
+              step={0.01}
+              suffix="%"
+              onChange={(v) => patch(i, { annualRatePercent: v ?? 0 })}
+            />
+            <NumberField
+              label={t('editor.insurance')}
+              value={l.insuranceRatePercent ?? 0}
+              min={0}
+              step={0.01}
+              suffix="%"
+              onChange={(v) => patch(i, { insuranceRatePercent: v ?? 0 })}
+            />
+          </div>
+          <p>
+            <Button variant="ghost" icon="trash" onClick={() => onChange(loans.filter((_, k) => k !== i))}>
+              {t('editor.removeLoan')}
+            </Button>
+          </p>
+        </Card>
+      ))}
+      {remaining >= 2 && <p className="field-hint wide">{t('editor.splitHint')}</p>}
+      <div className="wide">
+        <Button
+          icon="plus"
+          onClick={() =>
+            onChange([
+              ...loans,
+              {
+                id: crypto.randomUUID(),
+                kind: 'bank',
+                amountMode: 'remaining',
+                years: 20,
+                annualRatePercent: 0,
+                insuranceRatePercent: 0,
+              },
+            ])
+          }
+        >
+          {t('editor.addLoan')}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/**
+ * Desired monthly payment: a debt ratio or an amount, with the other measure shown as an indication.
+ * The value can never exceed the maximum debt ratio (read from the HCSF rule data).
+ */
+export function TargetMonthlyFields({
+  value,
+  onChange,
+}: {
+  value: Pick<SimulationInput, 'targetMonthly' | 'netMonthlyIncomeCents' | 'existingMonthlyDebtCents'>;
+  onChange: (target: SimulationInput['targetMonthly']) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const limits = hcsfLimits(todayIso(), false);
+  const max = limits?.maxDebtRatioPercent ?? null;
+  const income = value.netMonthlyIncomeCents ?? 0;
+  const debt = value.existingMonthlyDebtCents ?? 0;
+  const target = value.targetMonthly;
+  const [typedOver, setTypedOver] = useState(false);
+  const r = resolveTarget(target, income, debt, max);
+  const kind = target?.kind ?? 'ratio';
+  const eur = (v: number) => formatEuros(v, i18n.language);
+  const nf = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 });
+  return (
+    <>
+      <ToggleGroup
+        label={t('editor.targetKind')}
+        value={kind}
+        options={[
+          { value: 'ratio', label: t('editor.targetRatio') },
+          { value: 'euros', label: t('editor.targetEuros') },
+        ]}
+        onChange={(v) => {
+          if (v === kind) return;
+          // Switching kind keeps the same payment, expressed in the other unit when it can be.
+          if (v === 'euros') onChange(r.cents ? { kind: 'euros', cents: r.cents } : undefined);
+          else
+            onChange(
+              r.equivalentRatioPercent
+                ? { kind: 'ratio', percent: Math.round(r.equivalentRatioPercent * 10) / 10 }
+                : undefined,
+            );
+        }}
+      />
+      {kind === 'ratio' ? (
+        <NumberField
+          label={t('editor.targetRatioLabel')}
+          value={target?.kind === 'ratio' ? target.percent : undefined}
+          min={1}
+          max={max ?? 100}
+          step={0.5}
+          suffix="%"
+          hint={max !== null ? t('editor.targetMax', { max: nf.format(max) }) : t('editor.targetMaxTbc')}
+          onChange={(v) => onChange(v === undefined ? undefined : { kind: 'ratio', percent: v })}
+        />
+      ) : (
+        <MoneyField
+          label={t('editor.targetEurosLabel')}
+          cents={target?.kind === 'euros' ? target.cents : 0}
+          hint={
+            r.capCents !== null
+              ? t('editor.targetMaxEuros', { max: eur(r.capCents), ratio: nf.format(max ?? 0) })
+              : t('editor.targetNeedIncome')
+          }
+          onChange={(v) => {
+            setTypedOver(r.capCents !== null && v > r.capCents);
+            onChange(
+              v > 0 ? { kind: 'euros', cents: r.capCents !== null ? Math.min(v, r.capCents) : v } : undefined,
+            );
+          }}
+        />
+      )}
+      {(r.cents !== null || typedOver) && (
+        <p className="field-hint wide" role="status">
+          {r.cents === null
+            ? null
+            : kind === 'ratio'
+              ? t('editor.targetIndicEuros', { amount: eur(r.cents) })
+              : r.equivalentRatioPercent !== null
+                ? t('editor.targetIndicRatio', { ratio: nf.format(r.equivalentRatioPercent) })
+                : t('editor.targetNeedIncome')}
+          {(r.capped || typedOver) && ` ${t('editor.targetCapped')}`}
+        </p>
+      )}
+    </>
+  );
+}
+
+export type { SharedDefaults };

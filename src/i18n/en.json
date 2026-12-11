@@ -89,7 +89,7 @@
     "inseeInvalid": "Expected format: 5 characters (e.g. 73065).",
     "zoneOverride": "Override zone (manual entry)",
     "zoneNone": "Official zone",
-    "householdSoon": "A household shared across simulations (inherit and override per field) comes next.",
+    "householdSoon": "This information can come from the common values on the home page.",
     "years": "Compared durations (years)",
     "loans": "Loans",
     "addLoan": "Add a loan",
@@ -192,7 +192,24 @@
     "privacy": "Your data stays in this browser. Nothing is sent to third parties.",
     "partial": "partial",
     "yearsUnit": "yrs",
-    "aidsPrimaryOnly": "The aids in this simulator apply to a main home: no extra information is needed for this use."
+    "aidsPrimaryOnly": "The aids in this simulator apply to a main home: no extra information is needed for this use.",
+    "splitHint": "Several loans on 'remaining to finance': the simulator shares the amount between them to get close to the desired monthly payment (or equally when none is set).",
+    "targetTitle": "Desired monthly payment",
+    "targetKind": "Expressed as",
+    "targetRatio": "Debt ratio",
+    "targetEuros": "Euros per month",
+    "targetRatioLabel": "Target debt ratio (existing debts included)",
+    "targetEurosLabel": "Target payment for the new loans",
+    "targetMax": "Maximum: {{max}} % (HCSF limit).",
+    "targetMaxTbc": "Debt ratio limit to be confirmed for this date.",
+    "targetMaxEuros": "Maximum: {{max}} per month (maximum debt ratio of {{ratio}} %, existing debts deducted).",
+    "targetNeedIncome": "Enter the net monthly income to see the percentage equivalent and apply the cap.",
+    "targetIndicEuros": "That is {{amount}} per month for the new loans.",
+    "targetIndicRatio": "That is a debt ratio of {{ratio}} % with existing debts.",
+    "targetCapped": "The value typed was above the maximum debt ratio: it is brought down to that cap.",
+    "aligned": "This simulation matches the common values.",
+    "notAligned": "This simulation differs from the common values.",
+    "realign": "Realign on common values"
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -282,7 +299,14 @@
     "aidsManual": "Selection changed manually.",
     "aidsReset": "Back to automatic selection",
     "alertUsury": "Rate above the usury ceiling ({{rate}} % > {{limit}} %)",
-    "usuryNote": "Indicative usury alert: effective rate of the bank loans, insurance, guarantee, application fee and brokerage included, compared with the quarterly ceiling (Banque de France)."
+    "usuryNote": "Indicative usury alert: effective rate of the bank loans, insurance, guarantee, application fee and brokerage included, compared with the quarterly ceiling (Banque de France).",
+    "loansTitle": "Loan split and monthly payments",
+    "loansDuration": "Compared duration",
+    "loanCol": "Loan",
+    "principalCol": "Principal",
+    "shareCol": "Share",
+    "monthlyCol": "Monthly (insurance included)",
+    "endsCol": "Term"
   },
   "wizard": {
     "title": "Where to store your simulations?",
@@ -478,12 +502,27 @@
     "costTitle": "Credit cost by duration",
     "years": "{{n}} years",
     "limit": "Limit: {{limit}} % of income",
-    "finCosts": "Financing costs"
+    "finCosts": "Financing costs",
+    "splitTitle": "Split of the borrowed capital",
+    "borrowed": "Principal",
+    "timelineTitle": "Monthly payment year after year",
+    "timelineNote": "Each column is the payment for that year, stacked by loan: it drops when a loan is repaid. Selected aid loans are included; the payment of a loan repaid after works is not.",
+    "yearAxis": "Loan year",
+    "yearN": "year {{n}}"
   },
   "warning": {
     "guarantee_on_surplus": "Fixed-amount loans and aids exceed the need: the guarantee is still computed on the whole bank principal entered, so it may be overstated.",
     "split_equal": "Several loans are set to 'remaining' with no desired monthly payment: the amount is shared equally. Set a desired monthly payment so the simulator adjusts the split.",
     "target_unreachable": "The desired monthly payment is out of reach for these loans: the closest split is used.",
     "target_capped": "The desired monthly payment was above the maximum debt ratio: it is capped at that ratio."
+  },
+  "defaults": {
+    "title": "Common values",
+    "filled_one": "{{count}} value set",
+    "filled_other": "{{count}} values set",
+    "empty": "No value set",
+    "intro": "These values are the starting point of every new simulation (household, negotiated loans, brokerage fee, PEL, desired monthly payment…). They are copied into the simulation when it is created; the editor's 'Realign' button copies them again. Nothing is sent anywhere: everything stays in your browser.",
+    "loansHint": "Enter the loans you negotiated here, for example a 15-year loan at 3 % and a 25-year loan at 4 %, both on 'remaining to finance'.",
+    "clear": "Clear common values"
   }
 }

@@ -193,7 +193,7 @@ Autant de formats que raisonnable : **PDF** (synthèse imprimable avec sources e
 | **M1** | Socle : Vite/TS, CI/CD Pages, i18n, thème, schémas de domaine, stockage local | Application vide déployée, tests et CI verts |
 | **M2** | Moteur financier et frais | Cas d'or + propriétés verts, revue `verif-calculs` |
 | **M3** | Moteur d'aides, données réglementaires, explications | Inventaire à jour, cas d'or sourcés, revue par l'utilisateur des montants |
-| **M4** | UI complète : commune/zonage, éditeur, foyer commun, tableau et graphiques, multi-simulations, comparaison | E2E verts, captures desktop/mobile/clair/sombre |
+| **M4** | UI complète : commune/zonage, éditeur, valeurs communes (ADR-018), tableau et graphiques, multi-simulations, comparaison | E2E verts, captures desktop/mobile/clair/sombre |
 | **M5** | Adaptateurs distants, migrations, temps réel, conflits, assistant, appairage | Tests de contrat verts sur chaque moteur supporté |
 | **M6** | Exports, partage, PWA, accessibilité, documentation d'hébergement | Audit a11y/perf, docs complètes |
 
@@ -206,3 +206,10 @@ Autant de formats que raisonnable : **PDF** (synthèse imprimable avec sources e
 5. Référence de coût de construction au m² par région, avec source.
 6. Capacités réelles de chaque base depuis un navigateur (DDL, CAS, temps réel, CORS) et stratégie pour Supabase.
 7. Choix du framework UI, de la bibliothèque de graphiques, d'export PDF/XLSX et d'IndexedDB (un ADR chacun, avec alternative écartée).
+
+## Multi-prêts, valeurs communes et mensualité souhaitée (ADR-018)
+
+- Plusieurs prêts peuvent être réglés sur « reste à financer » : le simulateur répartit le montant entre eux pour approcher la mensualité souhaitée (taux d'endettement total ou euros, plafonnée au taux maximum HCSF), ou à parts égales sans mensualité souhaitée.
+- Les valeurs communes (accueil) servent de départ à toute nouvelle simulation ; l'éditeur les réapplique sur demande.
+- Les résultats montrent la répartition des prêts et la mensualité année après année (fin d'un prêt visible).
+

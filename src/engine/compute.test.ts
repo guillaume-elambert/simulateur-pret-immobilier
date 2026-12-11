@@ -928,8 +928,8 @@ describe('several loans on "remaining to finance" and a desired monthly payment'
   });
   it('reads a ratio target against the net income (30 % of 5 000 € = 1 500 €)', () => {
     const r = run({ netMonthlyIncomeCents: 500_000, targetMonthly: { kind: 'ratio', percent: 30 } }).rows[0]!;
-    expect(r.loans.map((l) => l.principal)).toEqual([3_913_119, 20_120_876]);
-    expect(r.peakMonthlyWithInsurance).toBe(149_998);
+    expect(r.loans.map((l) => l.principal)).toEqual([3_913_348, 20_120_647]);
+    expect(r.peakMonthlyWithInsurance).toBe(150_000);
     expect(r.debtRatioPercent).toBe(30);
   });
   it('subtracts the existing debt from a ratio target', () => {
@@ -973,6 +973,15 @@ describe('several loans on "remaining to finance" and a desired monthly payment'
     expect(c.financingCosts.guarantee.amount).toBe(146_282);
     expect(c.rows[0]!.loans.map((l) => l.principal)).toEqual([5_760_120, 18_620_157]);
     expect(c.rows[0]!.peakMonthlyWithInsurance).toBe(159_999);
+  });
+  it('never goes above a reachable target: the peak is at most one cent under it (swept over many targets)', () => {
+    for (let t = 140_000; t <= 175_000; t += 1_237) {
+      const c = run({ targetMonthly: { kind: 'euros', cents: t } });
+      const peak = c.rows[0]!.peakMonthlyWithInsurance;
+      if (c.warnings.includes('target_unreachable')) continue;
+      expect(peak).toBeLessThanOrEqual(t);
+      expect(t - peak).toBeLessThanOrEqual(1);
+    }
   });
   it('shows the payments dropping when the short loan ends (timeline by year)', () => {
     const r = run({ targetMonthly: { kind: 'euros', cents: 160_000 } }).rows[0]!;

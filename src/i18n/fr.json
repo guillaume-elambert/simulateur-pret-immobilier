@@ -89,7 +89,7 @@
     "inseeInvalid": "Format attendu : 5 caractères (ex. 73065).",
     "zoneOverride": "Forcer la zone (saisie manuelle)",
     "zoneNone": "Zone officielle",
-    "householdSoon": "Le foyer commun entre simulations (héritage et redéfinition par champ) arrive ensuite.",
+    "householdSoon": "Ces informations peuvent venir des valeurs communes de l'accueil.",
     "years": "Durées comparées (ans)",
     "loans": "Prêts",
     "addLoan": "Ajouter un prêt",
@@ -192,7 +192,24 @@
     "privacy": "Vos données restent dans ce navigateur. Aucune information n'est transmise à des tiers.",
     "partial": "partiel",
     "yearsUnit": "ans",
-    "aidsPrimaryOnly": "Les aides de ce simulateur concernent la résidence principale : aucune information supplémentaire n'est nécessaire pour cet usage."
+    "aidsPrimaryOnly": "Les aides de ce simulateur concernent la résidence principale : aucune information supplémentaire n'est nécessaire pour cet usage.",
+    "splitHint": "Plusieurs prêts sur « reste à financer » : le simulateur répartit le montant entre eux pour se rapprocher de la mensualité souhaitée (ou à parts égales sans mensualité souhaitée).",
+    "targetTitle": "Mensualité souhaitée",
+    "targetKind": "Exprimée en",
+    "targetRatio": "Taux d'endettement",
+    "targetEuros": "Euros par mois",
+    "targetRatioLabel": "Taux d'endettement visé (dettes existantes comprises)",
+    "targetEurosLabel": "Mensualité visée pour les nouveaux prêts",
+    "targetMax": "Maximum : {{max}} % (limite HCSF).",
+    "targetMaxTbc": "Limite d'endettement à confirmer pour cette date.",
+    "targetMaxEuros": "Maximum : {{max}} par mois (taux d'endettement maximum de {{ratio}} %, dettes existantes déduites).",
+    "targetNeedIncome": "Indiquez le revenu net mensuel pour voir l'équivalent en pourcentage et appliquer le plafond.",
+    "targetIndicEuros": "Soit {{amount}} par mois pour les nouveaux prêts.",
+    "targetIndicRatio": "Soit un taux d'endettement de {{ratio}} % avec les dettes existantes.",
+    "targetCapped": "La valeur saisie dépassait le taux d'endettement maximum : elle est ramenée à ce plafond.",
+    "aligned": "Cette simulation est alignée sur les valeurs communes.",
+    "notAligned": "Cette simulation diffère des valeurs communes.",
+    "realign": "Réaligner sur les valeurs communes"
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -282,7 +299,14 @@
     "aidsManual": "Sélection modifiée manuellement.",
     "aidsReset": "Revenir à la sélection automatique",
     "alertUsury": "Taux au-dessus de l'usure ({{rate}} % > {{limit}} %)",
-    "usuryNote": "Alerte d'usure indicative : taux effectif des prêts bancaires, assurance, garantie, frais de dossier et courtage compris, comparé au plafond du trimestre (Banque de France)."
+    "usuryNote": "Alerte d'usure indicative : taux effectif des prêts bancaires, assurance, garantie, frais de dossier et courtage compris, comparé au plafond du trimestre (Banque de France).",
+    "loansTitle": "Répartition des prêts et mensualités",
+    "loansDuration": "Durée comparée",
+    "loanCol": "Prêt",
+    "principalCol": "Capital",
+    "shareCol": "Part",
+    "monthlyCol": "Mensualité (assurance comprise)",
+    "endsCol": "Durée"
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",
@@ -478,12 +502,27 @@
     "costTitle": "Coût du crédit selon la durée",
     "years": "{{n}} ans",
     "limit": "Limite : {{limit}} % du revenu",
-    "finCosts": "Frais de financement"
+    "finCosts": "Frais de financement",
+    "splitTitle": "Répartition du capital emprunté",
+    "borrowed": "Capital",
+    "timelineTitle": "Mensualité année après année",
+    "timelineNote": "Chaque colonne est la mensualité de l'année, empilée par prêt : elle baisse quand un prêt est remboursé. Les prêts d'aide retenus sont inclus ; la mensualité du prêt remboursé après travaux ne l'est pas.",
+    "yearAxis": "Année du prêt",
+    "yearN": "année {{n}}"
   },
   "warning": {
     "guarantee_on_surplus": "Les prêts à montant fixe et les aides dépassent le besoin : la garantie est tout de même calculée sur le capital bancaire saisi en entier, elle peut donc être surévaluée.",
     "split_equal": "Plusieurs prêts sont réglés sur « reste à financer » sans mensualité souhaitée : le montant est réparti à parts égales. Indiquez une mensualité souhaitée pour que le simulateur ajuste la répartition.",
     "target_unreachable": "La mensualité souhaitée est hors de portée de ces prêts : la répartition la plus proche est utilisée.",
     "target_capped": "La mensualité souhaitée dépassait le taux d'endettement maximum : elle est plafonnée à ce taux."
+  },
+  "defaults": {
+    "title": "Valeurs communes",
+    "filled_one": "{{count}} valeur renseignée",
+    "filled_other": "{{count}} valeurs renseignées",
+    "empty": "Aucune valeur renseignée",
+    "intro": "Ces valeurs servent de point de départ à chaque nouvelle simulation (foyer, prêts négociés, frais de courtage, PEL, mensualité souhaitée…). Elles sont copiées dans la simulation à sa création ; le bouton « Réaligner » de l'éditeur les recopie à nouveau. Rien n'est envoyé nulle part : tout reste dans votre navigateur.",
+    "loansHint": "Saisissez ici les prêts que vous avez négociés, par exemple un prêt de 15 ans à 3 % et un prêt de 25 ans à 4 %, tous deux sur « reste à financer ».",
+    "clear": "Effacer les valeurs communes"
   }
 }

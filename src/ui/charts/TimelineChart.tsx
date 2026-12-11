@@ -1,0 +1,116 @@
+import { useId } from 'react';
+import { niceCeil, scale, ticks } from './scales';
+
+export interface TimelineSeries {
+  label: string;
+  /** Colour slot 0..4. */
+  tone: number;
+}
+
+const W = 560;
+const H = 260;
+const M = { top: 24, right: 12, bottom: 38, left: 76 };
+
+/**
+ * Monthly payment year after year, stacked by loan: the columns drop when a loan is repaid.
+ * `values[year][loan]` is the monthly payment of that loan at the start of the year.
+ */
+export function TimelineChart({
+  title,
+  series,
+  values,
+  format,
+  yearLabel,
+  reference,
+}: {
+  title: string;
+  series: TimelineSeries[];
+  values: number[][];
+  format: (v: number) => string;
+  yearLabel: (n: number) => string;
+  reference?: { value: number; label: string } | null;
+}) {
+  const id = useId();
+  const totals = values.map((r) => r.reduce((a, b) => a + Math.max(0, b), 0));
+  const top = niceCeil(Math.max(...totals, reference?.value ?? 0));
+  const pw = W - M.left - M.right;
+  const ph = H - M.top - M.bottom;
+  const slot = values.length ? pw / values.length : pw;
+  const bw = Math.max(2, slot * 0.78);
+  const y = (v: number) => M.top + ph - scale(v, top, ph);
+  // One label every few years so the axis stays readable at 30 columns.
+  const every = values.length > 20 ? 5 : values.length > 10 ? 2 : 1;
+  // The text alternative lists the years where the payment changes.
+  const changes = values
+    .map((_, yr) => yr)
+    .filter((yr) => yr === 0 || Math.round(totals[yr]!) !== Math.round(totals[yr - 1]!))
+    .map((yr) => `${yearLabel(yr + 1)} : ${format(totals[yr]!)}`)
+    .join(' ; ');
+  return (
+    <figure className="chart-figure">
+      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={`${id}-t`}>
+        <title id={`${id}-t`}>{`${title}. ${changes}`}</title>
+        {ticks(top).map((v) => (
+          <g key={v}>
+            <line className="chart-grid" x1={M.left} x2={W - M.right} y1={y(v)} y2={y(v)} />
+            <text className="chart-axis" x={M.left - 6} y={y(v) + 4} textAnchor="end">
+              {format(v)}
+            </text>
+          </g>
+        ))}
+        {values.map((row, yr) => {
+          const x = M.left + slot * yr + (slot - bw) / 2;
+          let acc = 0;
+          return (
+            <g key={yr}>
+              {row.map((v, i) => {
+                const h = scale(v, top, ph);
+                const yTop = y(acc + v);
+                acc += Math.max(0, v);
+                return h > 0 ? (
+                  <rect
+                    key={i}
+                    className={`seg-${(series[i]?.tone ?? i) % 5}`}
+                    x={x}
+                    y={yTop}
+                    width={bw}
+                    height={h}
+                  />
+                ) : null;
+              })}
+              {yr % every === 0 && (
+                <text className="chart-axis" x={x + bw / 2} y={H - M.bottom + 16} textAnchor="middle">
+                  {yr + 1}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        <text className="chart-axis" x={M.left + pw / 2} y={H - 6} textAnchor="middle">
+          {yearLabel(0)}
+        </text>
+        {reference && reference.value > 0 && (
+          <g>
+            <line
+              className="chart-ref"
+              x1={M.left}
+              x2={W - M.right}
+              y1={y(reference.value)}
+              y2={y(reference.value)}
+            />
+            <text className="chart-ref-label" x={W - M.right} y={y(reference.value) - 5} textAnchor="end">
+              {reference.label}
+            </text>
+          </g>
+        )}
+      </svg>
+      <ul className="legend">
+        {series.map((s, i) => (
+          <li key={i}>
+            <span className={`swatch seg-${s.tone % 5}`} aria-hidden="true" /> {s.label}
+          </li>
+        ))}
+      </ul>
+    </figure>
+  );
+}

@@ -7,6 +7,7 @@ import { useCommunes } from '../../geo/snapshot';
 import { zoneLabel } from '../CommunePicker';
 import { computeFor, headlineRow } from '../summary';
 import { Badge, Button, Card, Icon, Menu, PageHeader, Stat, toneOf } from '../kit';
+import { DefaultsPanel } from '../DefaultsPanel';
 import type { StoredSimulation } from '../../domain/simulation';
 import type { Index } from '../../geo/search';
 import type { TFunction } from 'i18next';
@@ -60,6 +61,7 @@ export function Home() {
           </>
         }
       />
+      <DefaultsPanel />
       {items === null && <p className="muted">{t('home.loading')}</p>}
       {items?.length === 0 && (
         <Card className="empty">

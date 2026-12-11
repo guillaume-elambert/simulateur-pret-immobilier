@@ -16,6 +16,7 @@ import { evaluateMprAmpleur } from '../rules/maprimerenov';
 import { departmentOf } from '../rules/fees';
 import type { Zone } from '../geo/search';
 import { taeg } from './taeg';
+import { resolveTarget } from './target';
 import { monthlyFactor, splitRemaining, type SplitOutcome } from './allocation';
 import { usuryLimitPercent } from '../rules/usury';
 
@@ -118,7 +119,9 @@ export function computeSimulation(
     eco_ptz: 'eco_ptz',
   };
   const hasManual = (aidId: string) =>
-    sim.loans.some((l) => l.kind === manualAidKind[aidId] && (l.amountCents ?? 0) > 0);
+    sim.loans.some(
+      (l) => l.kind === manualAidKind[aidId] && (l.amountMode === 'remaining' || (l.amountCents ?? 0) > 0),
+    );
   const eco = evaluateEcoPtz({
     usage: sim.usage,
     acquisition: sim.acquisition,
@@ -240,6 +243,7 @@ export function computeSimulation(
     ptz: 'ptz',
     al_pret_accession: 'action_logement',
     pel_loan: 'pel',
+    eco_ptz: 'eco_ptz',
   };
   const aidLoans: SimulationInput['loans'] = aids
     .filter(
@@ -279,23 +283,9 @@ export function computeSimulation(
   const debt = sim.existingMonthlyDebtCents ?? 0;
   const hcsf = hcsfLimits(date, sim.acquisition !== 'existing');
   // The desired monthly payment of the project can never exceed the maximum debt ratio.
-  const capCents =
-    income > 0 && hcsf ? Math.max(0, Math.floor((income * hcsf.maxDebtRatioPercent) / 100) - debt) : null;
-  let targetCents: number | null = null;
-  let targetCapped = false;
-  if (sim.targetMonthly) {
-    const t =
-      sim.targetMonthly.kind === 'euros'
-        ? sim.targetMonthly.cents
-        : income > 0
-          ? Math.round((sim.targetMonthly.percent * income) / 100) - debt
-          : null;
-    if (t !== null && t > 0) {
-      targetCapped = capCents !== null && t > capCents;
-      targetCents = targetCapped ? capCents : t;
-      if (targetCents !== null && targetCents <= 0) targetCents = null;
-    }
-  }
+  const target = resolveTarget(sim.targetMonthly, income, debt, hcsf?.maxDebtRatioPercent ?? null);
+  const targetCents = target.cents;
+  const targetCapped = target.capped;
   const factors = new Map(
     remainingLoans.map((l) => [
       l.id,
@@ -415,11 +405,12 @@ export function computeSimulation(
   }
   let solved = solve(splitTarget);
   if (splitMode && targetCents !== null) {
-    for (let pass = 0; pass < 3 && solved.split.outcome === 'exact'; pass++) {
+    // Correct the split until the peak sits at most one cent under the target, never above it (the cap is strict).
+    for (let pass = 0; pass < 12 && solved.split.outcome === 'exact'; pass++) {
       const achieved = Math.max(0, ...regularFlow(partsFor(solved.split.amounts, 0))) + postWorksMonthly;
       const delta = targetCents - achieved;
-      if (Math.abs(delta) <= 100) break;
-      splitTarget = (splitTarget ?? 0) + delta;
+      if (delta >= 0 && delta <= 1) break;
+      splitTarget = (splitTarget ?? 0) + (delta > 1 ? delta - 1 : delta);
       solved = solve(splitTarget);
     }
   }

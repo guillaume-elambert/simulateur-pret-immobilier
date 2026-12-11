@@ -10,14 +10,27 @@ import { zoneLabel } from '../CommunePicker';
 import { hcsfLimits } from '../../rules/hcsf';
 import { BarChart } from '../charts/BarChart';
 import { StackedBars } from '../charts/StackedBars';
+import { TimelineChart } from '../charts/TimelineChart';
 import { Warnings } from '../Warnings';
-import { Badge, Button, Switch, Card, Icon, KeyValueTable, Notice, PageHeader, Stat } from '../kit';
+import {
+  Badge,
+  Button,
+  Switch,
+  Card,
+  Icon,
+  KeyValueTable,
+  Notice,
+  PageHeader,
+  Stat,
+  ToggleGroup,
+} from '../kit';
 
 export function Results({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
   const [data, setData] = useState<SimulationInput | null | undefined>(undefined);
   const { data: communes } = useCommunes();
   const rev = useRef(0);
+  const [shownYears, setShownYears] = useState<number | null>(null);
   useEffect(() => {
     void adapter.get(id).then((s) => {
       rev.current = s?.rev ?? 0;
@@ -72,6 +85,11 @@ export function Results({ id }: { id: string }) {
   const g = c.financingCosts.guarantee;
   const optimal = c.rows.find((r) => r.alerts.length === 0) ?? null;
   const kind = (id: string) => (id.startsWith('maprimerenov') ? t('results.grant') : t('results.loan'));
+  // Loan breakdown: the compared duration the user picked, else the best one, else the middle one.
+  const shown =
+    c.rows.find((r) => r.years === shownYears) ?? optimal ?? c.rows[Math.floor((c.rows.length - 1) / 2)];
+  const loanLabel = (l: { kind: string; ratePercent: number; years: number }) =>
+    `${t(`loanKind.${l.kind}`)} · ${nf.format(l.ratePercent)} % · ${t('chart.years', { n: l.years })}`;
   const resources = c.plan.financingNeed + c.plan.surplus - c.plan.remainingToFinance;
 
   return (
@@ -383,6 +401,82 @@ export function Results({ id }: { id: string }) {
       )}
       <p className="muted stat-sub">{t('results.taegNote')}</p>
       <p className="muted stat-sub">{t('results.usuryNote')}</p>
+
+      {shown && shown.loans.length > 0 && (
+        <>
+          <h2>{t('results.loansTitle')}</h2>
+          {c.rows.length > 1 && (
+            <ToggleGroup
+              label={t('results.loansDuration')}
+              value={String(shown.years)}
+              options={c.rows.map((r) => ({
+                value: String(r.years),
+                label: t('chart.years', { n: r.years }),
+              }))}
+              onChange={(v) => setShownYears(Number(v))}
+            />
+          )}
+          <div className="grid cards">
+            <Card flush className="table-scroll">
+              <table className="table loans-table">
+                <thead>
+                  <tr>
+                    <th>{t('results.loanCol')}</th>
+                    <th className="num">{t('results.principalCol')}</th>
+                    <th className="num">{t('results.shareCol')}</th>
+                    <th className="num">{t('results.monthlyCol')}</th>
+                    <th className="num">{t('results.endsCol')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.loans.map((l, i) => (
+                    <tr key={l.id}>
+                      <td>
+                        <span className={`swatch seg-${i % 5}`} aria-hidden="true" /> {loanLabel(l)}
+                      </td>
+                      <td className="num">{eur(l.principal)}</td>
+                      <td className="num">
+                        {pct((l.principal / shown.loans.reduce((a, x) => a + x.principal, 0)) * 100)}
+                      </td>
+                      <td className="num">{eur(l.monthly)}</td>
+                      <td className="num">{t('chart.years', { n: l.years })}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+            <Card>
+              <h3>{t('chart.splitTitle')}</h3>
+              <StackedBars
+                title={t('chart.splitTitle')}
+                format={eur}
+                rows={[
+                  {
+                    label: t('chart.borrowed'),
+                    segments: shown.loans.map((l, i) => ({
+                      tone: i,
+                      label: loanLabel(l),
+                      value: l.principal,
+                    })),
+                  },
+                ]}
+              />
+            </Card>
+          </div>
+          <Card>
+            <h3>{t('chart.timelineTitle')}</h3>
+            <p className="muted stat-sub">{t('chart.timelineNote')}</p>
+            <TimelineChart
+              title={t('chart.timelineTitle')}
+              format={eur}
+              yearLabel={(n) => (n === 0 ? t('chart.yearAxis') : t('chart.yearN', { n }))}
+              series={shown.loans.map((l, i) => ({ tone: i, label: loanLabel(l) }))}
+              values={shown.timeline}
+              reference={monthlyLimit}
+            />
+          </Card>
+        </>
+      )}
 
       <h2>
         <Icon name="chart" /> {t('results.chart')}
