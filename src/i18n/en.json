@@ -13,7 +13,8 @@
   "lang": "Language",
   "nav": {
     "home": "Simulations",
-    "storage": "Storage"
+    "storage": "Storage",
+    "trash": "Trash"
   },
   "storageChip": "Storage: local (this browser)",
   "calc": "Computed on {{date}} · rules as of {{date}}",
@@ -188,5 +189,30 @@
     "back": "Back",
     "continue": "Continue",
     "done": "Finish"
+  },
+  "trash": {
+    "title": "Trash",
+    "empty": "The trash is empty.",
+    "restore": "Restore",
+    "deletedOn": "Deleted on {{date}}"
+  },
+  "compare": {
+    "title": "Comparison",
+    "needTwo": "Select at least two simulations from the list.",
+    "duration": "Compared term",
+    "row": {
+      "commune": "Municipality and zone",
+      "acquisition": "Acquisition",
+      "project": "Project cost",
+      "financing": "Financing need",
+      "remaining": "Remaining to borrow",
+      "monthly": "Monthly payment incl. insurance",
+      "interest": "Interest",
+      "creditCost": "Credit cost",
+      "taeg": "APR",
+      "debt": "Debt ratio"
+    },
+    "noRow": "No loan for this term",
+    "missing": "Simulation not found"
   }
 }

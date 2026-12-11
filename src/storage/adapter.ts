@@ -10,4 +10,7 @@ export interface StorageAdapter {
   /** Compare-and-swap on `rev` (baseRev 0 = creation). Persists inputs only. */
   putIfRev(id: string, baseRev: number, data: SimulationInput, now: string): Promise<PutResult>;
   softDelete(id: string, baseRev: number, now: string): Promise<PutResult>;
+  /** Trash contents (soft-deleted simulations). */
+  listDeleted(): Promise<StoredSimulation[]>;
+  restore(id: string, baseRev: number, now: string): Promise<PutResult>;
 }

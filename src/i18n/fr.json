@@ -13,7 +13,8 @@
   "lang": "Langue",
   "nav": {
     "home": "Simulations",
-    "storage": "Stockage"
+    "storage": "Stockage",
+    "trash": "Corbeille"
   },
   "storageChip": "Stockage : local (ce navigateur)",
   "calc": "Calculé le {{date}} · barèmes au {{date}}",
@@ -188,5 +189,30 @@
     "back": "Retour",
     "continue": "Continuer",
     "done": "Terminer"
+  },
+  "trash": {
+    "title": "Corbeille",
+    "empty": "La corbeille est vide.",
+    "restore": "Restaurer",
+    "deletedOn": "Supprimée le {{date}}"
+  },
+  "compare": {
+    "title": "Comparaison",
+    "needTwo": "Sélectionnez au moins deux simulations depuis la liste.",
+    "duration": "Durée comparée",
+    "row": {
+      "commune": "Commune et zone",
+      "acquisition": "Acquisition",
+      "project": "Coût du projet",
+      "financing": "Besoin de financement",
+      "remaining": "Reste à emprunter",
+      "monthly": "Mensualité assurance incluse",
+      "interest": "Intérêts",
+      "creditCost": "Coût du crédit",
+      "taeg": "TAEG",
+      "debt": "Endettement"
+    },
+    "noRow": "Pas de prêt pour cette durée",
+    "missing": "Simulation introuvable"
   }
 }

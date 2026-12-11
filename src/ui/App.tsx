@@ -5,6 +5,8 @@ import { Home } from './pages/Home';
 import { Editor } from './pages/Editor';
 import { Results } from './pages/Results';
 import { StorageWizard } from './pages/StorageWizard';
+import { Trash } from './pages/Trash';
+import { Compare } from './pages/Compare';
 
 type Theme = 'auto' | 'light' | 'dark';
 
@@ -24,6 +26,7 @@ export function App() {
         </a>
         <nav aria-label="Navigation">
           <a href={href.home()}>{t('nav.home')}</a>
+          <a href={href.trash()}>{t('nav.trash')}</a>
           <a href={href.storage()}>{t('nav.storage')}</a>
         </nav>
         <span className="chip">{t('storageChip')}</span>
@@ -57,6 +60,8 @@ export function App() {
         {route.name === 'editor' && <Editor id={route.id} />}
         {route.name === 'results' && <Results id={route.id} />}
         {route.name === 'storage' && <StorageWizard />}
+        {route.name === 'trash' && <Trash />}
+        {route.name === 'compare' && <Compare ids={route.ids} />}
       </main>
       <footer role="note">{t('disclaimer')}</footer>
     </div>

@@ -64,4 +64,22 @@ export class LocalAdapter implements StorageAdapter {
     await tx.done;
     return { ok: true, rev };
   }
+
+  async listDeleted() {
+    return ((await (await this.db).getAll('simulations')) as StoredSimulation[]).filter((s) => s.deletedAt);
+  }
+
+  async restore(id: string, baseRev: number, now: string): Promise<PutResult> {
+    const db = await this.db;
+    const tx = db.transaction('simulations', 'readwrite');
+    const cur = (await tx.store.get(id)) as StoredSimulation | undefined;
+    if (!cur || cur.rev !== baseRev) {
+      await tx.done;
+      return { ok: false, conflict: true, current: cur ?? null };
+    }
+    const rev = baseRev + 1;
+    await tx.store.put({ ...cur, rev, deletedAt: null, updatedAt: now });
+    await tx.done;
+    return { ok: true, rev };
+  }
 }

@@ -38,7 +38,11 @@ export function Home() {
       <div className="row between">
         <h2>{t('home.title')}</h2>
         <div className="row">
-          <button className="btn" disabled={selected.length < 2} onClick={() => undefined}>
+          <button
+            className="btn"
+            disabled={selected.length < 2}
+            onClick={() => (location.hash = href.compare(selected))}
+          >
             {t('home.compare')}
           </button>
           <button className="btn primary" onClick={() => void create()}>

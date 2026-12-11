@@ -45,4 +45,15 @@ describe('StorageAdapter contract (local)', () => {
     await a.softDelete(ID, 1, 'y');
     expect(await a.list()).toHaveLength(0);
   });
+
+  it('lists the trash and restores a simulation', async () => {
+    const a = new LocalAdapter('t5');
+    await a.putIfRev(ID, 0, sim(ID), 'x');
+    await a.softDelete(ID, 1, 'y');
+    expect((await a.listDeleted()).map((s) => s.id)).toEqual([ID]);
+    expect(await a.restore(ID, 1, 'z')).toEqual({ ok: false, conflict: true, current: expect.anything() }); // stale baseRev
+    expect(await a.restore(ID, 2, 'z')).toEqual({ ok: true, rev: 3 });
+    expect((await a.list()).map((s) => s.id)).toEqual([ID]);
+    expect(await a.listDeleted()).toEqual([]);
+  });
 });
