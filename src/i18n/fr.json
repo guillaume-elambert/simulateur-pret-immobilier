@@ -299,7 +299,7 @@
     "aidsAuto": "Les aides applicables sont retenues automatiquement. Désactivez celles que vous ne voulez pas compter.",
     "aidsManual": "Sélection modifiée manuellement.",
     "aidsReset": "Revenir à la sélection automatique",
-    "alertUsury": "Taux au-dessus de l'usure ({{rate}} % > {{limit}} %)",
+    "alertUsury": "TEG indicatif de {{rate}} % (frais compris), au-dessus du seuil d'usure de {{limit}} %",
     "usuryNote": "Alerte d'usure indicative : taux effectif des prêts bancaires, assurance, garantie, frais de dossier et courtage compris, comparé au plafond du trimestre (Banque de France).",
     "loansTitle": "Répartition des prêts et mensualités",
     "loansDuration": "Durée comparée",

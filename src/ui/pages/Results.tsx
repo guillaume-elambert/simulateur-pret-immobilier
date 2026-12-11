@@ -65,6 +65,7 @@ export function Results({ id }: { id: string }) {
     v === null ? tbc : `${new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(v)} %`;
   // Numbers in rule explanations are formatted for the active language (comma in French, spaces for thousands).
   const nf = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 });
+  const nf2 = new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const localized = (params?: Record<string, string | number>) =>
     Object.fromEntries(
       Object.entries(params ?? {}).map(([k, v]) => [k, typeof v === 'number' ? nf.format(v) : v]),
@@ -388,8 +389,8 @@ export function Results({ id }: { id: string }) {
                             ? t('results.alertDebt', { limit: a.limit })
                             : a.code === 'usury'
                               ? t('results.alertUsury', {
-                                  rate: nf.format(a.value),
-                                  limit: nf.format(a.limit),
+                                  rate: nf2.format(a.value),
+                                  limit: nf2.format(a.limit),
                                 })
                               : t('results.alertYears', { limit: a.limit })}
                         </Badge>

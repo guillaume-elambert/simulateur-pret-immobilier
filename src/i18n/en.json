@@ -299,7 +299,7 @@
     "aidsAuto": "Applicable aids are picked automatically. Switch off the ones you do not want to count.",
     "aidsManual": "Selection changed manually.",
     "aidsReset": "Back to automatic selection",
-    "alertUsury": "Rate above the usury ceiling ({{rate}} % > {{limit}} %)",
+    "alertUsury": "Indicative effective rate of {{rate}} % (fees included), above the usury ceiling of {{limit}} %",
     "usuryNote": "Indicative usury alert: effective rate of the bank loans, insurance, guarantee, application fee and brokerage included, compared with the quarterly ceiling (Banque de France).",
     "loansTitle": "Loan split and monthly payments",
     "loansDuration": "Compared duration",
