@@ -56,4 +56,15 @@ describe('StorageAdapter contract (local)', () => {
     expect((await a.list()).map((s) => s.id)).toEqual([ID]);
     expect(await a.listDeleted()).toEqual([]);
   });
+
+  it('stores common values with compare-and-swap and rejects project data', async () => {
+    const a = new LocalAdapter('t-defaults');
+    expect(await a.getDefaults()).toBeNull();
+    expect(await a.putDefaultsIfRev(0, { brokerFeeCents: 200_000 }, 'x')).toEqual({ ok: true, rev: 1 });
+    expect((await a.getDefaults())?.data).toEqual({ brokerFeeCents: 200_000 });
+    const stale = await a.putDefaultsIfRev(0, { brokerFeeCents: 1 }, 'x');
+    expect(stale.ok).toBe(false);
+    await expect(a.putDefaultsIfRev(1, { priceCents: 1 } as never, 'x')).rejects.toThrow();
+    expect((await a.getDefaults())?.rev).toBe(1);
+  });
 });

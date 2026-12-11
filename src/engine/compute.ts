@@ -16,6 +16,7 @@ import { evaluateMprAmpleur } from '../rules/maprimerenov';
 import { departmentOf } from '../rules/fees';
 import type { Zone } from '../geo/search';
 import { taeg } from './taeg';
+import { monthlyFactor, splitRemaining, type SplitOutcome } from './allocation';
 import { usuryLimitPercent } from '../rules/usury';
 
 export interface DurationRow {
@@ -38,6 +39,19 @@ export interface DurationRow {
   debtRatioPercent: number | null;
   remainingIncome: Cents | null;
   alerts: Alert[];
+  /** Every loan of this scenario with its amount, duration and monthly cost (aid loans included). */
+  loans: LoanPart[];
+  /** `timeline[year][i]` = monthly payment of `loans[i]` at the start of that year (0 once it is repaid). */
+  timeline: Cents[][];
+}
+export interface LoanPart {
+  id: string;
+  kind: SimulationInput['loans'][number]['kind'];
+  principal: Cents;
+  years: number;
+  ratePercent: number;
+  /** Highest regular monthly payment of this loan, insurance included. */
+  monthly: Cents;
 }
 export interface FinancingCosts {
   guarantee: {
@@ -71,7 +85,7 @@ export interface Computation {
   /** Remaining to borrow that no loan of the simulation is set to cover (no "remaining" loan): shown as a warning. */
   uncoveredNeed: Cents;
   /** Non-blocking notices about the loan set-up (codes, translated by the UI). */
-  warnings: ('extra_remaining_loan' | 'guarantee_on_surplus')[];
+  warnings: ('split_equal' | 'target_unreachable' | 'target_capped' | 'guarantee_on_surplus')[];
   /** Guarantee, application and brokerage fees: part of the financing need (SPEC 5.1), not of the project cost. */
   financingCosts: FinancingCosts;
 }
@@ -96,6 +110,15 @@ export function computeSimulation(
   const feesTotal = fees?.total ?? cents(0);
   // No explicit choice = automatic: every aid that turns out applicable is used. An explicit list overrides it.
   const chosen = (id: string) => sim.selectedAids === undefined || sim.selectedAids.includes(id);
+  // A loan of the same kind typed by hand already is that aid: it is never added a second time.
+  const manualAidKind: Record<string, SimulationInput['loans'][number]['kind']> = {
+    ptz: 'ptz',
+    al_pret_accession: 'action_logement',
+    pel_loan: 'pel',
+    eco_ptz: 'eco_ptz',
+  };
+  const hasManual = (aidId: string) =>
+    sim.loans.some((l) => l.kind === manualAidKind[aidId] && (l.amountCents ?? 0) > 0);
   const eco = evaluateEcoPtz({
     usage: sim.usage,
     acquisition: sim.acquisition,
@@ -132,8 +155,10 @@ export function computeSimulation(
     planTermReached: sim.pelPlanTermReached,
     date,
   });
-  const pelAmount = chosen('pel_loan') && pel.eligible === true && pel.amount ? pel.amount : 0;
-  const ptzAmount = chosen('ptz') && ptz.eligible === true && ptz.amount ? ptz.amount : 0;
+  const pelAmount =
+    chosen('pel_loan') && !hasManual('pel_loan') && pel.eligible === true && pel.amount ? pel.amount : 0;
+  const ptzAmount =
+    chosen('ptz') && !hasManual('ptz') && ptz.eligible === true && ptz.amount ? ptz.amount : 0;
   // A hand-entered Action Logement loan is the same aid: it is not 'other support' for the computed one.
   const manualAl = sim.loans.some((l) => l.kind === 'action_logement' && (l.amountCents ?? 0) > 0);
   const userFixed = sim.loans
@@ -188,7 +213,11 @@ export function computeSimulation(
     years: sim.alWorksYears,
     date,
   });
-  const aids = [ptz, alResult, pel, alWorks, eco, mpr];
+  const aids = [ptz, alResult, pel, alWorks, eco, mpr].map((a) =>
+    a.id !== 'al_pret_accession' && chosen(a.id) && hasManual(a.id) && a.eligible === true
+      ? { ...a, reasons: [...a.reasons, { code: 'common.manual_loan_present' }] }
+      : a,
+  );
   // SPEC 5.3: a grant paid after the works is a cash advance, not a deduction from the loan.
   const cashAdvanceRaw = sum(
     aids
@@ -219,7 +248,7 @@ export function computeSimulation(
         a.eligible === true &&
         a.amount &&
         a.loan &&
-        !(a.id === 'al_pret_accession' && manualAl),
+        !(manualAidKind[a.id] && hasManual(a.id)),
     )
     .map((a) => ({
       id: `aid:${a.id}`,
@@ -241,17 +270,64 @@ export function computeSimulation(
   const applicationFee = cents(sim.applicationFeeCents ?? 0);
   const brokerFee = cents(sim.brokerFeeCents ?? 0);
   const manualGuarantee = sim.guaranteeOverrideCents !== undefined && sim.guaranteeOverrideCents > 0;
-  const bankCapital = (remaining: Cents): Cents => {
-    let remainingUsed = false;
-    let total = 0;
-    for (const l of loans) {
-      const isRemaining = l.amountMode === 'remaining' && !remainingUsed;
-      if (l.amountMode === 'remaining') remainingUsed = true;
-      if (l.kind !== 'bank') continue;
-      total += l.amountMode === 'fixed' ? (l.amountCents ?? 0) : isRemaining ? remaining : 0;
+
+  // Several loans on "remaining to finance" share that amount (ADR-018). One loan takes all of it (and its
+  // duration is then compared over the compared durations, as before).
+  const remainingLoans = loans.filter((l) => l.amountMode === 'remaining');
+  const splitMode = remainingLoans.length >= 2;
+  const income = sim.netMonthlyIncomeCents ?? 0;
+  const debt = sim.existingMonthlyDebtCents ?? 0;
+  const hcsf = hcsfLimits(date, sim.acquisition !== 'existing');
+  // The desired monthly payment of the project can never exceed the maximum debt ratio.
+  const capCents =
+    income > 0 && hcsf ? Math.max(0, Math.floor((income * hcsf.maxDebtRatioPercent) / 100) - debt) : null;
+  let targetCents: number | null = null;
+  let targetCapped = false;
+  if (sim.targetMonthly) {
+    const t =
+      sim.targetMonthly.kind === 'euros'
+        ? sim.targetMonthly.cents
+        : income > 0
+          ? Math.round((sim.targetMonthly.percent * income) / 100) - debt
+          : null;
+    if (t !== null && t > 0) {
+      targetCapped = capCents !== null && t > capCents;
+      targetCents = targetCapped ? capCents : t;
+      if (targetCents !== null && targetCents <= 0) targetCents = null;
     }
-    return cents(total);
-  };
+  }
+  const factors = new Map(
+    remainingLoans.map((l) => [
+      l.id,
+      monthlyFactor({
+        months: l.years * 12,
+        annualRatePercent: l.annualRatePercent,
+        insuranceRatePercent: l.insuranceRatePercent ?? 0,
+        ...(l.deferral ? { deferral: l.deferral } : {}),
+      }),
+    ]),
+  );
+  const allocate = (
+    remaining: Cents,
+    splitTarget: number | null,
+  ): { amounts: Map<string, Cents>; outcome: SplitOutcome } =>
+    splitMode
+      ? splitRemaining(
+          remaining,
+          remainingLoans.map((l) => ({ id: l.id, factor: factors.get(l.id)! })),
+          splitTarget,
+        )
+      : { amounts: new Map(remainingLoans.slice(0, 1).map((l) => [l.id, remaining])), outcome: 'equal' };
+  const bankCapital = (alloc: Map<string, Cents>): Cents =>
+    cents(
+      loans.reduce(
+        (total, l) =>
+          l.kind !== 'bank'
+            ? total
+            : total + (l.amountMode === 'fixed' ? (l.amountCents ?? 0) : (alloc.get(l.id) ?? 0)),
+        0,
+      ),
+    );
   const planWith = (financingCosts: Cents) =>
     buildPlan({
       price,
@@ -267,15 +343,88 @@ export function computeSimulation(
       : gEstimate?.ratePercent != null
         ? guaranteeAmount(base, gEstimate.ratePercent)
         : cents(0);
-  let costs = cents(applicationFee + brokerFee + (manualGuarantee ? sim.guaranteeOverrideCents! : 0));
-  let plan = planWith(costs);
-  for (let k = 0; k < 50; k++) {
-    const next = cents(applicationFee + brokerFee + guaranteeFor(bankCapital(plan.remainingToFinance)));
-    if (next === costs) break;
-    costs = next;
-    plan = planWith(costs);
+  const solve = (splitTarget: number | null) => {
+    let costs = cents(applicationFee + brokerFee + (manualGuarantee ? sim.guaranteeOverrideCents! : 0));
+    let plan = planWith(costs);
+    let split = allocate(plan.remainingToFinance, splitTarget);
+    for (let k = 0; k < 50; k++) {
+      const next = cents(applicationFee + brokerFee + guaranteeFor(bankCapital(split.amounts)));
+      if (next === costs) break;
+      costs = next;
+      plan = planWith(costs);
+      split = allocate(plan.remainingToFinance, splitTarget);
+    }
+    return { costs, plan, split };
+  };
+
+  // Schedules of every loan for one compared duration `y` (0 = each loan keeps its own duration).
+  type Part = {
+    id: string;
+    kind: SimulationInput['loans'][number]['kind'];
+    ratePercent: number;
+    principal: Cents;
+    a: Amortization;
+    bank: boolean;
+    years: number;
+  };
+  const partsFor = (alloc: Map<string, Cents>, y: number): Part[] => {
+    let remainingUsed = false;
+    const parts: Part[] = [];
+    for (const l of loans) {
+      const isRemaining = l.amountMode === 'remaining' && !remainingUsed;
+      if (l.amountMode === 'remaining') remainingUsed = true;
+      const principal = l.amountMode === 'fixed' ? cents(l.amountCents ?? 0) : (alloc.get(l.id) ?? cents(0));
+      if (principal <= 0) continue;
+      const months = (isRemaining && !splitMode && y > 0 ? y : l.years) * 12;
+      parts.push({
+        id: l.id,
+        kind: l.kind,
+        ratePercent: l.annualRatePercent,
+        principal,
+        bank: l.kind === 'bank',
+        years: months / 12,
+        a: amortize({
+          principal,
+          months,
+          annualRatePercent: l.annualRatePercent,
+          insuranceRatePercent: l.insuranceRatePercent ?? 0,
+          ...(l.deferral ? { deferral: l.deferral } : {}),
+        }),
+      });
+    }
+    return parts;
+  };
+  // Regular monthly flow: the final instalment of each loan absorbs accumulated rounding and is not a real peak.
+  const regularFlow = (parts: Part[]) => {
+    const longest = Math.max(0, ...parts.map((p) => p.a.schedule.length));
+    return Array.from({ length: longest }, (_, k) =>
+      parts.reduce((acc, p) => {
+        const row = p.a.schedule[k];
+        if (!row) return acc;
+        const pay = k === p.a.schedule.length - 1 ? Math.min(row.payment, p.a.monthlyPayment) : row.payment;
+        return acc + pay + row.insurance;
+      }, 0),
+    );
+  };
+
+  // Target for the split loans = desired total minus what the other loans (and the works loan) already cost.
+  // The first guess adds the others' exact peak; then the exact peak of the whole plan corrects it (few passes).
+  let splitTarget: number | null = null;
+  if (splitMode && targetCents !== null) {
+    splitTarget = targetCents - postWorksMonthly - Math.max(0, ...regularFlow(partsFor(new Map(), 0)));
   }
-  const guaranteeBase = bankCapital(plan.remainingToFinance);
+  let solved = solve(splitTarget);
+  if (splitMode && targetCents !== null) {
+    for (let pass = 0; pass < 3 && solved.split.outcome === 'exact'; pass++) {
+      const achieved = Math.max(0, ...regularFlow(partsFor(solved.split.amounts, 0))) + postWorksMonthly;
+      const delta = targetCents - achieved;
+      if (Math.abs(delta) <= 100) break;
+      splitTarget = (splitTarget ?? 0) + delta;
+      solved = solve(splitTarget);
+    }
+  }
+  const { costs, plan } = solved;
+  const guaranteeBase = bankCapital(solved.split.amounts);
   const financingCosts: FinancingCosts = {
     guarantee: {
       kind: gKind,
@@ -295,36 +444,11 @@ export function computeSimulation(
   // TAEG: guarantee and application fee are lender-linked costs (brokerage is not imposed by the lender: excluded).
   const upfrontTaegCosts = cents(financingCosts.guarantee.amount + financingCosts.application);
   const years = sim.comparedYears ?? [10, 15, 20, 25, 30];
-  const hasRemaining = loans.some((l) => l.amountMode === 'remaining');
+  const hasRemaining = remainingLoans.length > 0;
   const rows: DurationRow[] = [];
   if (plan.remainingToFinance > 0 || loans.some((l) => (l.amountCents ?? 0) > 0)) {
-    for (const y of hasRemaining ? years : [0]) {
-      let remainingUsed = false;
-      const parts: { principal: Cents; a: Amortization; bank: boolean; years: number }[] = [];
-      for (const l of loans) {
-        const isRemaining = l.amountMode === 'remaining' && !remainingUsed;
-        if (l.amountMode === 'remaining') remainingUsed = true;
-        const principal =
-          l.amountMode === 'fixed'
-            ? cents(l.amountCents ?? 0)
-            : isRemaining
-              ? plan.remainingToFinance
-              : cents(0);
-        if (principal <= 0) continue;
-        const months = (isRemaining && y > 0 ? y : l.years) * 12;
-        parts.push({
-          principal,
-          bank: l.kind === 'bank',
-          years: months / 12,
-          a: amortize({
-            principal,
-            months,
-            annualRatePercent: l.annualRatePercent,
-            insuranceRatePercent: l.insuranceRatePercent ?? 0,
-            ...(l.deferral ? { deferral: l.deferral } : {}),
-          }),
-        });
-      }
+    for (const y of hasRemaining && !splitMode ? years : [0]) {
+      const parts = partsFor(solved.split.amounts, y);
       if (parts.length === 0) continue;
       const longest = Math.max(...parts.map((p) => p.a.schedule.length));
       const outflows = Array.from({ length: longest }, (_, k) =>
@@ -333,15 +457,7 @@ export function computeSimulation(
           0,
         ),
       );
-      // Regular monthly flow: the final instalment of each loan absorbs accumulated rounding and is not a real peak.
-      const regular = Array.from({ length: longest }, (_, k) =>
-        parts.reduce((acc, p) => {
-          const row = p.a.schedule[k];
-          if (!row) return acc;
-          const pay = k === p.a.schedule.length - 1 ? Math.min(row.payment, p.a.monthlyPayment) : row.payment;
-          return acc + pay + row.insurance;
-        }, 0),
-      );
+      const regular = regularFlow(parts);
       const peak = cents(Math.max(...regular));
       // Usury: lender-imposed and intermediary costs all fall on the bank loans (the guarantee is computed on them).
       const bankParts = parts.filter((p) => p.bank);
@@ -369,8 +485,9 @@ export function computeSimulation(
       const borrowed = sum(parts.map((p) => p.principal));
       const interest = sum(parts.map((p) => p.a.totalInterest));
       const insurance = sum(parts.map((p) => p.a.totalInsurance));
+      const rowYears = y || Math.max(...parts.map((p) => p.years));
       rows.push({
-        years: y || Math.max(...loans.map((l) => l.years)),
+        years: rowYears,
         monthlyWithoutInsurance: sum(parts.map((p) => p.a.monthlyPayment)),
         monthlyWithInsurance: cents(outflows[0] ?? 0),
         peakMonthlyWithInsurance: peak,
@@ -380,13 +497,23 @@ export function computeSimulation(
         creditCost: cents(interest + insurance + upfrontTaegCosts),
         taegPercent: taeg(cents(borrowed - upfrontTaegCosts), outflows),
         usuryRatePercent: usuryRate,
+        loans: parts.map((p) => ({
+          id: p.id,
+          kind: p.kind,
+          principal: p.principal,
+          years: p.years,
+          ratePercent: p.ratePercent,
+          monthly: cents(Math.max(0, ...regularFlow([p]))),
+        })),
+        // Monthly payment (insurance included) of every loan at the start of each year: shows when a loan ends.
+        timeline: Array.from({ length: Math.ceil(longest / 12) }, (_, yr) =>
+          parts.map((p) => {
+            const row = p.a.schedule[yr * 12];
+            return cents(row ? row.payment + row.insurance : 0);
+          }),
+        ),
         ...(() => {
-          const h = household(
-            sim,
-            cents(peak + postWorksMonthly),
-            y || Math.max(...loans.map((l) => l.years)),
-            date,
-          );
+          const h = household(sim, cents(peak + postWorksMonthly), rowYears, date);
           return usuryRate !== null && usuryLimit !== null && usuryRate > usuryLimit
             ? { ...h, alerts: [...h.alerts, { code: 'usury' as const, value: usuryRate, limit: usuryLimit }] }
             : h;
@@ -405,10 +532,14 @@ export function computeSimulation(
     financingCosts,
     uncoveredNeed: hasRemaining ? cents(0) : plan.remainingToFinance,
     warnings: [
-      // Only the first "remaining" loan receives the amount to borrow; the others get 0.
-      ...(sim.loans.filter((l) => l.amountMode === 'remaining').length > 1
-        ? (['extra_remaining_loan'] as const)
+      // Several "remaining" loans without a target: the amount is shared equally.
+      ...(splitMode && targetCents === null ? (['split_equal'] as const) : []),
+      // The desired payment is outside what the loans can produce: the closest split is used.
+      ...(splitMode && (solved.split.outcome === 'below_range' || solved.split.outcome === 'above_range')
+        ? (['target_unreachable'] as const)
         : []),
+      // The desired payment was above the maximum debt ratio.
+      ...(targetCapped ? (['target_capped'] as const) : []),
       // The guarantee is charged on the whole bank capital, even when fixed loans and aids exceed the need.
       ...(plan.surplus > 0 && guaranteeBase > 0 ? (['guarantee_on_surplus'] as const) : []),
     ],

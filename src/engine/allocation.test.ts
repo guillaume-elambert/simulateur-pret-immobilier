@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { amortize } from './amortization';
+import { monthlyFactor, splitRemaining } from './allocation';
+import { cents } from './cents';
+
+const short = { id: 'short', ...{ months: 120, annualRatePercent: 3, insuranceRatePercent: 0.3 } };
+const long = { id: 'long', ...{ months: 300, annualRatePercent: 4, insuranceRatePercent: 0.3 } };
+const loans = [short, long].map((l) => ({ id: l.id, factor: monthlyFactor(l) }));
+const monthly = (amounts: Map<string, number>) =>
+  [short, long].reduce((s, l) => {
+    const p = amounts.get(l.id)!;
+    if (p === 0) return s;
+    const a = amortize({
+      principal: p as never,
+      months: l.months,
+      annualRatePercent: l.annualRatePercent,
+      insuranceRatePercent: l.insuranceRatePercent,
+    });
+    return s + a.monthlyPayment + a.schedule[0]!.insurance;
+  }, 0);
+
+describe('monthlyFactor', () => {
+  it('is the monthly cost per cent borrowed (annuity + insurance on the initial capital)', () => {
+    // 100 000 €, 3 %, 120 months: 965,61 € + 25,00 € insurance (reference computed in Python Decimal)
+    expect(monthlyFactor(short) * 10_000_000).toBeCloseTo(96_561 + 2_500, -1);
+  });
+  it('ranks a short, cheap-rate loan above a long, dearer-rate one', () => {
+    expect(loans[0]!.factor).toBeGreaterThan(loans[1]!.factor);
+  });
+});
+
+describe('splitRemaining', () => {
+  const total = cents(27_000_000); // 270 000 €
+  it('reaches a target inside the achievable range to within a few euros, amounts adding up to the total', () => {
+    const target = 160_000; // 1 600 € / month
+    const { amounts, outcome } = splitRemaining(total, loans, target);
+    expect(outcome).toBe('exact');
+    expect([...amounts.values()].reduce((a, b) => a + b, 0)).toBe(total);
+    expect(Math.abs(monthly(amounts) - target)).toBeLessThan(300); // < 3 €: rounding of two schedules
+    expect(amounts.get('short')!).toBeGreaterThan(0);
+    expect(amounts.get('long')!).toBeGreaterThan(0);
+  });
+  it('puts everything in the loan that is cheapest per month when the target is too low, and in the dearest when too high', () => {
+    expect(splitRemaining(total, loans, 1).outcome).toBe('below_range');
+    expect(splitRemaining(total, loans, 1).amounts.get('long')).toBe(total);
+    expect(splitRemaining(total, loans, 10_000_000).outcome).toBe('above_range');
+    expect(splitRemaining(total, loans, 10_000_000).amounts.get('short')).toBe(total);
+  });
+  it('shares equally without a target and for a single loan', () => {
+    const eq = splitRemaining(cents(10_001), loans, null);
+    expect(eq.outcome).toBe('equal');
+    expect([...eq.amounts.values()]).toEqual([5_001, 5_000]);
+    expect(splitRemaining(cents(500), [loans[0]!], 123).amounts.get('short')).toBe(500);
+  });
+  it('is monotone: a higher target never gives less to the short loan', () => {
+    let last = -1;
+    for (let t = 135_000; t <= 190_000; t += 5_000) {
+      const v = splitRemaining(total, loans, t).amounts.get('short')!;
+      expect(v).toBeGreaterThanOrEqual(last);
+      last = v;
+    }
+  });
+  it('with three loans, two neighbours share the amount and the total is kept', () => {
+    const three = [...loans, { id: 'mid', factor: (loans[0]!.factor + loans[1]!.factor) / 2 }];
+    const r = splitRemaining(
+      total,
+      three,
+      (total * ((loans[0]!.factor + loans[1]!.factor) / 2 + loans[1]!.factor)) / 2,
+    );
+    expect([...r.amounts.values()].reduce((a, b) => a + b, 0)).toBe(total);
+    expect([...r.amounts.values()].filter((v) => v > 0).length).toBeLessThanOrEqual(2);
+  });
+});

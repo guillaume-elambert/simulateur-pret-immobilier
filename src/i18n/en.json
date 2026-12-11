@@ -459,6 +459,9 @@
       "step_interest": "Interest to repay = rights {{rights}} € × 2.5 = {{interest}} €.",
       "step_amount": "Capital whose interest over the chosen duration equals this total: {{uncapped}} €, ceiling {{ceiling}} €: {{amount}} €.",
       "step_loan": "{{rate}} % loan over {{years}} years: {{monthly}} € a month excluding insurance."
+    },
+    "common": {
+      "manual_loan_present": "A loan of this kind is already typed by hand: the aid is not added a second time."
     }
   },
   "chart": {
@@ -478,7 +481,9 @@
     "finCosts": "Financing costs"
   },
   "warning": {
-    "extra_remaining_loan": "Several loans are set to 'remaining': only the first one receives the amount to borrow, the others are ignored (zero principal).",
-    "guarantee_on_surplus": "Fixed-amount loans and aids exceed the need: the guarantee is still computed on the whole bank principal entered, so it may be overstated."
+    "guarantee_on_surplus": "Fixed-amount loans and aids exceed the need: the guarantee is still computed on the whole bank principal entered, so it may be overstated.",
+    "split_equal": "Several loans are set to 'remaining' with no desired monthly payment: the amount is shared equally. Set a desired monthly payment so the simulator adjusts the split.",
+    "target_unreachable": "The desired monthly payment is out of reach for these loans: the closest split is used.",
+    "target_capped": "The desired monthly payment was above the maximum debt ratio: it is capped at that ratio."
   }
 }

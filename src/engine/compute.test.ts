@@ -90,11 +90,14 @@ describe('computeSimulation — several loans', () => {
     expect(rows.map((r) => r.years)).toEqual([15, 25]);
     expect(rows[0]!.monthlyWithoutInsurance).toBeGreaterThan(rows[1]!.monthlyWithoutInsurance);
   });
-  it('a second "remaining" loan gets nothing: the amount is never borrowed twice', () => {
-    const second = { ...bank, id: '44444444-4444-4444-8444-444444444444' };
-    const one = computeSimulation(sim({ loans: [bank], comparedYears: [20] }), '2026-12-11');
+  it('several "remaining" loans share the amount: it is never borrowed twice (equal split without a target)', () => {
+    const second = { ...bank, id: '44444444-4444-4444-8444-444444444444', years: 10 };
     const two = computeSimulation(sim({ loans: [bank, second], comparedYears: [20] }), '2026-12-11');
-    expect(two.rows[0]).toEqual(one.rows[0]);
+    const r = two.rows[0]!;
+    expect(two.rows).toHaveLength(1); // each loan keeps its own duration: no comparison across durations
+    expect(r.loans.map((l) => l.principal)).toEqual([12_016_998, 12_016_997]);
+    expect(r.loans.reduce((acc, l) => acc + l.principal, 0)).toBe(two.plan.remainingToFinance);
+    expect(two.warnings).toContain('split_equal');
   });
   it('fixed loans larger than the need produce a surplus and no loan on the rest', () => {
     const big = { ...ptz, amountCents: 30_000_000 };
@@ -823,7 +826,7 @@ describe('credit cost and uncovered need', () => {
     expect(c.uncoveredNeed).toBe(17_250_000);
     expect(computeSimulation(base(), '2026-12-11', {}).uncoveredNeed).toBe(0);
   });
-  it('warns about a second "remaining" loan (ignored) and a guarantee charged on a surplus', () => {
+  it('warns about a guarantee charged on a surplus', () => {
     const loan = (id: string, over: object) =>
       ({
         id,
@@ -833,18 +836,6 @@ describe('credit cost and uncovered need', () => {
         annualRatePercent: 3,
         ...over,
       }) as const;
-    const two = computeSimulation(
-      base({
-        loans: [
-          loan('44444444-4444-4444-8444-444444444444', {}),
-          loan('55555555-5555-4555-8555-555555555555', {}),
-        ],
-      }),
-      '2026-12-11',
-      {},
-    );
-    expect(two.warnings).toContain('extra_remaining_loan');
-    expect(two.warnings).not.toContain('guarantee_on_surplus');
     const oversized = computeSimulation(
       base({
         guaranteeKind: 'caution',
@@ -857,7 +848,6 @@ describe('credit cost and uncovered need', () => {
     );
     expect(oversized.plan.surplus).toBeGreaterThan(0);
     expect(oversized.warnings).toContain('guarantee_on_surplus');
-    expect(oversized.warnings).not.toContain('extra_remaining_loan');
     expect(computeSimulation(base(), '2026-12-11', {}).warnings).toEqual([]);
   });
   it('raises a usury alert on the bank loan rate, brokerage included, only inside an encoded quarter', () => {
@@ -905,5 +895,141 @@ describe('credit cost and uncovered need', () => {
     );
     expect(c.financingCosts.guarantee.ratePercent).toBeNull();
     expect(c.financingCosts.guarantee.manual).toBe(true);
+  });
+});
+
+describe('several loans on "remaining to finance" and a desired monthly payment', () => {
+  const L = (id: string, years: number, rate: number) =>
+    ({
+      id,
+      kind: 'bank',
+      amountMode: 'remaining',
+      years,
+      annualRatePercent: rate,
+      insuranceRatePercent: 0.3,
+    }) as const;
+  const two = [
+    L('22222222-2222-4222-8222-222222222222', 10, 3),
+    L('33333333-3333-4333-8333-333333333333', 25, 4),
+  ];
+  const run = (over: Partial<SimulationInput>) =>
+    computeSimulation(sim({ loans: two, selectedAids: [], comparedYears: [20], ...over }), '2026-12-11');
+  // Reference: Python Decimal, half-up per instalment, insurance 0,3 % of the initial capital.
+  it('splits the amount so the monthly payment hits an amount target (1 600 €: 613,92 + 986,07)', () => {
+    const c = run({ targetMonthly: { kind: 'euros', cents: 160_000 } });
+    const r = c.rows[0]!;
+    expect(r.loans.map((l) => [l.principal, l.years, l.monthly])).toEqual([
+      [6_197_424, 10, 61_392],
+      [17_836_571, 25, 98_607],
+    ]);
+    expect(r.peakMonthlyWithInsurance).toBe(159_999);
+    expect(r.monthlyWithInsurance).toBe(159_999);
+    expect(c.warnings).toEqual([]);
+  });
+  it('reads a ratio target against the net income (30 % of 5 000 € = 1 500 €)', () => {
+    const r = run({ netMonthlyIncomeCents: 500_000, targetMonthly: { kind: 'ratio', percent: 30 } }).rows[0]!;
+    expect(r.loans.map((l) => l.principal)).toEqual([3_913_119, 20_120_876]);
+    expect(r.peakMonthlyWithInsurance).toBe(149_998);
+    expect(r.debtRatioPercent).toBe(30);
+  });
+  it('subtracts the existing debt from a ratio target', () => {
+    const r = run({
+      netMonthlyIncomeCents: 500_000,
+      existingMonthlyDebtCents: 10_000,
+      targetMonthly: { kind: 'ratio', percent: 30 },
+    }).rows[0]!;
+    expect(r.peakMonthlyWithInsurance).toBeGreaterThan(139_900);
+    expect(r.peakMonthlyWithInsurance).toBeLessThanOrEqual(140_000);
+    expect(r.debtRatioPercent).toBe(30);
+  });
+  it('never exceeds the maximum debt ratio: a 40 % target is capped at 35 % (1 750 €)', () => {
+    const c = run({ netMonthlyIncomeCents: 500_000, targetMonthly: { kind: 'ratio', percent: 40 } });
+    const r = c.rows[0]!;
+    expect(r.loans.map((l) => l.principal)).toEqual([9_623_881, 14_410_114]);
+    expect(r.peakMonthlyWithInsurance).toBe(175_000);
+    expect(r.debtRatioPercent).toBe(35);
+    expect(r.alerts.some((a) => a.code === 'debt_ratio')).toBe(false);
+    expect(c.warnings).toContain('target_capped');
+    // An amount target is capped the same way.
+    const euros = run({ netMonthlyIncomeCents: 500_000, targetMonthly: { kind: 'euros', cents: 300_000 } });
+    expect(euros.rows[0]!.peakMonthlyWithInsurance).toBe(175_000);
+    expect(euros.warnings).toContain('target_capped');
+  });
+  it('takes the closest split when the target is out of reach, and says so', () => {
+    const low = run({ targetMonthly: { kind: 'euros', cents: 10_000 } });
+    expect(low.rows[0]!.loans.map((l) => [l.years, l.principal])).toEqual([[25, 24_033_995]]);
+    expect(low.warnings).toContain('target_unreachable');
+    const high = run({ targetMonthly: { kind: 'euros', cents: 900_000 } });
+    expect(high.rows[0]!.loans.map((l) => [l.years, l.principal])).toEqual([[10, 24_033_995]]);
+    expect(high.warnings).toContain('target_unreachable');
+  });
+  it('accounts for the guarantee, which grows the amount to share (caution 0,6 % + 2 000 € of brokerage)', () => {
+    const c = run({
+      guaranteeKind: 'caution',
+      brokerFeeCents: 200_000,
+      targetMonthly: { kind: 'euros', cents: 160_000 },
+    });
+    expect(c.plan.remainingToFinance).toBe(24_380_277);
+    expect(c.financingCosts.guarantee.amount).toBe(146_282);
+    expect(c.rows[0]!.loans.map((l) => l.principal)).toEqual([5_760_120, 18_620_157]);
+    expect(c.rows[0]!.peakMonthlyWithInsurance).toBe(159_999);
+  });
+  it('shows the payments dropping when the short loan ends (timeline by year)', () => {
+    const r = run({ targetMonthly: { kind: 'euros', cents: 160_000 } }).rows[0]!;
+    expect(r.timeline).toHaveLength(25);
+    expect(r.timeline[0]!.reduce((a, b) => a + b, 0)).toBe(159_999);
+    expect(r.timeline[9]!.reduce((a, b) => a + b, 0)).toBe(159_999); // year 10: both still running
+    expect(r.timeline[10]).toEqual([0, 98_607]); // year 11: only the 25-year loan is left
+    expect(r.timeline[24]).toEqual([0, 98_607]);
+  });
+  it('keeps the exact monthly payment when fixed loans and a PEL come on top (1 707,00 € with insurance)', () => {
+    const pelSim = {
+      pelOpenedOn: '2026-03-01',
+      pelRightsCents: 200_000,
+      pelYears: 15,
+      pelPlanTermReached: true,
+      selectedAids: ['pel_loan'],
+      priceCents: 30_000_000,
+      communeInsee: undefined,
+      loans: [
+        { ...L('55555555-5555-4555-8555-555555555555', 15, 3), amountMode: 'fixed', amountCents: 5_000_000 },
+        L('66666666-6666-4666-8666-666666666666', 20, 3.5),
+      ],
+    } as Partial<SimulationInput>;
+    const r = run(pelSim).rows[0]!;
+    expect(r.loans.map((l) => l.principal)).toEqual([5_000_000, 20_080_129, 1_919_871]); // aid loans come after the typed ones
+    expect(r.monthlyWithInsurance).toBe(170_700); // 345,29 + 12,50 ; 134,44 ; 1 164,57 + 50,20
+    expect(r.monthlyWithoutInsurance).toBe(164_430);
+    expect(r.timeline[15]!.reduce((a, b) => a + b, 0)).toBe(121_477); // after 15 years only the 20-year loan: 1 164,57 + 50,20
+  });
+  it('does not add the PTZ or the PEL twice when the same kind of loan is typed by hand', () => {
+    const base = {
+      priceCents: 30_000_000,
+      communeInsee: undefined,
+      pelOpenedOn: '2026-03-01',
+      pelRightsCents: 200_000,
+      pelYears: 15,
+      pelPlanTermReached: true,
+    } as Partial<SimulationInput>;
+    const auto = run({ ...base, selectedAids: undefined, loans: [two[0]!] });
+    const manual = run({
+      ...base,
+      selectedAids: undefined,
+      loans: [
+        two[0]!,
+        {
+          id: '77777777-7777-4777-8777-777777777777',
+          kind: 'pel',
+          amountMode: 'fixed',
+          amountCents: 1_500_000,
+          years: 15,
+          annualRatePercent: 3.2,
+        },
+      ],
+    });
+    expect(auto.rows[0]!.loans.filter((l) => l.kind === 'pel')).toHaveLength(1);
+    expect(manual.rows[0]!.loans.filter((l) => l.kind === 'pel').map((l) => l.principal)).toEqual([
+      1_500_000,
+    ]);
   });
 });

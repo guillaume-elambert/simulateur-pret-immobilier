@@ -459,6 +459,9 @@
       "step_interest": "Intérêts à rembourser = droits {{rights}} € × 2,5 = {{interest}} €.",
       "step_amount": "Capital dont les intérêts sur la durée choisie égalent ce total : {{uncapped}} €, plafond {{ceiling}} € : {{amount}} €.",
       "step_loan": "Prêt à {{rate}} % sur {{years}} ans : {{monthly}} € par mois hors assurance."
+    },
+    "common": {
+      "manual_loan_present": "Un prêt de ce type est déjà saisi à la main : l'aide n'est pas ajoutée une seconde fois."
     }
   },
   "chart": {
@@ -478,7 +481,9 @@
     "finCosts": "Frais de financement"
   },
   "warning": {
-    "extra_remaining_loan": "Plusieurs prêts sont réglés sur « reste à financer » : seul le premier reçoit le montant à emprunter, les autres sont ignorés (capital nul).",
-    "guarantee_on_surplus": "Les prêts à montant fixe et les aides dépassent le besoin : la garantie est tout de même calculée sur le capital bancaire saisi en entier, elle peut donc être surévaluée."
+    "guarantee_on_surplus": "Les prêts à montant fixe et les aides dépassent le besoin : la garantie est tout de même calculée sur le capital bancaire saisi en entier, elle peut donc être surévaluée.",
+    "split_equal": "Plusieurs prêts sont réglés sur « reste à financer » sans mensualité souhaitée : le montant est réparti à parts égales. Indiquez une mensualité souhaitée pour que le simulateur ajuste la répartition.",
+    "target_unreachable": "La mensualité souhaitée est hors de portée de ces prêts : la répartition la plus proche est utilisée.",
+    "target_capped": "La mensualité souhaitée dépassait le taux d'endettement maximum : elle est plafonnée à ce taux."
   }
 }

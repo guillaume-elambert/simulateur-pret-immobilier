@@ -5,7 +5,8 @@ import {
   type SimulationInput,
   type StoredSimulation,
 } from '../domain/simulation';
-import type { PutResult, StorageAdapter } from './adapter';
+import { SharedDefaultsSchema, type SharedDefaults, type StoredDefaults } from '../domain/defaults';
+import type { PutDefaultsResult, PutResult, StorageAdapter } from './adapter';
 
 export class LocalAdapter implements StorageAdapter {
   readonly capabilities = { autoMigrate: true, realtime: false, atomicCas: true };
@@ -79,6 +80,25 @@ export class LocalAdapter implements StorageAdapter {
     }
     const rev = baseRev + 1;
     await tx.store.put({ ...cur, rev, deletedAt: null, updatedAt: now });
+    await tx.done;
+    return { ok: true, rev };
+  }
+
+  async getDefaults() {
+    return ((await (await this.db).get('meta', 'defaults')) as StoredDefaults | undefined) ?? null;
+  }
+
+  async putDefaultsIfRev(baseRev: number, data: SharedDefaults, now: string): Promise<PutDefaultsResult> {
+    const clean = SharedDefaultsSchema.parse(data); // strict: only common inputs are ever written
+    const db = await this.db;
+    const tx = db.transaction('meta', 'readwrite');
+    const cur = (await tx.store.get('defaults')) as StoredDefaults | undefined;
+    if ((cur?.rev ?? 0) !== baseRev) {
+      await tx.done;
+      return { ok: false, conflict: true, current: cur ?? null };
+    }
+    const rev = baseRev + 1;
+    await tx.store.put({ rev, updatedAt: now, data: clean } satisfies StoredDefaults, 'defaults');
     await tx.done;
     return { ok: true, rev };
   }

@@ -26,6 +26,13 @@ export const LoanInputSchema = z
   })
   .strict();
 
+/** Desired monthly payment of the whole project: a debt ratio (percent of net income) or an amount, never both. */
+export const TargetMonthlySchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('ratio'), percent: z.number().min(1).max(100) }).strict(),
+  z.object({ kind: z.literal('euros'), cents: z.number().int().positive() }).strict(),
+]);
+export type TargetMonthly = z.infer<typeof TargetMonthlySchema>;
+
 export const SimulationInputSchema = z
   .object({
     id: z.string().uuid(),
@@ -91,6 +98,8 @@ export const SimulationInputSchema = z
     /** Aids the user chose to include in the financing plan (a choice, not a result). */
     /** Undefined = automatic (all applicable aids). An explicit list is the user's override on the results page. */
     selectedAids: z.array(z.string()).optional(),
+    /** Desired monthly payment: with several "remaining" loans the amounts are split to approach it. */
+    targetMonthly: TargetMonthlySchema.optional(),
     /** Durations (years) compared in the results table. */
     comparedYears: z.array(z.number().int().min(1).max(40)).optional(),
     /** Optional pinned reference date; otherwise "today" at each opening. */
