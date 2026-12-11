@@ -54,6 +54,12 @@ export const SimulationInputSchema = z
     privateEmployer10Plus: z.boolean().optional(),
     /** Not an owner of a main home for the last 10 years (Action Logement). */
     noPropertyLast10Years: z.boolean().optional(),
+    /** Eco-PTZ: kind of works financed, their cost, and the conditions the user declares. */
+    ecoWorksCategory: z.enum(['windows', 'single', 'two', 'three_plus', 'global', 'anc']).optional(),
+    ecoWorksCents: cents.optional(),
+    dwellingOver2Years: z.boolean().optional(),
+    rgeContractors: z.boolean().optional(),
+    ecoGlobalConditionsMet: z.boolean().optional(),
     /** Number of people who will live in the home (PTZ ceilings, family coefficient). */
     occupants: z.number().int().min(1).max(12).optional(),
     /** Sum of the RFR (year N-2) of every occupant. */

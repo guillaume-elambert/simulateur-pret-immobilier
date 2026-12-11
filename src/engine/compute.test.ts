@@ -312,3 +312,124 @@ describe('Action Logement in the financing plan', () => {
     expect(alOf(withPtz)).toBeLessThanOrEqual(alOf(without));
   });
 });
+
+describe('Action Logement — edge cases', () => {
+  const bank = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 20,
+    annualRatePercent: 3.5,
+    insuranceRatePercent: 0,
+  } as const;
+  const alBase = (over: Partial<SimulationInput> = {}) =>
+    sim({
+      acquisition: 'new',
+      communeInsee: undefined,
+      loans: [bank],
+      comparedYears: [20],
+      occupants: 2,
+      referenceIncomeCents: 4_000_000,
+      firstTimeBuyer: true,
+      noPropertyLast10Years: true,
+      privateEmployer10Plus: true,
+      selectedAids: ['al_pret_accession'],
+      ...over,
+    });
+  const alOf = (c: ReturnType<typeof computeSimulation>) => c.aids.find((a) => a.id === 'al_pret_accession')!;
+
+  it('eligible with nothing to finance: amount 0, explained, and not added to the plan', () => {
+    const other = {
+      id: '55555555-5555-4555-8555-555555555555',
+      kind: 'other',
+      amountMode: 'fixed',
+      amountCents: 7_000_000,
+      years: 10,
+      annualRatePercent: 0,
+    } as const;
+    const c = computeSimulation(alBase({ priceCents: 6_000_000, loans: [bank, other] }), '2026-12-11', {
+      zone: 'B1',
+    });
+    expect(alOf(c).eligible).toBe(true);
+    expect(alOf(c).amount).toBe(0);
+    expect(alOf(c).reasons.map((r) => r.code)).toContain('al.nothing_to_finance');
+    expect(c.plan.remainingToFinance).toBe(0);
+  });
+  it('a hand-entered Action Logement loan is not counted twice and not "other support"', () => {
+    const manual = {
+      id: '66666666-6666-4666-8666-666666666666',
+      kind: 'action_logement',
+      amountMode: 'fixed',
+      amountCents: 2_000_000,
+      years: 25,
+      annualRatePercent: 1,
+    } as const;
+    const without = computeSimulation(alBase(), '2026-12-11', { zone: 'B1' });
+    const withManual = computeSimulation(alBase({ loans: [bank, manual] }), '2026-12-11', { zone: 'B1' });
+    expect(alOf(withManual).amount).toBe(alOf(without).amount); // manual loan is not "other support"
+    expect(alOf(withManual).reasons.map((r) => r.code)).toContain('al.manual_loan_present');
+    // only the manual 20 000 € reduces the amount to borrow: the computed 30 000 € is not added on top
+    expect(withManual.plan.remainingToFinance).toBe(
+      computeSimulation(alBase({ selectedAids: [] }), '2026-12-11', { zone: 'B1' }).plan.remainingToFinance -
+        2_000_000,
+    );
+  });
+});
+
+describe('eco-PTZ in the plan and its effect on the PTZ cost', () => {
+  const bank = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 20,
+    annualRatePercent: 3.5,
+    insuranceRatePercent: 0,
+  } as const;
+  const ecoSim = (over: Partial<SimulationInput> = {}) =>
+    sim({
+      acquisition: 'existing',
+      communeInsee: undefined,
+      priceCents: 15_000_000,
+      worksCents: 5_000_000,
+      contributionCents: 0,
+      loans: [bank],
+      comparedYears: [20],
+      occupants: 3,
+      referenceIncomeCents: 3_000_000,
+      firstTimeBuyer: true,
+      dpeAfterWorks: 'D',
+      dwellingOver2Years: true,
+      rgeContractors: true,
+      ecoWorksCategory: 'two',
+      ecoWorksCents: 2_000_000,
+      ...over,
+    });
+  const get = (c: ReturnType<typeof computeSimulation>, id: string) => c.aids.find((a) => a.id === id)!;
+
+  it('evaluates the eco-PTZ without any household data and adds it as a 0 % loan over 15 years when chosen', () => {
+    const off = computeSimulation(ecoSim(), '2026-12-11', { zone: 'C' });
+    const on = computeSimulation(ecoSim({ selectedAids: ['eco_ptz'] }), '2026-12-11', { zone: 'C' });
+    expect(get(off, 'eco_ptz').amount).toBe(2_000_000);
+    expect(on.plan.remainingToFinance).toBe(off.plan.remainingToFinance - 2_000_000);
+    const bankOn = amortize({
+      principal: on.plan.remainingToFinance,
+      months: 240,
+      annualRatePercent: 3.5,
+    }).monthlyPayment;
+    expect(on.rows[0]!.monthlyWithoutInsurance).toBe(bankOn + Math.round(2_000_000 / 180)); // 0 % over 180 months = 111,11 €
+  });
+  it('excludes the works financed by the eco-PTZ from the PTZ cost (works share 25 % -> 16,7 %)', () => {
+    const noEco = computeSimulation(ecoSim({ selectedAids: ['ptz'] }), '2026-12-11', { zone: 'C' });
+    const withEco = computeSimulation(ecoSim({ selectedAids: ['ptz', 'eco_ptz'] }), '2026-12-11', {
+      zone: 'C',
+    });
+    expect(get(noEco, 'ptz').eligible).toBe(true); // 50 000 / 200 000 = 25 %
+    expect(get(withEco, 'ptz').eligible).toBe(false); // 30 000 / 180 000 = 16,7 % < 25 %
+    expect(get(withEco, 'ptz').reasons.map((r) => r.code)).toContain('ptz.works_share');
+  });
+  it('does not touch the PTZ cost when the eco-PTZ is merely evaluated, not chosen', () => {
+    expect(
+      get(computeSimulation(ecoSim({ selectedAids: ['ptz'] }), '2026-12-11', { zone: 'C' }), 'ptz').eligible,
+    ).toBe(true);
+  });
+});

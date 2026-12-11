@@ -1,0 +1,57 @@
+{
+  "id": "eco_ptz",
+  "kind": "loan",
+  "label": { "fr": "Éco-prêt à taux zéro (éco-PTZ)", "en": "Eco zero-interest loan (eco-PTZ)" },
+  "versions": [
+    {
+      "validFrom": "2026-12-11",
+      "validTo": "2027-12-31",
+      "verifiedAt": "2026-12-11",
+      "confidence": "official",
+      "sources": [
+        {
+          "title": "Service-Public F19905 : éco-prêt à taux zéro (vérifié le 01/09/2026)",
+          "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F19905",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "Ministère de la Transition écologique : éco-PTZ (25/08/2026)",
+          "url": "https://www.ecologie.gouv.fr/politiques-publiques/eco-pret-taux-zero-eco-ptz",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "BOFiP BOI-BIC-RICI-10-110 (27/11/2024)",
+          "url": "https://bofip.impots.gouv.fr/doctrine/BOI-BIC-RICI-10-110",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "ANIL : éco-prêt à taux zéro (02/09/2026)",
+          "url": "https://www.anil.org/aj-eco-pret-a-taux-zero/",
+          "retrievedAt": "2026-12-11"
+        }
+      ],
+      "notes": [
+        "validTo = fin des offres émises (2027-12-31, BOFiP). validFrom = date de première vérification, pas une date légale d'entrée en vigueur : les dates de référence antérieures renvoient « à confirmer ».",
+        "Ni le taux (zéro) ni les conditions de ressources ne s'appliquent : aucun revenu n'est demandé.",
+        "Résidence principale (propriétaire occupant) ou bailleur (location dans les 6 mois) : l'usage locatif est accepté, la résidence secondaire refusée ; la lecture « bailleur » reste à confirmer à la source.",
+        "Rénovation globale : audit avec gain d'au moins 2 classes ; depuis le 2026-09-01 la maison individuelle doit inclure la décarbonation du chauffage ou de l'eau chaude. Saisi comme une seule case « conditions de la rénovation globale remplies » : non vérifié par le simulateur.",
+        "Couplage avec MaPrimeRénov' (jusqu'à 50 000 € limité au reste à charge, 20 ans) et éco-PTZ complémentaire sous 5 ans : non modélisés.",
+        "Versement : sur devis (une fois) ou sur factures selon la banque : closing retenu, non sourcé précisément (unverified).",
+        "Le coût des travaux financés par l'éco-PTZ est exclu du coût d'opération du PTZ : appliqué dans le calcul du PTZ."
+      ],
+      "parameters": {
+        "ceilingsCents": {
+          "windows": 700000,
+          "single": 1500000,
+          "two": 2500000,
+          "three_plus": 3000000,
+          "global": 5000000,
+          "anc": 1000000
+        },
+        "years": { "default": 15, "global": 20 },
+        "rgeNotRequiredFor": ["anc"]
+      },
+      "paidAt": "closing"
+    }
+  ]
+}

@@ -120,7 +120,23 @@
     "noProperty10": "Aucune résidence principale possédée depuis 10 ans",
     "employer10": "Salarié d'une entreprise privée non agricole de 10 salariés et plus",
     "includeAl": "Inclure le prêt accession Action Logement dans le plan",
-    "includeAlHelp": "Pris en compte seulement s'il est éligible ; l'enveloppe nationale est limitée."
+    "includeAlHelp": "Pris en compte seulement s'il est éligible ; l'enveloppe nationale est limitée.",
+    "ecoTitle": "Éco-PTZ (travaux de rénovation énergétique)",
+    "ecoCategory": "Type de travaux financés",
+    "ecoCat": {
+      "windows": "Remplacement de fenêtres seul",
+      "single": "Une action d'amélioration",
+      "two": "Deux actions",
+      "three_plus": "Trois actions ou plus",
+      "global": "Performance énergétique globale",
+      "anc": "Assainissement non collectif"
+    },
+    "ecoWorks": "Coût des travaux à financer par l'éco-PTZ (€)",
+    "over2Years": "Logement achevé depuis plus de 2 ans",
+    "rge": "Travaux réalisés par des entreprises RGE",
+    "ecoGlobal": "Conditions de la rénovation globale remplies (audit, gain de 2 classes)",
+    "includeEco": "Inclure l'éco-PTZ dans le plan de financement",
+    "includeEcoHelp": "Pris en compte seulement s'il est éligible. Ces travaux sont alors retirés du coût retenu pour le PTZ."
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -236,7 +252,8 @@
   "aid": {
     "name": {
       "ptz": "PTZ",
-      "al_pret_accession": "Prêt accession Action Logement"
+      "al_pret_accession": "Prêt accession Action Logement",
+      "eco_ptz": "Éco-PTZ"
     },
     "ptz": {
       "usage": "Le PTZ est réservé à la résidence principale.",
@@ -273,7 +290,25 @@
       "step_ceiling": "Revenu fiscal de référence {{rfr}} € pour un plafond de {{ceiling}} €.",
       "step_amount": "Montant = plus petit de {{cap}} €, 40 % du coût ({{share}} €) et coût moins autres concours ({{remaining}} €) : {{amount}} €.",
       "step_loan": "Prêt à {{rate}} % sur {{years}} ans, assurance décès-invalidité obligatoire non modélisée.",
-      "step_envelope": "Enveloppe nationale limitée : l'accord n'est pas garanti même si vous êtes éligible."
+      "step_envelope": "Enveloppe nationale limitée : l'accord n'est pas garanti même si vous êtes éligible.",
+      "nothing_to_finance": "Le coût est déjà couvert par vos autres prêts et aides : aucun montant à financer, donc 0 €.",
+      "manual_loan_present": "Vous avez déjà saisi un prêt Action Logement à la main : c'est la même aide (une seule par projet), le montant calculé n'est pas ajouté au plan."
+    },
+    "eco": {
+      "usage": "L'éco-PTZ n'est pas accordé pour une résidence secondaire.",
+      "not_existing": "L'éco-PTZ finance des travaux dans un logement existant achevé depuis plus de 2 ans (pas le neuf ni la construction).",
+      "too_recent": "Le logement doit être achevé depuis plus de 2 ans.",
+      "need_age": "Indiquez si le logement est achevé depuis plus de 2 ans.",
+      "need_category": "Indiquez le type de travaux financés.",
+      "need_works": "Indiquez le coût des travaux à financer.",
+      "rge": "Les travaux doivent être réalisés par des entreprises RGE.",
+      "need_rge": "Indiquez si les travaux sont réalisés par des entreprises RGE.",
+      "global_conditions": "Pour une rénovation globale, l'audit (gain d'au moins 2 classes) et les conditions sur le chauffage doivent être remplis.",
+      "need_global": "Indiquez si les conditions de la rénovation globale sont remplies.",
+      "rule_not_in_force": "Le barème de l'éco-PTZ n'est pas encodé pour la date {{date}} (offres émises jusqu'au 31/12/2027).",
+      "step_amount": "Montant = plus petit du coût des travaux ({{works}} €) et du plafond de la catégorie ({{ceiling}} €) : {{amount}} €.",
+      "step_loan": "Prêt à 0 % sur {{years}} ans, sans condition de ressources.",
+      "step_ptz_cost": "Les travaux financés par l'éco-PTZ sont exclus du coût d'opération du PTZ."
     }
   }
 }

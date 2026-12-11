@@ -8,6 +8,7 @@ import { hcsfLimits } from '../rules/hcsf';
 import type { AidResult } from '../rules/aid';
 import { evaluatePtz } from '../rules/ptz';
 import { evaluateActionLogementAccession } from '../rules/actionLogement';
+import { evaluateEcoPtz } from '../rules/ecoPtz';
 import type { Zone } from '../geo/search';
 import { taeg } from './taeg';
 
@@ -55,6 +56,19 @@ export function computeSimulation(
         ? newDwellingFees({ priceCents: price, date })
         : null; // land + construction: not modelled yet
   const feesTotal = fees?.total ?? cents(0);
+  const chosen = (id: string) => sim.selectedAids?.includes(id) ?? false;
+  const eco = evaluateEcoPtz({
+    usage: sim.usage,
+    acquisition: sim.acquisition,
+    category: sim.ecoWorksCategory,
+    worksCents: sim.ecoWorksCents === undefined ? undefined : cents(sim.ecoWorksCents),
+    dwellingOver2Years: sim.dwellingOver2Years,
+    rgeContractors: sim.rgeContractors,
+    globalConditionsMet: sim.ecoGlobalConditionsMet,
+    date,
+  });
+  // Works financed by the eco-PTZ are excluded from the PTZ operation cost.
+  const ecoFinanced = chosen('eco_ptz') && eco.eligible === true && eco.amount ? eco.amount : 0;
   const ptz = evaluatePtz({
     usage: sim.usage,
     acquisition: sim.acquisition,
@@ -65,14 +79,15 @@ export function computeSimulation(
       sim.referenceIncomeCents === undefined ? undefined : cents(sim.referenceIncomeCents),
     firstTimeBuyer: sim.firstTimeBuyer,
     priceCents: price,
-    worksCents: cents(sim.worksCents),
+    worksCents: cents(Math.max(0, sim.worksCents - ecoFinanced)),
     dpeAfterWorks: sim.dpeAfterWorks,
     date,
   });
-  const chosen = (id: string) => sim.selectedAids?.includes(id) ?? false;
   const ptzAmount = chosen('ptz') && ptz.eligible === true && ptz.amount ? ptz.amount : 0;
+  // A hand-entered Action Logement loan is the same aid: it is not 'other support' for the computed one.
+  const manualAl = sim.loans.some((l) => l.kind === 'action_logement' && (l.amountCents ?? 0) > 0);
   const userFixed = sim.loans
-    .filter((l) => l.amountMode === 'fixed')
+    .filter((l) => l.amountMode === 'fixed' && l.kind !== 'action_logement')
     .reduce((acc, l) => acc + (l.amountCents ?? 0), 0);
   // Action Logement: total cost = project cost (price + works + fees); other support = other loans and aids, contribution excluded.
   const al = evaluateActionLogementAccession({
@@ -89,14 +104,28 @@ export function computeSimulation(
     otherSupportCents: cents(userFixed + ptzAmount),
     date,
   });
-  const aids = [ptz, al];
+  // Point 1: eligible with nothing to finance. Point 2: a hand-entered Action Logement loan already covers the aid.
+  const alResult =
+    al.eligible === true && al.amount === 0
+      ? { ...al, reasons: [...al.reasons, { code: 'al.nothing_to_finance' }] }
+      : chosen('al_pret_accession') && manualAl
+        ? { ...al, reasons: [...al.reasons, { code: 'al.manual_loan_present' }] }
+        : al;
+  const aids = [ptz, alResult, eco];
   // Chosen, eligible aids enter the plan as fixed loans (ids that are not UUIDs mark synthetic loans).
   const aidKind: Record<string, SimulationInput['loans'][number]['kind']> = {
     ptz: 'ptz',
     al_pret_accession: 'action_logement',
   };
   const aidLoans: SimulationInput['loans'] = aids
-    .filter((a) => chosen(a.id) && a.eligible === true && a.amount && a.loan)
+    .filter(
+      (a) =>
+        chosen(a.id) &&
+        a.eligible === true &&
+        a.amount &&
+        a.loan &&
+        !(a.id === 'al_pret_accession' && manualAl),
+    )
     .map((a) => ({
       id: `aid:${a.id}`,
       kind: aidKind[a.id] ?? 'other',

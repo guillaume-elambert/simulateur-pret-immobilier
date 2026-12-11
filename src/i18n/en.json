@@ -120,7 +120,23 @@
     "noProperty10": "No main home owned for 10 years",
     "employer10": "Employee of a private non-agricultural company with 10+ employees",
     "includeAl": "Include the Action Logement home-purchase loan in the plan",
-    "includeAlHelp": "Only taken into account if eligible; the national budget is limited."
+    "includeAlHelp": "Only taken into account if eligible; the national budget is limited.",
+    "ecoTitle": "Eco-PTZ (energy renovation works)",
+    "ecoCategory": "Type of works financed",
+    "ecoCat": {
+      "windows": "Window replacement only",
+      "single": "One improvement action",
+      "two": "Two actions",
+      "three_plus": "Three or more actions",
+      "global": "Global energy performance",
+      "anc": "Non-collective sanitation"
+    },
+    "ecoWorks": "Cost of the works to finance with the eco-PTZ (€)",
+    "over2Years": "Dwelling completed more than 2 years ago",
+    "rge": "Works carried out by RGE-qualified companies",
+    "ecoGlobal": "Global-renovation conditions met (audit, 2-class gain)",
+    "includeEco": "Include the eco-PTZ in the financing plan",
+    "includeEcoHelp": "Only taken into account if eligible. These works are then removed from the cost used for the PTZ."
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -236,7 +252,8 @@
   "aid": {
     "name": {
       "ptz": "PTZ",
-      "al_pret_accession": "Action Logement home-purchase loan"
+      "al_pret_accession": "Action Logement home-purchase loan",
+      "eco_ptz": "Eco-PTZ"
     },
     "ptz": {
       "usage": "The PTZ is reserved for main homes.",
@@ -273,7 +290,25 @@
       "step_ceiling": "Reference tax income {{rfr}} € against a ceiling of {{ceiling}} €.",
       "step_amount": "Amount = lowest of {{cap}} €, 40 % of the cost ({{share}} €) and cost minus other support ({{remaining}} €): {{amount}} €.",
       "step_loan": "Loan at {{rate}} % over {{years}} years, mandatory death/disability insurance not modelled.",
-      "step_envelope": "Limited national budget: approval is not guaranteed even if you are eligible."
+      "step_envelope": "Limited national budget: approval is not guaranteed even if you are eligible.",
+      "nothing_to_finance": "The cost is already covered by your other loans and aids: nothing to finance, so €0.",
+      "manual_loan_present": "You already entered an Action Logement loan by hand: it is the same aid (only one per project), the computed amount is not added to the plan."
+    },
+    "eco": {
+      "usage": "The eco-PTZ is not granted for a second home.",
+      "not_existing": "The eco-PTZ finances works in an existing dwelling completed over 2 years ago (not new builds or construction).",
+      "too_recent": "The dwelling must have been completed over 2 years ago.",
+      "need_age": "Tell us whether the dwelling was completed over 2 years ago.",
+      "need_category": "Select the type of works financed.",
+      "need_works": "Enter the cost of the works to finance.",
+      "rge": "Works must be carried out by RGE-qualified companies.",
+      "need_rge": "Tell us whether the works are carried out by RGE-qualified companies.",
+      "global_conditions": "For a global renovation, the audit (at least a 2-class gain) and heating conditions must be met.",
+      "need_global": "Tell us whether the global-renovation conditions are met.",
+      "rule_not_in_force": "The eco-PTZ scale is not encoded for {{date}} (offers issued until 2027-12-31).",
+      "step_amount": "Amount = lowest of the works cost ({{works}} €) and the category ceiling ({{ceiling}} €): {{amount}} €.",
+      "step_loan": "0 % loan over {{years}} years, no income condition.",
+      "step_ptz_cost": "Works financed by the eco-PTZ are excluded from the PTZ operation cost."
     }
   }
 }

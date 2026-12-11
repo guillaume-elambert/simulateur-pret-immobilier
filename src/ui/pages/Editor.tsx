@@ -367,6 +367,54 @@ export function Editor({ id }: { id: string }) {
             selected={data.selectedAids}
             onChange={(next) => update({ selectedAids: next })}
           />
+          <h4>{t('editor.ecoTitle')}</h4>
+          <label className="field">
+            <span>{t('editor.ecoCategory')}</span>
+            <select
+              value={data.ecoWorksCategory ?? ''}
+              onChange={(e) =>
+                update({
+                  ecoWorksCategory: (e.target.value || undefined) as SimulationInput['ecoWorksCategory'],
+                })
+              }
+            >
+              <option value="">{t('editor.unknown')}</option>
+              {(['windows', 'single', 'two', 'three_plus', 'global', 'anc'] as const).map((k) => (
+                <option key={k} value={k}>
+                  {t(`editor.ecoCat.${k}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Euro
+            label={t('editor.ecoWorks')}
+            cents={data.ecoWorksCents ?? 0}
+            onChange={(c) => update({ ecoWorksCents: c || undefined })}
+          />
+          <Tri
+            label={t('editor.over2Years')}
+            value={data.dwellingOver2Years}
+            onChange={(v) => update({ dwellingOver2Years: v })}
+          />
+          <Tri
+            label={t('editor.rge')}
+            value={data.rgeContractors}
+            onChange={(v) => update({ rgeContractors: v })}
+          />
+          {data.ecoWorksCategory === 'global' && (
+            <Tri
+              label={t('editor.ecoGlobal')}
+              value={data.ecoGlobalConditionsMet}
+              onChange={(v) => update({ ecoGlobalConditionsMet: v })}
+            />
+          )}
+          <AidToggle
+            id="eco_ptz"
+            label={t('editor.includeEco')}
+            help={t('editor.includeEcoHelp')}
+            selected={data.selectedAids}
+            onChange={(next) => update({ selectedAids: next })}
+          />
           <h4>{t('editor.loans')}</h4>
           {data.loans.map((l, i) => (
             <div key={l.id} className="card inner">
