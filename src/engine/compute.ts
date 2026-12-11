@@ -10,6 +10,7 @@ import { evaluatePtz } from '../rules/ptz';
 import { evaluateActionLogementAccession } from '../rules/actionLogement';
 import { evaluateActionLogementWorks } from '../rules/actionLogementWorks';
 import { evaluateEcoPtz } from '../rules/ecoPtz';
+import { evaluatePel } from '../rules/pel';
 import { evaluateMprAmpleur } from '../rules/maprimerenov';
 import { departmentOf } from '../rules/fees';
 import type { Zone } from '../geo/search';
@@ -92,6 +93,15 @@ export function computeSimulation(
     dpeAfterWorks: sim.dpeAfterWorks,
     date,
   });
+  const pel = evaluatePel({
+    usage: sim.usage,
+    openedOn: sim.pelOpenedOn,
+    rightsCents: sim.pelRightsCents === undefined ? undefined : cents(sim.pelRightsCents),
+    years: sim.pelYears,
+    planTermReached: sim.pelPlanTermReached,
+    date,
+  });
+  const pelAmount = chosen('pel_loan') && pel.eligible === true && pel.amount ? pel.amount : 0;
   const ptzAmount = chosen('ptz') && ptz.eligible === true && ptz.amount ? ptz.amount : 0;
   // A hand-entered Action Logement loan is the same aid: it is not 'other support' for the computed one.
   const manualAl = sim.loans.some((l) => l.kind === 'action_logement' && (l.amountCents ?? 0) > 0);
@@ -110,7 +120,7 @@ export function computeSimulation(
     noPropertyLast10Years: sim.noPropertyLast10Years,
     privateEmployer10Plus: sim.privateEmployer10Plus,
     totalCostCents: cents(price + sim.worksCents + feesTotal),
-    otherSupportCents: cents(userFixed + ptzAmount),
+    otherSupportCents: cents(userFixed + ptzAmount + pelAmount),
     date,
   });
   // Point 1: eligible with nothing to finance. Point 2: a hand-entered Action Logement loan already covers the aid.
@@ -147,7 +157,7 @@ export function computeSimulation(
     years: sim.alWorksYears,
     date,
   });
-  const aids = [ptz, alResult, alWorks, eco, mpr];
+  const aids = [ptz, alResult, pel, alWorks, eco, mpr];
   // SPEC 5.3: a grant paid after the works is a cash advance, not a deduction from the loan.
   const cashAdvanceRaw = sum(
     aids
@@ -169,6 +179,7 @@ export function computeSimulation(
   const aidKind: Record<string, SimulationInput['loans'][number]['kind']> = {
     ptz: 'ptz',
     al_pret_accession: 'action_logement',
+    pel_loan: 'pel',
   };
   const aidLoans: SimulationInput['loans'] = aids
     .filter(

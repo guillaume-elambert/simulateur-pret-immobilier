@@ -367,6 +367,42 @@ export function Editor({ id }: { id: string }) {
             selected={data.selectedAids}
             onChange={(next) => update({ selectedAids: next })}
           />
+          <h4>{t('editor.pelTitle')}</h4>
+          <label className="field">
+            <span>{t('editor.pelOpenedOn')}</span>
+            <input
+              type="date"
+              value={data.pelOpenedOn ?? ''}
+              onChange={(e) => update({ pelOpenedOn: e.target.value || undefined })}
+            />
+          </label>
+          <Euro
+            label={t('editor.pelRights')}
+            cents={data.pelRightsCents ?? 0}
+            onChange={(c) => update({ pelRightsCents: c || undefined })}
+          />
+          <label className="field">
+            <span>{t('editor.pelYears')}</span>
+            <input
+              type="number"
+              min={2}
+              max={15}
+              value={data.pelYears ?? ''}
+              onChange={(e) => update({ pelYears: e.target.value ? Number(e.target.value) : undefined })}
+            />
+          </label>
+          <Tri
+            label={t('editor.pelTerm')}
+            value={data.pelPlanTermReached}
+            onChange={(v) => update({ pelPlanTermReached: v })}
+          />
+          <AidToggle
+            id="pel_loan"
+            label={t('editor.includePel')}
+            help={t('editor.includePelHelp')}
+            selected={data.selectedAids}
+            onChange={(next) => update({ selectedAids: next })}
+          />
           <h4>{t('editor.alwTitle')}</h4>
           <Tri
             label={t('editor.alwEligible')}

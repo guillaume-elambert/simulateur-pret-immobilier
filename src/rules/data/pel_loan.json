@@ -1,0 +1,54 @@
+{
+  "id": "pel_loan",
+  "kind": "loan",
+  "label": { "fr": "Prêt épargne-logement (PEL)", "en": "Home savings plan loan (PEL)" },
+  "versions": [
+    {
+      "validFrom": "2026-01-01",
+      "validTo": null,
+      "verifiedAt": "2026-12-11",
+      "confidence": "official",
+      "sources": [
+        {
+          "title": "Service-Public F16142 : prêt PEL (vérifié le 01/01/2026)",
+          "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F16142",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "Service-Public F16140 : plan d'épargne logement (vérifié le 09/10/2026)",
+          "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F16140",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "Service-Public A16217 (23/12/2025)",
+          "url": "https://www.service-public.gouv.fr/particuliers/actualites/A16217?lang=en",
+          "retrievedAt": "2026-12-11"
+        }
+      ],
+      "notes": [
+        "Droits à prêt = intérêts acquis sur le plan, à saisir depuis le relevé de la banque : le simulateur ne les estime pas.",
+        "Intérêts totaux à rembourser = droits × 2,5 (× 1,5 pour des parts de SCPI : non modélisé). Le capital est celui dont les intérêts, sur la durée choisie, égalent ce total.",
+        "Taux du prêt selon la date d'ouverture du plan. Les plans ouverts avant le 2016-08-01 ne sont pas encodés (taux non lu) : résultat « à confirmer ».",
+        "Le minimum de 5 000 € ne s'applique qu'aux plans ouverts de mars 2011 à décembre 2017 : appliqué ici aux plans ouverts avant 2018.",
+        "Prêt utilisable 1 an après la clôture du plan et au plus 5 ans après l'échéance ; clôture avant 4 ans : perte des droits. Saisi comme une seule case « plan arrivé à son terme » : non vérifié.",
+        "Cession des droits à un proche, parts de SCPI et prêt CEL (coefficient des droits unverified) non modélisés.",
+        "Cumul PEL + CEL plafonné à 92 000 € dans la même banque : le CEL n'est pas modélisé."
+      ],
+      "parameters": {
+        "maxAmountCents": 9200000,
+        "minAmountCentsOpenedBefore2018": 500000,
+        "interestMultiplier": 2.5,
+        "yearsMin": 2,
+        "yearsMax": 15,
+        "ratesByOpening": [
+          { "from": "2026-01-01", "to": null, "loanRatePercent": 3.2 },
+          { "from": "2025-01-01", "to": "2025-12-31", "loanRatePercent": 2.95 },
+          { "from": "2024-01-01", "to": "2024-12-31", "loanRatePercent": 3.45 },
+          { "from": "2023-01-01", "to": "2023-12-31", "loanRatePercent": 3.2 },
+          { "from": "2016-08-01", "to": "2022-12-31", "loanRatePercent": 2.2 }
+        ]
+      },
+      "paidAt": "closing"
+    }
+  ]
+}

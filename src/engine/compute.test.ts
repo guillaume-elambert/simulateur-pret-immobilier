@@ -619,3 +619,45 @@ describe('after-works amounts: caps and burden', () => {
     expect(delta).toBeLessThan(1.52);
   });
 });
+
+describe('PEL loan in the plan', () => {
+  const bank = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 20,
+    annualRatePercent: 3.5,
+    insuranceRatePercent: 0,
+  } as const;
+  const pelSim = (over: Partial<SimulationInput> = {}) =>
+    sim({
+      communeInsee: undefined,
+      loans: [bank],
+      comparedYears: [20],
+      pelOpenedOn: '2026-03-01',
+      pelRightsCents: 200_000,
+      pelYears: 15,
+      pelPlanTermReached: true,
+      ...over,
+    });
+  const get = (c: ReturnType<typeof computeSimulation>) => c.aids.find((a) => a.id === 'pel_loan')!;
+
+  it('evaluates 19 198,71 € (rights 2 000 €, 3,20 %, 15 years) and adds it as a 3,20 % loan when chosen', () => {
+    const off = computeSimulation(pelSim(), '2026-12-11', {});
+    const on = computeSimulation(pelSim({ selectedAids: ['pel_loan'] }), '2026-12-11', {});
+    expect(get(off).amount).toBe(1_919_871);
+    expect(on.plan.remainingToFinance).toBe(off.plan.remainingToFinance - 1_919_871);
+    const bankOn = amortize({
+      principal: on.plan.remainingToFinance,
+      months: 240,
+      annualRatePercent: 3.5,
+    }).monthlyPayment;
+    expect(on.rows[0]!.monthlyWithoutInsurance).toBe(bankOn + 13_444); // 134,44 € over 180 months
+  });
+  it('is not added when only evaluated, nor when the plan has not reached its term', () => {
+    expect(
+      computeSimulation(pelSim({ pelPlanTermReached: false, selectedAids: ['pel_loan'] }), '2026-12-11', {})
+        .plan.remainingToFinance,
+    ).toBe(computeSimulation(pelSim(), '2026-12-11', {}).plan.remainingToFinance);
+  });
+});

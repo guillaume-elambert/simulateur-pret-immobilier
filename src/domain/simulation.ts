@@ -60,6 +60,14 @@ export const SimulationInputSchema = z
     dwellingOver2Years: z.boolean().optional(),
     rgeContractors: z.boolean().optional(),
     ecoGlobalConditionsMet: z.boolean().optional(),
+    /** PEL loan: plan opening date, acquired loan rights (from the bank statement), chosen duration, plan at term. */
+    pelOpenedOn: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    pelRightsCents: cents.optional(),
+    pelYears: z.number().int().min(1).max(30).optional(),
+    pelPlanTermReached: z.boolean().optional(),
     /** Action Logement works loan: works of an eligible kind, chosen duration. */
     alWorksEligible: z.boolean().optional(),
     alWorksYears: z.number().int().min(1).max(10).optional(),

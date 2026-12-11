@@ -150,7 +150,14 @@
     "alwEligible": "Travaux éligibles (performance énergétique, amélioration, accessibilité, entretien ; hors extension)",
     "alwYears": "Durée souhaitée (1 à 10 ans, 10 par défaut)",
     "includeAlw": "Compter le prêt travaux dans mon plan (somme à avancer)",
-    "includeAlwHelp": "Versé sur factures après les travaux : il n'est pas déduit de l'emprunt à la signature et ses échéances ne sont pas comprises dans le plan."
+    "includeAlwHelp": "Versé sur factures après les travaux : il n'est pas déduit de l'emprunt à la signature et ses échéances ne sont pas comprises dans le plan.",
+    "pelTitle": "Prêt épargne-logement (PEL)",
+    "pelOpenedOn": "Date d'ouverture du plan",
+    "pelRights": "Droits à prêt acquis (€, relevé de la banque)",
+    "pelYears": "Durée du prêt (2 à 15 ans)",
+    "pelTerm": "Plan arrivé à son terme (4 ans) et prêt demandé dans le délai",
+    "includePel": "Inclure le prêt PEL dans le plan de financement",
+    "includePelHelp": "Pris en compte seulement s'il est éligible. Le montant est celui dont les intérêts valent 2,5 fois vos droits à prêt, dans la limite de 92 000 €."
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -271,7 +278,8 @@
       "al_pret_accession": "Prêt accession Action Logement",
       "eco_ptz": "Éco-PTZ",
       "maprimerenov_ampleur": "MaPrimeRénov' rénovation d'ampleur",
-      "al_pret_travaux": "Prêt travaux Action Logement"
+      "al_pret_travaux": "Prêt travaux Action Logement",
+      "pel_loan": "Prêt épargne-logement (PEL)"
     },
     "ptz": {
       "usage": "Le PTZ est réservé à la résidence principale.",
@@ -373,6 +381,21 @@
       "step_amount": "Montant = plus petit du coût des travaux ({{works}} €) et du plafond ({{ceiling}} €) : {{amount}} €.",
       "step_loan": "Prêt à {{rate}} % sur {{years}} ans : environ {{monthly}} € par mois hors assurance (facultative).",
       "step_after_works": "Débloqué sur factures, au plus tard 3 mois après la fin des travaux : les travaux sont à avancer."
+    },
+    "pel": {
+      "usage": "Le prêt PEL finance uniquement la résidence principale.",
+      "term": "Le plan doit être arrivé à son terme (4 ans) pour ouvrir droit au prêt.",
+      "need_term": "Indiquez si le plan est arrivé à son terme.",
+      "need_rights": "Indiquez vos droits à prêt acquis (relevé de la banque).",
+      "need_years": "Indiquez la durée souhaitée du prêt.",
+      "years": "La durée du prêt PEL est de {{min}} à {{max}} ans.",
+      "need_opening": "Indiquez la date d'ouverture du plan : le taux en dépend.",
+      "opening_not_encoded": "Le taux des plans ouverts avant le 01/08/2016 n'est pas encodé : à confirmer.",
+      "minimum": "Pour un plan ouvert avant 2018, le prêt doit atteindre au moins {{min}} €.",
+      "rule_not_in_force": "Le barème n'est pas encodé pour la date {{date}}.",
+      "step_interest": "Intérêts à rembourser = droits {{rights}} € × 2,5 = {{interest}} €.",
+      "step_amount": "Capital dont les intérêts sur la durée choisie égalent ce total : {{uncapped}} €, plafond {{ceiling}} € : {{amount}} €.",
+      "step_loan": "Prêt à {{rate}} % sur {{years}} ans : {{monthly}} € par mois hors assurance."
     }
   }
 }
