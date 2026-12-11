@@ -7,6 +7,7 @@ import { alerts, debtRatioPercent, remainingIncome, type Alert } from './ratios'
 import { hcsfLimits } from '../rules/hcsf';
 import type { AidResult } from '../rules/aid';
 import { evaluatePtz } from '../rules/ptz';
+import { evaluateActionLogementAccession } from '../rules/actionLogement';
 import type { Zone } from '../geo/search';
 import { taeg } from './taeg';
 
@@ -68,24 +69,46 @@ export function computeSimulation(
     dpeAfterWorks: sim.dpeAfterWorks,
     date,
   });
-  // A chosen, eligible PTZ enters the plan as a 0 % loan with total deferral (ids that are not UUIDs mark synthetic loans).
-  const loans: SimulationInput['loans'] =
-    sim.selectedAids?.includes('ptz') && ptz.eligible === true && ptz.amount && ptz.loan
-      ? [
-          ...sim.loans,
-          {
-            id: 'aid:ptz',
-            kind: 'ptz',
-            amountMode: 'fixed',
-            amountCents: ptz.amount,
-            years: ptz.loan.years,
-            annualRatePercent: 0,
-            ...(ptz.loan.deferralYears > 0
-              ? { deferral: { kind: 'total' as const, months: ptz.loan.deferralYears * 12 } }
-              : {}),
-          },
-        ]
-      : sim.loans;
+  const chosen = (id: string) => sim.selectedAids?.includes(id) ?? false;
+  const ptzAmount = chosen('ptz') && ptz.eligible === true && ptz.amount ? ptz.amount : 0;
+  const userFixed = sim.loans
+    .filter((l) => l.amountMode === 'fixed')
+    .reduce((acc, l) => acc + (l.amountCents ?? 0), 0);
+  // Action Logement: total cost = project cost (price + works + fees); other support = other loans and aids, contribution excluded.
+  const al = evaluateActionLogementAccession({
+    usage: sim.usage,
+    acquisition: sim.acquisition,
+    zone,
+    occupants: sim.occupants,
+    referenceIncomeCents:
+      sim.referenceIncomeCents === undefined ? undefined : cents(sim.referenceIncomeCents),
+    firstTimeBuyer: sim.firstTimeBuyer,
+    noPropertyLast10Years: sim.noPropertyLast10Years,
+    privateEmployer10Plus: sim.privateEmployer10Plus,
+    totalCostCents: cents(price + sim.worksCents + feesTotal),
+    otherSupportCents: cents(userFixed + ptzAmount),
+    date,
+  });
+  const aids = [ptz, al];
+  // Chosen, eligible aids enter the plan as fixed loans (ids that are not UUIDs mark synthetic loans).
+  const aidKind: Record<string, SimulationInput['loans'][number]['kind']> = {
+    ptz: 'ptz',
+    al_pret_accession: 'action_logement',
+  };
+  const aidLoans: SimulationInput['loans'] = aids
+    .filter((a) => chosen(a.id) && a.eligible === true && a.amount && a.loan)
+    .map((a) => ({
+      id: `aid:${a.id}`,
+      kind: aidKind[a.id] ?? 'other',
+      amountMode: 'fixed' as const,
+      amountCents: a.amount!,
+      years: a.loan!.years,
+      annualRatePercent: a.loan!.annualRatePercent ?? 0,
+      ...(a.loan!.deferralYears > 0
+        ? { deferral: { kind: 'total' as const, months: a.loan!.deferralYears * 12 } }
+        : {}),
+    }));
+  const loans: SimulationInput['loans'] = [...sim.loans, ...aidLoans];
   const fixed = loans.filter((l) => l.amountMode === 'fixed').map((l) => cents(l.amountCents ?? 0));
   const plan = buildPlan({
     price,
@@ -160,7 +183,7 @@ export function computeSimulation(
       });
     }
   }
-  return { fees, projectCostComplete, plan, rows, aids: [ptz] };
+  return { fees, projectCostComplete, plan, rows, aids };
 }
 
 function household(sim: SimulationInput, monthly: Cents, years: number, date: string) {

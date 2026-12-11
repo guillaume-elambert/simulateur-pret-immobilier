@@ -116,7 +116,11 @@
     "rfr": "Reference tax income, year N-2, all occupants (€)",
     "dpeAfterWorks": "Energy rating (DPE) after works",
     "includePtz": "Include the PTZ in the financing plan",
-    "includePtzHelp": "Only taken into account if eligible (see the results)."
+    "includePtzHelp": "Only taken into account if eligible (see the results).",
+    "noProperty10": "No main home owned for 10 years",
+    "employer10": "Employee of a private non-agricultural company with 10+ employees",
+    "includeAl": "Include the Action Logement home-purchase loan in the plan",
+    "includeAlHelp": "Only taken into account if eligible; the national budget is limited."
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -231,7 +235,8 @@
   },
   "aid": {
     "name": {
-      "ptz": "PTZ"
+      "ptz": "PTZ",
+      "al_pret_accession": "Action Logement home-purchase loan"
     },
     "ptz": {
       "usage": "The PTZ is reserved for main homes.",
@@ -252,6 +257,23 @@
       "step_amount": "Share {{quota}} %: PTZ of {{amount}} €.",
       "step_loan": "Loan over {{years}} years, including {{deferral}} years of capital deferral.",
       "step_not_capped": "The cap by other loans is not applied (conditions differ between sources)."
+    },
+    "al": {
+      "usage": "The home-purchase loan is reserved for main homes.",
+      "acquisition": "Only new builds, off-plan and construction can be financed (private existing homes are excluded).",
+      "employer": "The loan is reserved for employees of private non-agricultural companies with 10+ employees.",
+      "need_employer": "Tell us whether you work for a private non-agricultural company with 10+ employees.",
+      "first_time": "You must be a first-time buyer with no main home owned for 10 years.",
+      "need_first_time": "Tell us about your first-time buyer status and 10-year ownership.",
+      "need_zone": "The ABC zone is needed: pick a municipality in the zoning or enter the zone.",
+      "need_occupants": "Enter the number of occupants.",
+      "need_income": "Enter the occupants' reference tax income for year N-2.",
+      "income_above": "The reference tax income exceeds the household's resource ceiling.",
+      "rule_not_in_force": "The Action Logement scale is not encoded for {{date}} (ceilings in force since 2026-03-10).",
+      "step_ceiling": "Reference tax income {{rfr}} € against a ceiling of {{ceiling}} €.",
+      "step_amount": "Amount = lowest of {{cap}} €, 40 % of the cost ({{share}} €) and cost minus other support ({{remaining}} €): {{amount}} €.",
+      "step_loan": "Loan at {{rate}} % over {{years}} years, mandatory death/disability insurance not modelled.",
+      "step_envelope": "Limited national budget: approval is not guaranteed even if you are eligible."
     }
   }
 }

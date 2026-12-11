@@ -254,3 +254,56 @@ describe('PTZ in the financing plan', () => {
     expect(on.totalInterest).toBeGreaterThan(0); // from the bank loan only: the PTZ adds none
   });
 });
+
+describe('Action Logement in the financing plan', () => {
+  const bank = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 20,
+    annualRatePercent: 3.5,
+    insuranceRatePercent: 0,
+  } as const;
+  const alSim = (over: Partial<SimulationInput> = {}) =>
+    sim({
+      acquisition: 'new',
+      communeInsee: undefined,
+      loans: [bank],
+      comparedYears: [20],
+      occupants: 2,
+      referenceIncomeCents: 4_000_000,
+      firstTimeBuyer: true,
+      noPropertyLast10Years: true,
+      privateEmployer10Plus: true,
+      ...over,
+    });
+
+  it('evaluates and, when chosen, adds a 30 000 € loan at 1 % over 25 years', () => {
+    const off = computeSimulation(alSim(), '2026-12-11', { zone: 'B1' });
+    const on = computeSimulation(alSim({ selectedAids: ['al_pret_accession'] }), '2026-12-11', {
+      zone: 'B1',
+    });
+    expect(off.aids.find((a) => a.id === 'al_pret_accession')!.amount).toBe(3_000_000);
+    expect(on.plan.remainingToFinance).toBe(off.plan.remainingToFinance - 3_000_000);
+    expect(on.rows[0]!.monthlyWithoutInsurance - off.rows[0]!.monthlyWithoutInsurance).toBeLessThan(
+      11_306 + 1,
+    ); // bank loan shrinks by 30 000 €
+  });
+  it('applies min(30 000 €, 40 % of the project cost, cost - other support) with the chosen PTZ as other support', () => {
+    const small = alSim({ priceCents: 6_000_000, contributionCents: 0 });
+    const without = computeSimulation({ ...small, selectedAids: ['al_pret_accession'] }, '2026-12-11', {
+      zone: 'B1',
+    });
+    const withPtz = computeSimulation(
+      { ...small, selectedAids: ['ptz', 'al_pret_accession'] },
+      '2026-12-11',
+      { zone: 'B1' },
+    );
+    const cost = without.plan.projectCost;
+    const alOf = (c: typeof without) => c.aids.find((a) => a.id === 'al_pret_accession')!.amount!;
+    expect(alOf(without)).toBe(Math.min(3_000_000, Math.round(cost * 0.4)));
+    const ptz = withPtz.aids.find((a) => a.id === 'ptz')!.amount!;
+    expect(alOf(withPtz)).toBe(Math.max(0, Math.min(3_000_000, Math.round(cost * 0.4), cost - ptz)));
+    expect(alOf(withPtz)).toBeLessThanOrEqual(alOf(without));
+  });
+});

@@ -116,7 +116,11 @@
     "rfr": "Revenu fiscal de référence N-2, total des occupants (€)",
     "dpeAfterWorks": "DPE visé après travaux",
     "includePtz": "Inclure le PTZ dans le plan de financement",
-    "includePtzHelp": "Pris en compte seulement s'il est éligible (voir les résultats)."
+    "includePtzHelp": "Pris en compte seulement s'il est éligible (voir les résultats).",
+    "noProperty10": "Aucune résidence principale possédée depuis 10 ans",
+    "employer10": "Salarié d'une entreprise privée non agricole de 10 salariés et plus",
+    "includeAl": "Inclure le prêt accession Action Logement dans le plan",
+    "includeAlHelp": "Pris en compte seulement s'il est éligible ; l'enveloppe nationale est limitée."
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -231,7 +235,8 @@
   },
   "aid": {
     "name": {
-      "ptz": "PTZ"
+      "ptz": "PTZ",
+      "al_pret_accession": "Prêt accession Action Logement"
     },
     "ptz": {
       "usage": "Le PTZ est réservé à la résidence principale.",
@@ -252,6 +257,23 @@
       "step_amount": "Quotité {{quota}} % : PTZ de {{amount}} €.",
       "step_loan": "Prêt sur {{years}} ans, dont {{deferral}} ans de différé du capital.",
       "step_not_capped": "Le plafonnement par les autres prêts n'est pas appliqué (conditions divergentes selon les sources)."
+    },
+    "al": {
+      "usage": "Le prêt accession est réservé à la résidence principale.",
+      "acquisition": "Seuls le neuf, la VEFA et la construction sont finançables (l'ancien privé est exclu).",
+      "employer": "Le prêt est réservé aux salariés d'une entreprise privée non agricole de 10 salariés et plus.",
+      "need_employer": "Indiquez si vous êtes salarié d'une entreprise privée non agricole de 10 salariés et plus.",
+      "first_time": "Il faut être primo-accédant et n'avoir pas possédé de résidence principale depuis 10 ans.",
+      "need_first_time": "Indiquez votre situation de primo-accédant et de propriété sur 10 ans.",
+      "need_zone": "La zone ABC est nécessaire : choisissez une commune du zonage ou saisissez la zone.",
+      "need_occupants": "Indiquez le nombre d'occupants.",
+      "need_income": "Indiquez le revenu fiscal de référence N-2 des occupants.",
+      "income_above": "Le revenu fiscal de référence dépasse le plafond de ressources du foyer.",
+      "rule_not_in_force": "Le barème Action Logement n'est pas encodé pour la date {{date}} (plafonds en vigueur depuis le 10/03/2026).",
+      "step_ceiling": "Revenu fiscal de référence {{rfr}} € pour un plafond de {{ceiling}} €.",
+      "step_amount": "Montant = plus petit de {{cap}} €, 40 % du coût ({{share}} €) et coût moins autres concours ({{remaining}} €) : {{amount}} €.",
+      "step_loan": "Prêt à {{rate}} % sur {{years}} ans, assurance décès-invalidité obligatoire non modélisée.",
+      "step_envelope": "Enveloppe nationale limitée : l'accord n'est pas garanti même si vous êtes éligible."
     }
   }
 }

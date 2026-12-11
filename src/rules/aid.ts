@@ -24,5 +24,5 @@ export interface AidResult {
   confidence: 'official' | 'secondary' | 'unverified';
   paidAt: 'closing' | 'after_works' | 'monthly' | 'tax_year';
   /** For loan-type aids: how the amount enters the financing plan. */
-  loan?: { years: number; deferralYears: number };
+  loan?: { years: number; deferralYears: number; annualRatePercent?: number };
 }

@@ -50,6 +50,10 @@ export const SimulationInputSchema = z
     existingMonthlyDebtCents: cents.optional(),
     otherMonthlyChargesCents: cents.optional(),
     firstTimeBuyer: z.boolean().optional(),
+    /** Action Logement conditions: employee of a private non-agricultural company with 10+ employees. */
+    privateEmployer10Plus: z.boolean().optional(),
+    /** Not an owner of a main home for the last 10 years (Action Logement). */
+    noPropertyLast10Years: z.boolean().optional(),
     /** Number of people who will live in the home (PTZ ceilings, family coefficient). */
     occupants: z.number().int().min(1).max(12).optional(),
     /** Sum of the RFR (year N-2) of every occupant. */

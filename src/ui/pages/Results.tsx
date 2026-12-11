@@ -200,7 +200,7 @@ export function Results({ id }: { id: string }) {
               </td>
             </tr>
           ))}
-          {['Action Logement', 'Éco-PTZ', "MaPrimeRénov'"].map((n) => (
+          {['Éco-PTZ', "MaPrimeRénov'"].map((n) => (
             <tr key={n}>
               <td>{n}</td>
               <td>{n === "MaPrimeRénov'" ? `✓ ${t('results.grant')}` : `↻ ${t('results.loan')}`}</td>

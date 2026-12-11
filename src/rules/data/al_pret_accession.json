@@ -1,0 +1,62 @@
+{
+  "id": "al_pret_accession",
+  "kind": "loan",
+  "label": {
+    "fr": "Prêt accession Action Logement (1 % patronal)",
+    "en": "Action Logement home-purchase loan"
+  },
+  "versions": [
+    {
+      "validFrom": "2026-03-10",
+      "validTo": null,
+      "verifiedAt": "2026-12-11",
+      "confidence": "official",
+      "sources": [
+        {
+          "title": "Action Logement : le prêt accession",
+          "url": "https://actionlogement.fr/le-pret-accession",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "Action Logement : plafonds de ressources Accession et Travaux (dès le 10/03/2026)",
+          "url": "https://www.actionlogement.fr/sites/default/files/2026-03/20260312_Plafonds_de_ressources_PLI_Mars26.pdf",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "Action Logement : directive Accession PP_ACC_2_DIR (applicable le 20/11/2025)",
+          "url": "https://www.lemediasocial.fr/hulkStatic/EL/ELI/2025/12/f43bb36b3-415c-4e45-b8ba-79711167ccb6/sharp_/ANX/action-logement-accession.pdf",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "Action Logement : taux (mis à jour le 20/11/2026)",
+          "url": "https://www.actionlogement.fr/guides/taux-action-logement",
+          "retrievedAt": "2026-12-11"
+        }
+      ],
+      "notes": [
+        "validFrom = date d'effet des plafonds de ressources (10/03/2026) ; la directive est applicable depuis le 20/11/2025 et le taux de 1 % depuis le 01/09/2023.",
+        "Enveloppe nationale annuelle limitée (« droit ouvert : non » sur la directive) : un refus ou une suspension reste possible quelle que soit l'éligibilité calculée.",
+        "La directive est hébergée hors actionlogement.fr (annexe ELI d'un média social). Légifrance non lu (403).",
+        "Versement « au plus tard 3 mois après l'acquisition » : une seule source non datée, confiance secondary.",
+        "Interprétation à confirmer : « autres concours » = autres prêts et aides saisis ou retenus, apport personnel exclu. Coût total = coût du projet calculé (le coût d'un neuf est partiel tant que ses émoluments ne sont pas modélisés).",
+        "Plafond de ressources comparé en « inférieur ou égal » (la source dit « sous les plafonds »). L'ANIL évoque jusqu'à 20 % de bénéficiaires au-dessus des plafonds : non suivi (directive retenue).",
+        "Ancien : seulement en vente HLM (DPE A à E), non modélisé : l'ancien privé est refusé. Assurance emprunteur obligatoire non modélisée (exemple officiel : 4,17 €/mois pour 30 000 € sur 25 ans à 35 ans)."
+      ],
+      "parameters": {
+        "maxAmountCents": 3000000,
+        "maxCostSharePercent": 40,
+        "ratePercent": "1",
+        "maxYears": 25,
+        "acquisitions": ["new", "build"],
+        "ceilingsCents": {
+          "A_bis": [4434400, 6627600, 8687800, 10372700, 12341500, 13887400],
+          "A": [4434400, 6627600, 7966600, 9542700, 11296800, 12712200],
+          "B1": [3614400, 4826800, 5804300, 7007300, 8243200, 9290000],
+          "B2_C": [3253000, 4343900, 5223900, 6306600, 7418900, 8361100]
+        },
+        "extraPersonCents": { "A_bis": 1547100, "A": 1416400, "B1": 1036400, "B2_C": 932500 }
+      },
+      "paidAt": "closing"
+    }
+  ]
+}

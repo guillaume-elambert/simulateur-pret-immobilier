@@ -27,6 +27,62 @@ function Euro({ label, cents, onChange }: { label: string; cents: number; onChan
   );
 }
 
+function Tri({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: boolean | undefined;
+  onChange: (v: boolean | undefined) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <select
+        value={value === undefined ? '' : value ? 'yes' : 'no'}
+        onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value === 'yes')}
+      >
+        <option value="">{t('editor.unknown')}</option>
+        <option value="yes">{t('editor.yes')}</option>
+        <option value="no">{t('editor.no')}</option>
+      </select>
+    </label>
+  );
+}
+
+function AidToggle({
+  id,
+  label,
+  help,
+  selected,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  help: string;
+  selected: string[] | undefined;
+  onChange: (next: string[]) => void;
+}) {
+  const on = selected?.includes(id) ?? false;
+  return (
+    <>
+      <label className="chip-toggle">
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) =>
+            onChange(e.target.checked ? [...(selected ?? []), id] : (selected ?? []).filter((x) => x !== id))
+          }
+        />
+        {label}
+      </label>
+      <p className="muted">{help}</p>
+    </>
+  );
+}
+
 export function Editor({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
   const [data, setData] = useState<SimulationInput | null | undefined>(undefined);
@@ -243,6 +299,16 @@ export function Editor({ id }: { id: string }) {
             cents={data.referenceIncomeCents ?? 0}
             onChange={(c) => update({ referenceIncomeCents: c || undefined })}
           />
+          <Tri
+            label={t('editor.noProperty10')}
+            value={data.noPropertyLast10Years}
+            onChange={(v) => update({ noPropertyLast10Years: v })}
+          />
+          <Tri
+            label={t('editor.employer10')}
+            value={data.privateEmployer10Plus}
+            onChange={(v) => update({ privateEmployer10Plus: v })}
+          />
           {data.acquisition === 'existing' && (
             <label className="field">
               <span>{t('editor.dpeAfterWorks')}</span>
@@ -287,21 +353,20 @@ export function Editor({ id }: { id: string }) {
               ))}
             </div>
           </fieldset>
-          <label className="chip-toggle">
-            <input
-              type="checkbox"
-              checked={data.selectedAids?.includes('ptz') ?? false}
-              onChange={(e) =>
-                update({
-                  selectedAids: e.target.checked
-                    ? [...(data.selectedAids ?? []), 'ptz']
-                    : (data.selectedAids ?? []).filter((x) => x !== 'ptz'),
-                })
-              }
-            />
-            {t('editor.includePtz')}
-          </label>
-          <p className="muted">{t('editor.includePtzHelp')}</p>
+          <AidToggle
+            id="ptz"
+            label={t('editor.includePtz')}
+            help={t('editor.includePtzHelp')}
+            selected={data.selectedAids}
+            onChange={(next) => update({ selectedAids: next })}
+          />
+          <AidToggle
+            id="al_pret_accession"
+            label={t('editor.includeAl')}
+            help={t('editor.includeAlHelp')}
+            selected={data.selectedAids}
+            onChange={(next) => update({ selectedAids: next })}
+          />
           <h4>{t('editor.loans')}</h4>
           {data.loans.map((l, i) => (
             <div key={l.id} className="card inner">
