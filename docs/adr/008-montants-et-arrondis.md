@@ -1,6 +1,6 @@
 # ADR-008 — Montants et arrondis
 
-- **Statut** : proposé (convention d'arrondi à confirmer par les cas d'or de M2) · **Date** : 2026-12-11
+- **Statut** : accepté pour M2 (demi supérieur, au centime, à chaque échéance, dernière échéance ajustée ; à confronter à des simulateurs publics datés) · **Date** : 2026-12-11
 
 ## Contexte
 Règle 4 : moteur pur et déterministe, montants en centimes entiers ou en décimal exact, jamais en flottants naïfs. Besoins : annuités, TAEG (taux actuariel par IRR), puissances et racines fractionnaires, amortissement avec assurance, intérêts intercalaires.
