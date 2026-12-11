@@ -1,0 +1,21 @@
+# ADR-012 — Routage par hash et hébergement GitHub Pages
+
+- **Statut** : proposé · **Date** : 2026-12-11
+
+## Contexte
+Dépôt cible : `guillaume-elambert/simulateur-pret-immobilier` (public, vide, `main`, Pages inactif au 2026-12-11). Le site utilisateur `guillaume-elambert.github.io` porte le domaine personnalisé `elambert-guillau.me` : sans domaine propre, l'appli serait servie sur `elambert-guillau.me/simulateur-pret-immobilier/` (301 constaté, 404 tant que Pages est inactif), **dans la même origine que le portfolio** (même `localStorage`/IndexedDB). GitHub Pages sert le texte en gzip, `access-control-allow-origin: *`, `max-age=600`.
+
+## Décision
+- **Sous-domaine dédié** (décision de l'utilisateur) : nom exact à fournir avant la fin de M1 (ex. `simulateur.elambert-guillau.me`) ; l'utilisateur crée le **CNAME → `guillaume-elambert.github.io`** ; la configuration du domaine personnalisé de Pages se fait avec son accord.
+- **Base path configurable** (`/` sur sous-domaine, `/simulateur-pret-immobilier/` en provisoire).
+- **Routage par hash** (`/#/…`) : pas de réécriture d'URL côté serveur, pas de `404.html` de contournement.
+- **Déploiement** : Pages avec `build_type=workflow` (GitHub Actions), jamais de push ni d'activation sans l'accord de l'utilisateur.
+- Les fichiers à contenu variable (snapshot des communes, règles) ont des noms hachés ; cache IndexedDB / service worker (M6).
+
+## Alternatives écartées
+- **Chemin sur l'origine partagée** : stockage navigateur mélangé avec le portfolio, risque de collision et de fuite entre applications.
+- **History API + `404.html`** : détour fragile pour un gain nul ici.
+
+## Conséquences
+- L'origine finale sert aussi à `--origins` (PocketBase) et aux guides d'hébergement.
+- Prérequis M1 (liste stricte des questions bloquantes) : `gh` authentifié depuis la session (`gh auth login` par l'utilisateur ; je ne saisis jamais de jeton), nom du sous-domaine + CNAME, accord pour activer Pages.

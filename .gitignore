@@ -1,0 +1,21 @@
+# Secrets : ne jamais versionner (règle 8 de CLAUDE.md)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dépendances et sorties de build
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.vite/
+*.tsbuildinfo
+
+# Poste local
+.DS_Store
+.claude/settings.local.json
+*.log
+tmp/

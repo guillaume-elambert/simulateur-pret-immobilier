@@ -1,0 +1,23 @@
+# ADR-005 — Exports et partage
+
+- **Statut** : proposé · **Date** : 2026-12-11
+
+## Contexte
+SPEC §9 : CSV, JSON (avec import), XLSX, PDF, PNG/SVG, Markdown, impression, lien de partage compressé et QR. Contrainte : bundle initial ≤ 200 Ko gz, aucun backend.
+
+## Décision
+- **CSV, JSON, Markdown** : écrits à la main (aucune dépendance).
+- **XLSX** : écriture minimale (fflate + XML) ou `write-excel-file`, tranché par un spike de taille en M6.
+- **PDF** : `pdfmake` chargé à la demande (≈ 307 Ko gz, jamais dans le bundle initial) + feuille de style d'impression pour « imprimer / enregistrer en PDF ».
+- **PNG** : canvas depuis le SVG des graphiques (ADR-004).
+- **QR** : `qrcode-generator` (≈ 7 Ko gz).
+- **Lien de partage d'une simulation** : `fflate` (deflate) + base64url dans le **fragment** de l'URL (jamais envoyé à un serveur), garde-fou de longueur ; il ne contient que des **entrées** (ADR-016).
+
+## Alternatives écartées
+- `xlsx` (npm 0.18.5) : abandonné et vulnérable.
+- `exceljs` : ≈ 900 Ko.
+- `jspdf` : ≈ 30 Mo installés, rendu texte moins fiable.
+
+## Conséquences
+- **Un export est la façon de « figer » un résultat** : il porte la date de calcul et la version des barèmes (« calculé le … · barèmes au … »). Les exports et liens ne contiennent jamais d'identifiant d'administration ni de clé d'exécution (règle 8) : test automatisé qui scanne les exports.
+- À l'import JSON, tout champ dérivé est ignoré ; la migration `data_version` s'applique ; détection de doublons par UUID.
