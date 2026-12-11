@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { niceCeil, scale, ticks } from './scales';
 
 export interface Bar {
@@ -26,7 +25,6 @@ export function BarChart({
   format: (v: number) => string;
   reference?: Reference | null;
 }) {
-  const id = useId();
   const top = niceCeil(Math.max(...bars.map((b) => b.value), reference?.value ?? 0));
   const pw = W - M.left - M.right;
   const ph = H - M.top - M.bottom;
@@ -35,10 +33,12 @@ export function BarChart({
   const y = (v: number) => M.top + ph - scale(v, top, ph);
   const summary = bars.map((b) => `${b.label} : ${format(b.value)}`).join(' ; ');
   return (
-    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={`${id}-t`}>
-      <title
-        id={`${id}-t`}
-      >{`${title}. ${summary}${reference ? `. ${reference.label} : ${format(reference.value)}` : ''}`}</title>
+    <svg
+      className="chart"
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label={`${title}. ${summary}${reference ? `. ${reference.label} : ${format(reference.value)}` : ''}`}
+    >
       {ticks(top).map((v) => (
         <g key={v}>
           <line className="chart-grid" x1={M.left} x2={W - M.right} y1={y(v)} y2={y(v)} />

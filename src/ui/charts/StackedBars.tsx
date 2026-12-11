@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { stack } from './scales';
 import { useChartTip } from './Tooltip';
 
@@ -28,7 +27,6 @@ export function StackedBars({
   rows: StackRow[];
   format: (v: number) => string;
 }) {
-  const id = useId();
   const tip = useChartTip();
   const max = Math.max(...rows.map((r) => r.segments.reduce((s, x) => s + Math.max(0, x.value), 0)), 1);
   const content = (s: Segment, i: number) => ({
@@ -51,9 +49,8 @@ export function StackedBars({
         className="chart"
         viewBox={`0 0 ${W} ${rows.length * (BAR_H + 22)}`}
         role="img"
-        aria-labelledby={`${id}-t`}
+        aria-label={`${title}. ${summary}`}
       >
-        <title id={`${id}-t`}>{`${title}. ${summary}`}</title>
         {rows.map((r, ri) => {
           const y = ri * (BAR_H + 22);
           const segs = stack(

@@ -3,13 +3,15 @@ import { useCallback, useRef, useState, type MouseEvent, type ReactNode } from '
 export interface TipContent {
   title: string;
   lines: string[];
+  /** One row per part of a stacked column: swatch, label, amount. */
+  items?: { label: string; value: string; tone: number }[];
   /** Colour slot of the hovered part, shown as a swatch. */
   tone?: number;
 }
 
 /**
  * Hover (and keyboard focus) details for the parts of an SVG chart. The tooltip is a plain element placed over the
- * figure; the same information is always available in the legend, the table or the chart's <title>, so it is a
+ * figure; the same information is always available in the legend, the table or the chart's text alternative, so it is a
  * convenience, never the only way to read a value.
  */
 export function useChartTip() {
@@ -38,6 +40,13 @@ export function useChartTip() {
         )}{' '}
         {tip.content.title}
       </strong>
+      {tip.content.items?.map((it) => (
+        <span key={it.label} className="chart-tip-row">
+          <span className={`swatch seg-${it.tone % 5}`} aria-hidden="true" />
+          <span>{it.label}</span>
+          <strong className="num">{it.value}</strong>
+        </span>
+      ))}
       {tip.content.lines.map((l) => (
         <span key={l}>{l}</span>
       ))}

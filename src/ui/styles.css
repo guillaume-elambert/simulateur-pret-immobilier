@@ -1031,15 +1031,29 @@ input[type='checkbox'] {
   position: relative;
 }
 .chart .hoverable,
-.chart rect[tabindex] {
+.chart .chart-hit {
   cursor: pointer;
   outline: none;
 }
-.chart rect[tabindex]:hover,
-.chart rect[tabindex]:focus-visible {
+.chart .hoverable:hover,
+.chart .hoverable:focus-visible {
   opacity: 0.8;
   stroke: var(--fg);
   stroke-width: 1.5px;
+}
+.chart-hit {
+  fill: transparent;
+}
+.chart-hit:hover,
+.chart-hit:focus-visible {
+  fill: var(--fg);
+  fill-opacity: 0.1;
+}
+.chart-tip-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.4rem;
 }
 .chart-tip {
   position: absolute;

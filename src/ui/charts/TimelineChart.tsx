@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { niceCeil, scale, ticks } from './scales';
 import { useChartTip } from './Tooltip';
 
@@ -36,7 +35,6 @@ export function TimelineChart({
   totalLabel: string;
   reference?: { value: number; label: string } | null;
 }) {
-  const id = useId();
   const tip = useChartTip();
   const totals = values.map((r) => r.reduce((a, b) => a + Math.max(0, b), 0));
   const top = niceCeil(Math.max(...totals, reference?.value ?? 0));
@@ -45,14 +43,18 @@ export function TimelineChart({
   const slot = values.length ? pw / values.length : pw;
   const bw = Math.max(2, slot * 0.78);
   const y = (v: number) => M.top + ph - scale(v, top, ph);
-  const content = (yr: number, i: number) => ({
-    title: series[i]?.label ?? '',
-    lines: [
-      `${yearLabel(yr + 1)} : ${format(values[yr]![i] ?? 0)}`,
-      ...(series[i]?.details ?? []),
-      `${totalLabel} : ${format(totals[yr]!)}`,
-    ],
-    tone: series[i]?.tone ?? i,
+  const content = (yr: number) => ({
+    title: yearLabel(yr + 1),
+    // Every loan that is still being repaid this year, then the sum.
+    items: series
+      .map((sr, i) => ({
+        label: sr.label,
+        value: format(values[yr]![i] ?? 0),
+        tone: sr.tone,
+        raw: values[yr]![i] ?? 0,
+      }))
+      .filter((it) => it.raw > 0),
+    lines: [`${totalLabel} : ${format(totals[yr]!)}`],
   });
   // One label every few years so the axis stays readable at 30 columns.
   const every = values.length > 20 ? 5 : values.length > 10 ? 2 : 1;
@@ -64,8 +66,7 @@ export function TimelineChart({
     .join(' ; ');
   return (
     <figure className="chart-figure" ref={tip.ref}>
-      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={`${id}-t`}>
-        <title id={`${id}-t`}>{`${title}. ${changes}`}</title>
+      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${changes}`}>
         {ticks(top).map((v) => (
           <g key={v}>
             <line className="chart-grid" x1={M.left} x2={W - M.right} y1={y(v)} y2={y(v)} />
@@ -91,17 +92,25 @@ export function TimelineChart({
                     y={yTop}
                     width={bw}
                     height={h}
-                    tabIndex={0}
-                    onMouseMove={(e) => tip.show(e, content(yr, i))}
-                    onMouseLeave={tip.hide}
-                    onFocus={(e) => {
-                      const b = e.currentTarget.getBoundingClientRect();
-                      tip.show({ clientX: b.left + b.width / 2, clientY: b.top }, content(yr, i));
-                    }}
-                    onBlur={tip.hide}
                   />
                 ) : null;
               })}
+              {/* One hit area per column: hovering any part shows every loan of that year in one tooltip. */}
+              <rect
+                className="chart-hit"
+                x={M.left + slot * yr}
+                y={M.top}
+                width={slot}
+                height={ph}
+                tabIndex={0}
+                onMouseMove={(e) => tip.show(e, content(yr))}
+                onMouseLeave={tip.hide}
+                onFocus={(e) => {
+                  const b = e.currentTarget.getBoundingClientRect();
+                  tip.show({ clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 }, content(yr));
+                }}
+                onBlur={tip.hide}
+              />
               {yr % every === 0 && (
                 <text className="chart-axis" x={x + bw / 2} y={H - M.bottom + 16} textAnchor="middle">
                   {yr + 1}
