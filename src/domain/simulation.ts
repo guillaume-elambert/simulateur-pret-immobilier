@@ -1,0 +1,54 @@
+import { z } from 'zod';
+
+/**
+ * Persisted simulation = INPUTS ONLY (ADR-016). `.strict()` rejects any derived field
+ * (zone, aid amounts, monthly payments...). Results live in a separate, never-persisted type.
+ */
+export const DATA_VERSION = 1;
+
+const cents = z.number().int().nonnegative();
+
+export const LoanInputSchema = z
+  .object({
+    id: z.string().uuid(),
+    kind: z.enum(['bank', 'ptz', 'action_logement', 'eco_ptz', 'pel', 'other']),
+    /** `fixed`: amount typed by the user; `remaining`: rule "= remaining to finance" (no stored value). */
+    amountMode: z.enum(['fixed', 'remaining']),
+    amountCents: cents.optional(),
+    years: z.number().int().min(1).max(40),
+    annualRatePercent: z.number().min(0).max(30),
+    insuranceRatePercent: z.number().min(0).max(5).optional(),
+  })
+  .strict();
+
+export const SimulationInputSchema = z
+  .object({
+    id: z.string().uuid(),
+    name: z.string().min(1),
+    notes: z.string().optional(),
+    usage: z.enum(['primary', 'secondary', 'rental']),
+    /** Only the INSEE code is stored; name, zone, department are recomputed on open. */
+    communeInsee: z.string().regex(/^[0-9][0-9AB][0-9]{3}$/).optional(),
+    /** Explicit manual override, displayed next to the official zone. */
+    zoneOverride: z.enum(['A_bis', 'A', 'B1', 'B2', 'C']).optional(),
+    propertyType: z.enum(['house', 'apartment']),
+    acquisition: z.enum(['existing', 'new', 'build']),
+    priceCents: cents,
+    worksCents: cents.default(0),
+    contributionCents: cents.default(0),
+    loans: z.array(LoanInputSchema).default([]),
+    /** Optional pinned reference date; otherwise "today" at each opening. */
+    referenceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  })
+  .strict();
+
+export type SimulationInput = z.infer<typeof SimulationInputSchema>;
+
+export interface StoredSimulation {
+  id: string;
+  rev: number;
+  dataVersion: number;
+  updatedAt: string;
+  deletedAt: string | null;
+  data: SimulationInput;
+}

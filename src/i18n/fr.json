@@ -1,0 +1,1 @@
+{ "app": { "title": "Simulateur d'achat immobilier" }, "empty": "Aucune simulation pour le moment.", "disclaimer": "Simulation indicative : ce n'est ni un conseil financier ni une offre de prêt.", "theme": { "label": "Thème", "auto": "Auto", "light": "Clair", "dark": "Sombre" }, "lang": "Langue" }

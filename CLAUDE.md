@@ -11,7 +11,7 @@ Décisions techniques : `docs/adr/`. Inventaire réglementaire : `docs/rules-inv
 - UI : i18n FR + EN dès le premier écran. Aucune chaîne en dur dans les composants.
 
 ## Commandes
-À compléter au jalon M1 (dev, build, typecheck, lint, test, test:e2e). Les tenir à jour ici.
+`pnpm dev` · `pnpm build` · `pnpm typecheck` · `pnpm lint` · `pnpm test` · `pnpm format`. (`test:e2e` à ajouter en M4.) Base path : variable `VITE_BASE` (défaut `/`).
 
 ## Architecture cible
 ```
