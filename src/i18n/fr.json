@@ -146,7 +146,10 @@
     "warnFlat": "Les formalités et débours sont un forfait de simulateur, non réglementaire.",
     "noLoanRows": "Ajoutez un prêt « reste à financer » dans l'éditeur pour comparer les durées.",
     "method": "Arrondi au centime, demi supérieur, à chaque échéance.",
-    "sourcesFees": "Sources"
+    "sourcesFees": "Sources",
+    "feesTitleNew": "Frais d'acquisition (neuf / VEFA, partiel)",
+    "warnEmoluments": "Émoluments du notaire et formalités du neuf non modélisés (règle non relue à la source) : le total est un minimum.",
+    "warnCsi": "Base de la contribution de sécurité immobilière (HT ou TTC) non tranchée : prix TTC retenu."
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",

@@ -21,12 +21,18 @@ describe('computeSimulation', () => {
     expect(c.rows[0]!.monthlyWithInsurance).toBeGreaterThan(c.rows[1]!.monthlyWithInsurance);
   });
   it('reports incomplete project cost instead of inventing fees', () => {
-    const c = computeSimulation(sim({ acquisition: 'new' }), '2026-12-11');
+    const c = computeSimulation(sim({ acquisition: 'build' }), '2026-12-11');
     expect(c.fees).toBeNull();
     expect(c.projectCostComplete).toBe(false);
   });
   it('is not stale: a different rules date changes the result without any stored value (ADR-016)', () => {
     expect(computeSimulation(sim(), '2027-01-02').fees).toBeNull();
+  });
+  it('new build: partial fees (duties + CSI only) and incomplete project cost', () => {
+    const c = computeSimulation(sim({ acquisition: 'new', communeInsee: undefined }), '2026-12-11');
+    expect(c.fees?.partial).toBe(true);
+    expect(c.projectCostComplete).toBe(false);
+    expect(c.plan.projectCost).toBe(25_000_000 + c.fees!.total);
   });
   it('is deterministic', () => expect(computeSimulation(sim(), '2026-12-11')).toEqual(computeSimulation(sim(), '2026-12-11')));
 });

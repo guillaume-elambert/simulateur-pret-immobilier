@@ -1,5 +1,5 @@
 import type { SimulationInput } from '../domain/simulation';
-import { existingDwellingFees, type FeesResult } from '../rules/fees';
+import { existingDwellingFees, newDwellingFees, type FeesResult } from '../rules/fees';
 import { amortize, type Amortization } from './amortization';
 import { cents, sum, type Cents } from './cents';
 import { buildPlan, type Plan } from './plan';
@@ -27,16 +27,19 @@ export interface Computation {
 /** Pure: everything derived from inputs + rules + reference date (ADR-016). Nothing here is ever persisted. */
 export function computeSimulation(sim: SimulationInput, date: string, firstTimeBuyer = false): Computation {
   const price = cents(sim.priceCents);
-  const fees = sim.acquisition === 'existing' && sim.communeInsee && price > 0
-    ? existingDwellingFees({ priceCents: price, insee: sim.communeInsee, firstTimeBuyer, date })
-    : null;
+  const known = sim.communeInsee && price > 0;
+  const fees = sim.acquisition === 'existing' && known
+    ? existingDwellingFees({ priceCents: price, insee: sim.communeInsee!, firstTimeBuyer, date })
+    : sim.acquisition === 'new' && price > 0
+      ? newDwellingFees({ priceCents: price, date })
+      : null; // land + construction: not modelled yet
   const feesTotal = fees?.total ?? cents(0);
   const fixed = sim.loans.filter((l) => l.amountMode === 'fixed').map((l) => cents(l.amountCents ?? 0));
   const plan = buildPlan({
     price, works: cents(sim.worksCents), additionalCosts: feesTotal, financingCosts: cents(0),
     contribution: cents(sim.contributionCents), fixedResources: fixed,
   });
-  const projectCostComplete = fees !== null || price === 0;
+  const projectCostComplete = (fees !== null && !fees.partial) || price === 0;
 
   const years = sim.comparedYears ?? [10, 15, 20, 25, 30];
   const hasRemaining = sim.loans.some((l) => l.amountMode === 'remaining');

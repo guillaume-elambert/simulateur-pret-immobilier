@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cents } from '../engine/cents';
-import { departmentOf, existingDwellingFees } from './fees';
+import { departmentOf, existingDwellingFees, newDwellingFees } from './fees';
 
 const base = { firstTimeBuyer: false, date: '2026-12-11' };
 const fees = (price: number, insee: string, extra = {}) => existingDwellingFees({ ...base, priceCents: cents(price), insee, ...extra })!;
@@ -38,4 +38,24 @@ describe('validity and special regimes', () => {
     expect(departmentOf('97105')).toBe('971');
     expect(departmentOf('2A004')).toBe('2A');
   });
+});
+
+describe('new dwelling fees (partial)', () => {
+  const nf = (price: number, date = '2026-12-11') => newDwellingFees({ priceCents: cents(price), date })!;
+  it('200 000 € incl. VAT: land registration tax 0,715 % x 166 666,67 € = 1 191,67 € (notaires.fr simulator, confirmed)', () => {
+    expect(nf(20_000_000).dmto).toBe(119_167);
+    expect(nf(20_000_000).csi).toBe(20_000);
+  });
+  it('100 000 € excl. VAT (120 000 € incl.): 715 € of duties, matching the 700 + 15 official example', () => {
+    expect(nf(12_000_000).dmto).toBe(71_500);
+  });
+  it('is flagged partial and unverified: emoluments are never invented', () => {
+    const f = nf(20_000_000);
+    expect(f.partial).toBe(true);
+    expect(f.confidence).toBe('unverified');
+    expect(f.emolumentsHt).toBe(0);
+    expect(f.warnings).toContain('emoluments_not_modelled');
+    expect(f.total).toBe(119_167 + 20_000);
+  });
+  it('returns null (à confirmer) before the rule was first verified', () => expect(nf(20_000_000, '2026-01-01')).toBeNull());
 });

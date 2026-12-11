@@ -1,0 +1,26 @@
+{
+  "id": "tpf_neuf_vefa",
+  "kind": "cost_table",
+  "label": { "fr": "Taxe de publicité foncière réduite (logement neuf / VEFA)", "en": "Reduced land registration tax (new build / off-plan)" },
+  "versions": [
+    {
+      "validFrom": "2026-12-11",
+      "validTo": null,
+      "verifiedAt": "2026-12-11",
+      "confidence": "official",
+      "sources": [
+        { "title": "impots.gouv.fr : achat d'un immeuble bâti (exemple 100 000 € de neuf)", "url": "https://www.impots.gouv.fr/particulier/achat-dun-immeuble-bati", "retrievedAt": "2026-12-11" },
+        { "title": "notaires.fr : frais d'acquisition", "url": "https://www.notaires.fr/fr/immobilier-fiscalite/financement/les-frais-dacquisition", "retrievedAt": "2026-12-11" }
+      ],
+      "notes": [
+        "validFrom est la date de première vérification, pas une date légale d'entrée en vigueur (non relevée) : les dates de référence antérieures renvoient « à confirmer ».",
+        "Taux 0,70 % + 2,14 % de frais d'assiette = 0,715 % sur le prix hors taxes ; TVA 20 % incluse dans le prix.",
+        "Émoluments VEFA : règle non lue (le simulateur notaires.fr donne environ 2/3 du barème ancien pour 25-99 lots, avec l'ancien barème) : NON modélisés.",
+        "Base de la CSI (HT ou TTC) non tranchée : le simulateur notaires.fr prend le TTC, retenu ici par prudence.",
+        "CGI 1594-0 G A non relu à la source. TVA réduite 5,5 % (QPV, BRS) hors périmètre de ce calcul."
+      ],
+      "parameters": { "tpfPercent": "0.715", "vatPercent": "20", "csiPercent": "0.10", "csiMinCents": 1500 },
+      "paidAt": "closing"
+    }
+  ]
+}

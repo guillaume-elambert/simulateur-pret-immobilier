@@ -1,10 +1,12 @@
 import { cents, D, toCents, type Cents } from '../engine/cents';
 import notary from './data/notary_emoluments_sale.json';
 import dmto from './data/dmto_ancien.json';
+import tpf from './data/tpf_neuf_vefa.json';
 import { getRuleVersion, RuleFileSchema, type RuleFile } from './schema';
 
 const NOTARY: RuleFile = RuleFileSchema.parse(notary);
 const DMTO: RuleFile = RuleFileSchema.parse(dmto);
+const TPF: RuleFile = RuleFileSchema.parse(tpf);
 
 interface Band { upToCents: number | null; ratePercent: string }
 
@@ -28,6 +30,8 @@ export interface FeesResult {
   /** Simulator flat rate (formalities + disbursements): secondary, not regulatory. */
   formalities: Cents;
   total: Cents;
+  /** True when some components are not modelled (new build: notary emoluments): the total is then a lower bound. */
+  partial: boolean;
   confidence: 'official' | 'secondary' | 'unverified';
   warnings: string[];
   sources: { title: string; url: string }[];
@@ -69,9 +73,31 @@ export function existingDwellingFees(i: FeesInput): FeesResult | null {
   warnings.push('formalities_flat_rate');
   return {
     emolumentsHt, vat, csi, dmto: dmtoAmount, formalities,
+    partial: false,
     total: cents(emolumentsHt + vat + csi + dmtoAmount + formalities),
     confidence: dp.specialRegimeDepartments.includes(dep) ? 'unverified' : n.confidence === 'official' && d.confidence === 'official' ? 'official' : 'secondary',
     warnings,
     sources: [...n.sources, ...d.sources].map(({ title, url }) => ({ title, url })),
+  };
+}
+
+export interface NewDwellingFeesInput { priceCents: Cents; date: string }
+
+/**
+ * Acquisition costs for a new dwelling / VEFA (price entered VAT included). PARTIAL: only the reduced land registration
+ * tax and the CSI are modelled; emoluments and flat formalities are not (rule not read at the source).
+ */
+export function newDwellingFees(i: NewDwellingFeesInput): FeesResult | null {
+  const v = getRuleVersion(TPF, i.date);
+  if (!v) return null;
+  const p = v.parameters as { tpfPercent: string; vatPercent: string; csiPercent: string; csiMinCents: number };
+  const priceHt = new D(i.priceCents).div(new D(1).plus(new D(p.vatPercent).div(100)));
+  const duties = toCents(priceHt.mul(p.tpfPercent).div(100));
+  const csi = cents(Math.max(p.csiMinCents, toCents(new D(i.priceCents).mul(p.csiPercent).div(100))));
+  return {
+    emolumentsHt: cents(0), vat: cents(0), csi, dmto: duties, formalities: cents(0),
+    total: cents(duties + csi), partial: true, confidence: 'unverified',
+    warnings: ['emoluments_not_modelled', 'csi_base_unsettled'],
+    sources: v.sources.map(({ title, url }) => ({ title, url })),
   };
 }

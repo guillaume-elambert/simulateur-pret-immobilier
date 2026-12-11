@@ -53,16 +53,16 @@ export function Results({ id }: { id: string }) {
 
       {c.fees && (
         <>
-          <h3>{t('results.feesTitle')}</h3>
+          <h3>{t(c.fees.partial ? 'results.feesTitleNew' : 'results.feesTitle')}</h3>
           <dl className="kv card">
-            <dt>{t('results.emoluments')}</dt><dd className="num">{eur(c.fees.emolumentsHt)}</dd>
-            <dt>{t('results.vat')}</dt><dd className="num">{eur(c.fees.vat)}</dd>
+            <dt>{t('results.emoluments')}</dt><dd className="num">{c.fees.partial ? tbc : eur(c.fees.emolumentsHt)}</dd>
+            <dt>{t('results.vat')}</dt><dd className="num">{c.fees.partial ? tbc : eur(c.fees.vat)}</dd>
             <dt>{t('results.csi')}</dt><dd className="num">{eur(c.fees.csi)}</dd>
             <dt>{t('results.dmto')}</dt><dd className="num">{eur(c.fees.dmto)}</dd>
-            <dt>{t('results.formalities')}</dt><dd className="num">{eur(c.fees.formalities)}</dd>
+            <dt>{t('results.formalities')}</dt><dd className="num">{c.fees.partial ? tbc : eur(c.fees.formalities)}</dd>
             <dt><strong>{t('results.total')}</strong></dt><dd className="num"><strong>{eur(c.fees.total)}</strong></dd>
           </dl>
-          {c.fees.warnings.map((w) => <p key={w} className="banner">{w.startsWith('special_regime') ? t('results.warnSpecial') : t('results.warnFlat')}</p>)}
+          {c.fees.warnings.map((w) => <p key={w} className="banner">{w.startsWith('special_regime') ? t('results.warnSpecial') : w === 'emoluments_not_modelled' ? t('results.warnEmoluments') : w === 'csi_base_unsettled' ? t('results.warnCsi') : t('results.warnFlat')}</p>)}
           {c.fees.confidence !== 'official' && <p><span className="badge amber">{c.fees.confidence}</span></p>}
           <p className="muted">{t('results.sourcesFees')} : {c.fees.sources.map((x, i) => <span key={x.url}>{i > 0 && ' · '}<a href={x.url} rel="noreferrer" target="_blank">{x.title.slice(0, 60)}</a></span>)}</p>
         </>

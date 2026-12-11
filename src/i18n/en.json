@@ -146,7 +146,10 @@
     "warnFlat": "Formalities and disbursements are a simulator flat rate, not regulatory.",
     "noLoanRows": "Add a 'remaining to finance' loan in the editor to compare terms.",
     "method": "Rounded to the cent, half up, at every instalment.",
-    "sourcesFees": "Sources"
+    "sourcesFees": "Sources",
+    "feesTitleNew": "Acquisition costs (new build / off-plan, partial)",
+    "warnEmoluments": "Notary fees and formalities for new builds are not modelled (rule not read at the source): the total is a minimum.",
+    "warnCsi": "Base of the property security contribution (excl. or incl. VAT) is unsettled: price incl. VAT used."
   },
   "wizard": {
     "title": "Where to store your simulations?",
