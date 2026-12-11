@@ -145,7 +145,12 @@
     "over15Years": "Logement construit il y a plus de 15 ans",
     "fossil": "Chauffage ou eau chaude fossile conservé après travaux",
     "includeMpr": "Compter la prime dans mon plan (avance de trésorerie)",
-    "includeMprHelp": "La prime est versée après les travaux : elle n'est pas déduite de l'emprunt mais signalée comme somme à avancer."
+    "includeMprHelp": "La prime est versée après les travaux : elle n'est pas déduite de l'emprunt mais signalée comme somme à avancer.",
+    "alwTitle": "Prêt travaux Action Logement",
+    "alwEligible": "Travaux éligibles (performance énergétique, amélioration, accessibilité, entretien ; hors extension)",
+    "alwYears": "Durée souhaitée (1 à 10 ans, 10 par défaut)",
+    "includeAlw": "Compter le prêt travaux dans mon plan (somme à avancer)",
+    "includeAlwHelp": "Versé sur factures après les travaux : il n'est pas déduit de l'emprunt à la signature et ses échéances ne sont pas comprises dans le plan."
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -209,7 +214,7 @@
     "notEligible": "Non éligible",
     "notYet": "Évaluation à venir (jalon M3)",
     "duringDeferral": "{{amount}} pendant le différé",
-    "cashAdvance": "Aide versée après travaux à avancer : {{amount}} (non déduite de l'emprunt)."
+    "cashAdvance": "Somme versée après travaux, à avancer : {{amount}} (non déduite de l'emprunt)."
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",
@@ -264,7 +269,8 @@
       "ptz": "PTZ",
       "al_pret_accession": "Prêt accession Action Logement",
       "eco_ptz": "Éco-PTZ",
-      "maprimerenov_ampleur": "MaPrimeRénov' rénovation d'ampleur"
+      "maprimerenov_ampleur": "MaPrimeRénov' rénovation d'ampleur",
+      "al_pret_travaux": "Prêt travaux Action Logement"
     },
     "ptz": {
       "usage": "Le PTZ est réservé à la résidence principale.",
@@ -353,6 +359,18 @@
       "zone_outsideIdf": "hors Île-de-France",
       "colour": "",
       "zone": ""
+    },
+    "alw": {
+      "usage": "Le prêt travaux finance la résidence principale du propriétaire occupant.",
+      "employer": "Le prêt est réservé aux salariés d'une entreprise privée non agricole de 10 salariés et plus.",
+      "need_employer": "Indiquez si vous êtes salarié d'une entreprise privée de 10 salariés et plus.",
+      "works_kind": "Seuls les travaux de performance énergétique, d'amélioration, d'accessibilité ou d'entretien sont financés (pas les extensions).",
+      "need_works_kind": "Indiquez si les travaux sont d'un type éligible.",
+      "need_works": "Indiquez le budget travaux du projet.",
+      "rule_not_in_force": "La directive n'est pas encodée pour la date {{date}}.",
+      "step_amount": "Montant = plus petit du coût des travaux ({{works}} €) et du plafond ({{ceiling}} €) : {{amount}} €.",
+      "step_loan": "Prêt à {{rate}} % sur {{years}} ans : environ {{monthly}} € par mois hors assurance (facultative).",
+      "step_after_works": "Débloqué sur factures, au plus tard 3 mois après la fin des travaux : les travaux sont à avancer."
     }
   }
 }

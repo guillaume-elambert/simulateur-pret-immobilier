@@ -8,6 +8,7 @@ import { hcsfLimits } from '../rules/hcsf';
 import type { AidResult } from '../rules/aid';
 import { evaluatePtz } from '../rules/ptz';
 import { evaluateActionLogementAccession } from '../rules/actionLogement';
+import { evaluateActionLogementWorks } from '../rules/actionLogementWorks';
 import { evaluateEcoPtz } from '../rules/ecoPtz';
 import { evaluateMprAmpleur } from '../rules/maprimerenov';
 import { departmentOf } from '../rules/fees';
@@ -134,7 +135,15 @@ export function computeSimulation(
     worksHtCents: sim.mprWorksHtCents === undefined ? undefined : cents(sim.mprWorksHtCents),
     date,
   });
-  const aids = [ptz, alResult, eco, mpr];
+  const alWorks = evaluateActionLogementWorks({
+    usage: sim.usage,
+    privateEmployer10Plus: sim.privateEmployer10Plus,
+    eligibleWorks: sim.alWorksEligible,
+    worksCents: cents(sim.worksCents),
+    years: sim.alWorksYears,
+    date,
+  });
+  const aids = [ptz, alResult, alWorks, eco, mpr];
   // SPEC 5.3: a grant paid after the works is a cash advance, not a deduction from the loan.
   const cashAdvance = sum(
     aids

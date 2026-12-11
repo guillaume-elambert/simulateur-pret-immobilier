@@ -60,6 +60,9 @@ export const SimulationInputSchema = z
     dwellingOver2Years: z.boolean().optional(),
     rgeContractors: z.boolean().optional(),
     ecoGlobalConditionsMet: z.boolean().optional(),
+    /** Action Logement works loan: works of an eligible kind, chosen duration. */
+    alWorksEligible: z.boolean().optional(),
+    alWorksYears: z.number().int().min(1).max(10).optional(),
     /** MaPrimeRénov' (large-scale renovation) inputs. */
     referenceIncomeN1Cents: cents.optional(),
     dwellingOver15Years: z.boolean().optional(),

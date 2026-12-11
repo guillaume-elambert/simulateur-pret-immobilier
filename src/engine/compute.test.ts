@@ -513,3 +513,43 @@ describe("MaPrimeRénov' in the plan and eco-PTZ cap", () => {
     expect(c.aids.find((a) => a.id === 'eco_ptz')!.amount).toBe(1_000_000);
   });
 });
+
+describe('Action Logement works loan in the plan', () => {
+  const bank = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 20,
+    annualRatePercent: 3.5,
+    insuranceRatePercent: 0,
+  } as const;
+  const wSim = (over: Partial<SimulationInput> = {}) =>
+    sim({
+      acquisition: 'existing',
+      communeInsee: undefined,
+      worksCents: 1_500_000,
+      loans: [bank],
+      comparedYears: [20],
+      privateEmployer10Plus: true,
+      alWorksEligible: true,
+      ...over,
+    });
+  const get = (c: ReturnType<typeof computeSimulation>) => c.aids.find((a) => a.id === 'al_pret_travaux')!;
+
+  it('evaluates 10 000 € for 15 000 € of works and counts it as cash to advance only when chosen, without touching the loan', () => {
+    const off = computeSimulation(wSim(), '2026-12-11', {});
+    const on = computeSimulation(wSim({ selectedAids: ['al_pret_travaux'] }), '2026-12-11', {});
+    expect(get(off).amount).toBe(1_000_000);
+    expect(off.cashAdvance).toBe(0);
+    expect(on.cashAdvance).toBe(1_000_000);
+    expect(on.plan.remainingToFinance).toBe(off.plan.remainingToFinance);
+  });
+  it('stays undecided when the employer or the works kind is unknown', () => {
+    expect(
+      get(computeSimulation(wSim({ privateEmployer10Plus: undefined }), '2026-12-11', {})).eligible,
+    ).toBeNull();
+    expect(
+      get(computeSimulation(wSim({ alWorksEligible: undefined }), '2026-12-11', {})).eligible,
+    ).toBeNull();
+  });
+});

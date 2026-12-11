@@ -367,6 +367,35 @@ export function Editor({ id }: { id: string }) {
             selected={data.selectedAids}
             onChange={(next) => update({ selectedAids: next })}
           />
+          <h4>{t('editor.alwTitle')}</h4>
+          <Tri
+            label={t('editor.alwEligible')}
+            value={data.alWorksEligible}
+            onChange={(v) => update({ alWorksEligible: v })}
+          />
+          <label className="field">
+            <span>{t('editor.alwYears')}</span>
+            <input
+              type="number"
+              min={1}
+              max={10}
+              value={data.alWorksYears ?? ''}
+              onChange={(e) =>
+                update({
+                  alWorksYears: e.target.value
+                    ? Math.min(10, Math.max(1, Number(e.target.value)))
+                    : undefined,
+                })
+              }
+            />
+          </label>
+          <AidToggle
+            id="al_pret_travaux"
+            label={t('editor.includeAlw')}
+            help={t('editor.includeAlwHelp')}
+            selected={data.selectedAids}
+            onChange={(next) => update({ selectedAids: next })}
+          />
           <h4>{t('editor.ecoTitle')}</h4>
           <label className="field">
             <span>{t('editor.ecoCategory')}</span>

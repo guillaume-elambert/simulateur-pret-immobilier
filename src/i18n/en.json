@@ -145,7 +145,12 @@
     "over15Years": "Dwelling built more than 15 years ago",
     "fossil": "Fossil heating or hot water kept after works",
     "includeMpr": "Count the grant in my plan (cash advance)",
-    "includeMprHelp": "The grant is paid after the works: it is not deducted from the loan but shown as cash to advance."
+    "includeMprHelp": "The grant is paid after the works: it is not deducted from the loan but shown as cash to advance.",
+    "alwTitle": "Action Logement works loan",
+    "alwEligible": "Eligible works (energy performance, improvement, accessibility, upkeep; no extension)",
+    "alwYears": "Desired duration (1 to 10 years, 10 by default)",
+    "includeAlw": "Count the works loan in my plan (cash to advance)",
+    "includeAlwHelp": "Paid on invoices after the works: it is not deducted from the loan at signing and its instalments are not included in the plan."
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -209,7 +214,7 @@
     "notEligible": "Not eligible",
     "notYet": "Evaluation coming (milestone M3)",
     "duringDeferral": "{{amount}} during the deferral",
-    "cashAdvance": "Grant paid after works, to advance: {{amount}} (not deducted from the loan)."
+    "cashAdvance": "Amount paid after works, to advance: {{amount}} (not deducted from the loan)."
   },
   "wizard": {
     "title": "Where to store your simulations?",
@@ -264,7 +269,8 @@
       "ptz": "PTZ",
       "al_pret_accession": "Action Logement home-purchase loan",
       "eco_ptz": "Eco-PTZ",
-      "maprimerenov_ampleur": "MaPrimeRénov' large-scale renovation"
+      "maprimerenov_ampleur": "MaPrimeRénov' large-scale renovation",
+      "al_pret_travaux": "Action Logement works loan"
     },
     "ptz": {
       "usage": "The PTZ is reserved for main homes.",
@@ -353,6 +359,18 @@
       "zone_outsideIdf": "outside Île-de-France",
       "colour": "",
       "zone": ""
+    },
+    "alw": {
+      "usage": "The works loan finances the owner-occupier's main residence.",
+      "employer": "The loan is reserved for employees of a private non-agricultural company with 10 or more employees.",
+      "need_employer": "Tell us whether you work for a private company with 10 or more employees.",
+      "works_kind": "Only energy-performance, improvement, accessibility or upkeep works are financed (no extensions).",
+      "need_works_kind": "Tell us whether the works are of an eligible kind.",
+      "need_works": "Enter the works budget of the project.",
+      "rule_not_in_force": "The directive is not encoded for {{date}}.",
+      "step_amount": "Amount = lowest of the works cost ({{works}} €) and the ceiling ({{ceiling}} €): {{amount}} €.",
+      "step_loan": "{{rate}} % loan over {{years}} years: about {{monthly}} € a month excluding (optional) insurance.",
+      "step_after_works": "Released on invoices, at the latest 3 months after the works end: the works must be advanced."
     }
   }
 }
