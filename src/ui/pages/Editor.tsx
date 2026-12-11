@@ -211,14 +211,56 @@ export function Editor({ id }: { id: string }) {
             cents={data.otherMonthlyChargesCents ?? 0}
             onChange={(c) => update({ otherMonthlyChargesCents: c || undefined })}
           />
-          <label className="chip-toggle">
-            <input
-              type="checkbox"
-              checked={data.firstTimeBuyer ?? false}
-              onChange={(e) => update({ firstTimeBuyer: e.target.checked })}
-            />
-            {t('editor.firstTimeBuyer')}
+          <label className="field">
+            <span>{t('editor.firstTimeBuyer')}</span>
+            <select
+              value={data.firstTimeBuyer === undefined ? '' : data.firstTimeBuyer ? 'yes' : 'no'}
+              onChange={(e) =>
+                update({ firstTimeBuyer: e.target.value === '' ? undefined : e.target.value === 'yes' })
+              }
+            >
+              <option value="">{t('editor.unknown')}</option>
+              <option value="yes">{t('editor.yes')}</option>
+              <option value="no">{t('editor.no')}</option>
+            </select>
           </label>
+          <label className="field">
+            <span>{t('editor.occupants')}</span>
+            <input
+              type="number"
+              min={1}
+              max={12}
+              value={data.occupants ?? ''}
+              onChange={(e) =>
+                update({
+                  occupants: e.target.value ? Math.min(12, Math.max(1, Number(e.target.value))) : undefined,
+                })
+              }
+            />
+          </label>
+          <Euro
+            label={t('editor.rfr')}
+            cents={data.referenceIncomeCents ?? 0}
+            onChange={(c) => update({ referenceIncomeCents: c || undefined })}
+          />
+          {data.acquisition === 'existing' && (
+            <label className="field">
+              <span>{t('editor.dpeAfterWorks')}</span>
+              <select
+                value={data.dpeAfterWorks ?? ''}
+                onChange={(e) =>
+                  update({ dpeAfterWorks: (e.target.value || undefined) as SimulationInput['dpeAfterWorks'] })
+                }
+              >
+                <option value="">{t('editor.unknown')}</option>
+                {(['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const).map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <p className="muted">{t('editor.householdSoon')}</p>
         </details>
 
@@ -245,6 +287,21 @@ export function Editor({ id }: { id: string }) {
               ))}
             </div>
           </fieldset>
+          <label className="chip-toggle">
+            <input
+              type="checkbox"
+              checked={data.selectedAids?.includes('ptz') ?? false}
+              onChange={(e) =>
+                update({
+                  selectedAids: e.target.checked
+                    ? [...(data.selectedAids ?? []), 'ptz']
+                    : (data.selectedAids ?? []).filter((x) => x !== 'ptz'),
+                })
+              }
+            />
+            {t('editor.includePtz')}
+          </label>
+          <p className="muted">{t('editor.includePtzHelp')}</p>
           <h4>{t('editor.loans')}</h4>
           {data.loans.map((l, i) => (
             <div key={l.id} className="card inner">

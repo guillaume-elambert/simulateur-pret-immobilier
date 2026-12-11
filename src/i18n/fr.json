@@ -108,7 +108,15 @@
     "netIncome": "Revenus nets mensuels du foyer (€)",
     "existingDebt": "Crédits en cours, mensualités (€)",
     "otherCharges": "Autres charges mensuelles (€)",
-    "firstTimeBuyer": "Primo-accédant"
+    "firstTimeBuyer": "Primo-accédant",
+    "unknown": "Je ne sais pas",
+    "yes": "Oui",
+    "no": "Non",
+    "occupants": "Personnes qui occuperont le logement",
+    "rfr": "Revenu fiscal de référence N-2, total des occupants (€)",
+    "dpeAfterWorks": "DPE visé après travaux",
+    "includePtz": "Inclure le PTZ dans le plan de financement",
+    "includePtzHelp": "Pris en compte seulement s'il est éligible (voir les résultats)."
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -151,7 +159,7 @@
     "total": "Total des frais",
     "remainingToFinance": "Reste à emprunter",
     "surplus": "Excédent de ressources",
-    "withIns": "Mensualité assurance incluse",
+    "withIns": "Mensualité maximale assurance incluse",
     "interestCol": "Intérêts",
     "insuranceCol": "Assurance",
     "taegNote": "TAEG hors frais de garantie et de dossier (non modélisés).",
@@ -165,7 +173,13 @@
     "warnCsi": "Base de la contribution de sécurité immobilière (HT ou TTC) non tranchée : prix TTC retenu.",
     "alertDebt": "Endettement > {{limit}} %",
     "alertYears": "Durée > {{limit}} ans",
-    "remainingIncome": "Reste à vivre :"
+    "remainingIncome": "Reste à vivre :",
+    "inPlan": "retenu dans le plan",
+    "why": "Pourquoi et comment",
+    "eligible": "Éligible",
+    "notEligible": "Non éligible",
+    "notYet": "Évaluation à venir (jalon M3)",
+    "duringDeferral": "{{amount}} pendant le différé"
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",
@@ -206,7 +220,7 @@
       "project": "Coût du projet",
       "financing": "Besoin de financement",
       "remaining": "Reste à emprunter",
-      "monthly": "Mensualité assurance incluse",
+      "monthly": "Mensualité maximale assurance incluse",
       "interest": "Intérêts",
       "creditCost": "Coût du crédit",
       "taeg": "TAEG",
@@ -214,5 +228,30 @@
     },
     "noRow": "Pas de prêt pour cette durée",
     "missing": "Simulation introuvable"
+  },
+  "aid": {
+    "name": {
+      "ptz": "PTZ"
+    },
+    "ptz": {
+      "usage": "Le PTZ est réservé à la résidence principale.",
+      "not_first_time": "Vous ne seriez pas primo-accédant (propriétaire de votre résidence principale dans les 2 dernières années).",
+      "need_first_time": "Indiquez si vous êtes primo-accédant.",
+      "need_zone": "La zone ABC est nécessaire : choisissez une commune du zonage ou saisissez la zone.",
+      "existing_zone": "Dans l'ancien, le PTZ n'est accordé qu'en zones B2 et C (zone {{zone}}).",
+      "works_share": "Dans l'ancien, les travaux doivent représenter au moins {{min}} % du coût total.",
+      "need_dpe": "Indiquez le DPE visé après travaux.",
+      "dpe": "Le DPE après travaux doit atteindre au moins la classe {{min}}.",
+      "need_occupants": "Indiquez le nombre d'occupants.",
+      "need_income": "Indiquez le revenu fiscal de référence N-2 des occupants.",
+      "income_above": "Le revenu retenu, divisé par le coefficient familial, dépasse le plafond de la tranche 4.",
+      "rule_not_in_force": "Le barème du PTZ n'est pas encodé pour la date {{date}} (offres du 01/04/2025 au 31/12/2027).",
+      "step_income": "Revenu retenu {{retained}} € (le plus élevé du RFR N-2 et du coût ÷ 9), ÷ coefficient familial {{coef}} = {{perUnit}} €.",
+      "step_tranche": "Tranche {{tranche}}.",
+      "step_cost": "Coût retenu {{cost}} €, plafond {{ceiling}} € : base {{base}} €.",
+      "step_amount": "Quotité {{quota}} % : PTZ de {{amount}} €.",
+      "step_loan": "Prêt sur {{years}} ans, dont {{deferral}} ans de différé du capital.",
+      "step_not_capped": "Le plafonnement par les autres prêts n'est pas appliqué (conditions divergentes selon les sources)."
+    }
   }
 }

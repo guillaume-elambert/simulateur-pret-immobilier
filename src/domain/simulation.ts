@@ -18,6 +18,11 @@ export const LoanInputSchema = z
     years: z.number().int().min(1).max(40),
     annualRatePercent: z.number().min(0).max(30),
     insuranceRatePercent: z.number().min(0).max(5).optional(),
+    /** Optional deferral (partial: interest only; total: interest capitalised). */
+    deferral: z
+      .object({ kind: z.enum(['partial', 'total']), months: z.number().int().min(1).max(360) })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -45,6 +50,13 @@ export const SimulationInputSchema = z
     existingMonthlyDebtCents: cents.optional(),
     otherMonthlyChargesCents: cents.optional(),
     firstTimeBuyer: z.boolean().optional(),
+    /** Number of people who will live in the home (PTZ ceilings, family coefficient). */
+    occupants: z.number().int().min(1).max(12).optional(),
+    /** Sum of the RFR (year N-2) of every occupant. */
+    referenceIncomeCents: cents.optional(),
+    dpeAfterWorks: z.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G']).optional(),
+    /** Aids the user chose to include in the financing plan (a choice, not a result). */
+    selectedAids: z.array(z.string()).optional(),
     /** Durations (years) compared in the results table. */
     comparedYears: z.array(z.number().int().min(1).max(40)).optional(),
     /** Optional pinned reference date; otherwise "today" at each opening. */

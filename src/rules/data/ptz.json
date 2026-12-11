@@ -1,0 +1,70 @@
+{
+  "id": "ptz",
+  "kind": "loan",
+  "label": { "fr": "Prêt à taux zéro (PTZ)", "en": "Zero-interest loan (PTZ)" },
+  "versions": [
+    {
+      "validFrom": "2025-04-01",
+      "validTo": "2027-12-31",
+      "verifiedAt": "2026-12-11",
+      "confidence": "official",
+      "sources": [
+        {
+          "title": "Service-Public F10871 : Prêt à taux zéro (page vérifiée le 15/09/2026)",
+          "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10871",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "Service-Public F34966 : PTZ dans l'ancien avec travaux",
+          "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F34966/1",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "ANIL : offres de PTZ à partir du 1er avril 2025",
+          "url": "https://www.anil.org/aj-offres-pret-ptz-2025/",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "Décret 2024-304 du 2 avril 2024 (copie du JO du 03/04/2024 hébergée par lesepl.fr)",
+          "url": "https://lesepl.fr/wp-content/uploads/2024/04/PTZ-Decret-2024-304-du-2-avril-2024.pdf",
+          "retrievedAt": "2026-12-11"
+        }
+      ],
+      "notes": [
+        "Offres de prêt émises du 2025-04-01 au 2027-12-31 (version 2025). La version 2024 (offres 2024-04-01 → 2025-03-31) n'est pas encodée : une date de référence antérieure renvoie « à confirmer ».",
+        "Légifrance et economie.gouv.fr renvoient 403 aux robots : le CCH consolidé n'a pas été lu ; tableaux recoupés entre JO 2024 (copie tierce), Service-Public et ANIL. Le décret 2025-299 lui-même n'a pas été lu.",
+        "Coefficient familial 6, 7 et 8+ personnes : valeurs ANIL (2,7 / 3,0 / 3,3), Service-Public donne 2,4 à partir de 5 : divergence, retenue ANIL en secondary.",
+        "Le plafonnement par les autres prêts (PTZ <= autres prêts d'au moins 2 ans, majoration d'un quart à 50 %) n'est PAS appliqué : conditions divergentes entre sources.",
+        "Date de versement non sourcée : paidAt closing, unverified. Date d'effet du zonage 2025 pour le PTZ non confirmée (30/09/2025 selon la page PAS).",
+        "Coût d'opération simplifié : prix + travaux ; charge foncière, viabilisation, taxe d'aménagement, assurances décennale et dommages-ouvrage non ajoutés (saisie à venir). Hors frais de notaire."
+      ],
+      "parameters": {
+        "familyCoefficients": ["1", "1.5", "1.8", "2.1", "2.4", "2.7", "3.0", "3.3"],
+        "costCeilingsCents": {
+          "A": [15000000, 22500000, 27000000, 31500000, 36000000],
+          "B1": [13500000, 20250000, 24300000, 28350000, 32400000],
+          "B2": [11000000, 16500000, 19800000, 23100000, 26400000],
+          "C": [10000000, 15000000, 18000000, 21000000, 24000000]
+        },
+        "trancheLimitsCents": {
+          "A": [2500000, 3100000, 3700000, 4900000],
+          "B1": [2150000, 2600000, 3000000, 3450000],
+          "B2": [1800000, 2250000, 2700000, 3150000],
+          "C": [1500000, 1950000, 2400000, 2850000]
+        },
+        "quotaPercent": { "collective": [50, 40, 40, 20], "individual": [30, 20, 20, 10] },
+        "repayment": [
+          { "deferralYears": 10, "totalYears": 25 },
+          { "deferralYears": 8, "totalYears": 20 },
+          { "deferralYears": 2, "totalYears": 15 },
+          { "deferralYears": 0, "totalYears": 10 }
+        ],
+        "operationCostDivisor": 9,
+        "existingZones": ["B2", "C"],
+        "minWorksSharePercent": 25,
+        "minDpeAfterWorks": "D"
+      },
+      "paidAt": "closing"
+    }
+  ]
+}

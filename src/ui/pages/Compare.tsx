@@ -31,7 +31,13 @@ export function Compare({ ids }: { ids: string[] }) {
   const iso = new Date().toISOString().slice(0, 10);
   const eur = (v: number) => formatEuros(v, i18n.language);
   const tbc = <span className="badge amber">{t('tbc')}</span>;
-  const results = sims.map((s) => (s ? computeSimulation(s, iso) : null));
+  const results = sims.map((s) =>
+    s
+      ? computeSimulation(s, iso, {
+          zone: s.communeInsee ? (communes?.index.byCode.get(s.communeInsee)?.zone ?? null) : null,
+        })
+      : null,
+  );
   const options = [...new Set(sims.flatMap((s) => s?.comparedYears ?? [10, 15, 20, 25, 30]))].sort(
     (a, b) => a - b,
   );
@@ -106,7 +112,7 @@ export function Compare({ ids }: { ids: string[] }) {
             </th>
             {cell((_, r) => {
               const x = rowAt(r);
-              return x ? eur(x.monthlyWithInsurance) : t('compare.noRow');
+              return x ? eur(x.peakMonthlyWithInsurance) : t('compare.noRow');
             })}
           </tr>
           <tr>

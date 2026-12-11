@@ -204,3 +204,53 @@ describe('household ratios inside computeSimulation', () => {
     expect(a).toBeLessThan(b);
   });
 });
+
+describe('PTZ in the financing plan', () => {
+  const bank = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 20,
+    annualRatePercent: 3.5,
+    insuranceRatePercent: 0,
+  } as const;
+  const ptzSim = (over: Partial<SimulationInput> = {}) =>
+    sim({
+      acquisition: 'new',
+      communeInsee: undefined,
+      loans: [bank],
+      comparedYears: [20],
+      occupants: 2,
+      referenceIncomeCents: 4_000_000,
+      firstTimeBuyer: true,
+      ...over,
+    });
+
+  it('evaluates the PTZ with the zone from the reference data, a manual override taking precedence', () => {
+    const a = computeSimulation(ptzSim(), '2026-12-11', { zone: 'B1' }).aids[0]!;
+    expect(a.eligible).toBe(true);
+    expect(a.amount).toBe(8_100_000); // 40 % of the 202 500 € B1 ceiling (see ptz.test.ts)
+    expect(computeSimulation(ptzSim(), '2026-12-11', { zone: 'C' }).aids[0]!.amount).not.toBe(8_100_000);
+    expect(
+      computeSimulation(ptzSim({ zoneOverride: 'B1' }), '2026-12-11', { zone: 'C' }).aids[0]!.amount,
+    ).toBe(8_100_000);
+    expect(computeSimulation(ptzSim(), '2026-12-11').aids[0]!.eligible).toBeNull(); // no zone: undecidable
+  });
+  it('is only added to the plan when the user selected it', () => {
+    const off = computeSimulation(ptzSim(), '2026-12-11', { zone: 'B1' });
+    const on = computeSimulation(ptzSim({ selectedAids: ['ptz'] }), '2026-12-11', { zone: 'B1' });
+    expect(on.plan.remainingToFinance).toBe(off.plan.remainingToFinance - 8_100_000);
+  });
+  it('a deferred PTZ does not weigh on month 1 but on the peak payment', () => {
+    const on = computeSimulation(ptzSim({ selectedAids: ['ptz'] }), '2026-12-11', { zone: 'B1' }).rows[0]!;
+    const off = computeSimulation(
+      ptzSim({ selectedAids: ['ptz'], netMonthlyIncomeCents: 500_000 }),
+      '2026-12-11',
+      { zone: 'B1' },
+    ).rows[0]!;
+    // 81 000 € at 0 % over 13 repayment years (156 months) = 519,23 €
+    expect(on.peakMonthlyWithInsurance - on.monthlyWithInsurance).toBe(51_923);
+    expect(off.debtRatioPercent).toBe(Math.round((on.peakMonthlyWithInsurance * 10_000) / 500_000) / 100); // ratio uses the peak
+    expect(on.totalInterest).toBeGreaterThan(0); // from the bank loan only: the PTZ adds none
+  });
+});

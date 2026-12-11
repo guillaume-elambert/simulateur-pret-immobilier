@@ -108,7 +108,15 @@
     "netIncome": "Household net monthly income (€)",
     "existingDebt": "Existing loans, monthly payments (€)",
     "otherCharges": "Other monthly charges (€)",
-    "firstTimeBuyer": "First-time buyer"
+    "firstTimeBuyer": "First-time buyer",
+    "unknown": "I don't know",
+    "yes": "Yes",
+    "no": "No",
+    "occupants": "People who will live in the home",
+    "rfr": "Reference tax income, year N-2, all occupants (€)",
+    "dpeAfterWorks": "Energy rating (DPE) after works",
+    "includePtz": "Include the PTZ in the financing plan",
+    "includePtzHelp": "Only taken into account if eligible (see the results)."
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -151,7 +159,7 @@
     "total": "Total costs",
     "remainingToFinance": "Remaining to borrow",
     "surplus": "Resources surplus",
-    "withIns": "Monthly payment incl. insurance",
+    "withIns": "Peak monthly payment incl. insurance",
     "interestCol": "Interest",
     "insuranceCol": "Insurance",
     "taegNote": "APR excludes guarantee and application fees (not modelled).",
@@ -165,7 +173,13 @@
     "warnCsi": "Base of the property security contribution (excl. or incl. VAT) is unsettled: price incl. VAT used.",
     "alertDebt": "Debt ratio > {{limit}} %",
     "alertYears": "Term > {{limit}} years",
-    "remainingIncome": "Remaining income:"
+    "remainingIncome": "Remaining income:",
+    "inPlan": "included in the plan",
+    "why": "Why and how",
+    "eligible": "Eligible",
+    "notEligible": "Not eligible",
+    "notYet": "Evaluation coming (milestone M3)",
+    "duringDeferral": "{{amount}} during the deferral"
   },
   "wizard": {
     "title": "Where to store your simulations?",
@@ -206,7 +220,7 @@
       "project": "Project cost",
       "financing": "Financing need",
       "remaining": "Remaining to borrow",
-      "monthly": "Monthly payment incl. insurance",
+      "monthly": "Peak monthly payment incl. insurance",
       "interest": "Interest",
       "creditCost": "Credit cost",
       "taeg": "APR",
@@ -214,5 +228,30 @@
     },
     "noRow": "No loan for this term",
     "missing": "Simulation not found"
+  },
+  "aid": {
+    "name": {
+      "ptz": "PTZ"
+    },
+    "ptz": {
+      "usage": "The PTZ is reserved for main homes.",
+      "not_first_time": "You would not be a first-time buyer (owner of your main home in the last 2 years).",
+      "need_first_time": "Tell us whether you are a first-time buyer.",
+      "need_zone": "The ABC zone is needed: pick a municipality in the zoning or enter the zone.",
+      "existing_zone": "For existing homes, the PTZ is only granted in zones B2 and C (zone {{zone}}).",
+      "works_share": "For existing homes, works must be at least {{min}} % of the total cost.",
+      "need_dpe": "Enter the target energy rating after works.",
+      "dpe": "The energy rating after works must reach at least class {{min}}.",
+      "need_occupants": "Enter the number of occupants.",
+      "need_income": "Enter the occupants' reference tax income for year N-2.",
+      "income_above": "The retained income, divided by the family coefficient, exceeds the tranche 4 ceiling.",
+      "rule_not_in_force": "The PTZ scale is not encoded for {{date}} (offers from 2025-04-01 to 2027-12-31).",
+      "step_income": "Retained income {{retained}} € (higher of RFR N-2 and cost ÷ 9), ÷ family coefficient {{coef}} = {{perUnit}} €.",
+      "step_tranche": "Tranche {{tranche}}.",
+      "step_cost": "Retained cost {{cost}} €, ceiling {{ceiling}} €: base {{base}} €.",
+      "step_amount": "Share {{quota}} %: PTZ of {{amount}} €.",
+      "step_loan": "Loan over {{years}} years, including {{deferral}} years of capital deferral.",
+      "step_not_capped": "The cap by other loans is not applied (conditions differ between sources)."
+    }
   }
 }

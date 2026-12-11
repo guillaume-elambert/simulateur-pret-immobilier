@@ -5,12 +5,17 @@ import { cents, sum, type Cents } from './cents';
 import { buildPlan, type Plan } from './plan';
 import { alerts, debtRatioPercent, remainingIncome, type Alert } from './ratios';
 import { hcsfLimits } from '../rules/hcsf';
+import type { AidResult } from '../rules/aid';
+import { evaluatePtz } from '../rules/ptz';
+import type { Zone } from '../geo/search';
 import { taeg } from './taeg';
 
 export interface DurationRow {
   years: number;
   monthlyWithoutInsurance: Cents;
   monthlyWithInsurance: Cents;
+  /** Highest monthly payment (insurance included) over the whole term: differs from month 1 when a loan is deferred. */
+  peakMonthlyWithInsurance: Cents;
   totalInterest: Cents;
   totalInsurance: Cents;
   /** Borrowed total x months... = interest + insurance, fees excluded. */
@@ -28,14 +33,18 @@ export interface Computation {
   projectCostComplete: boolean;
   plan: Plan;
   rows: DurationRow[];
+  aids: AidResult[];
 }
 
 /** Pure: everything derived from inputs + rules + reference date (ADR-016). Nothing here is ever persisted. */
+/** `ctx.zone`: zone of the commune from the reference data; a manual override on the simulation takes precedence. */
 export function computeSimulation(
   sim: SimulationInput,
   date: string,
-  firstTimeBuyer = sim.firstTimeBuyer ?? false,
+  ctx: { zone?: Zone | null } = {},
 ): Computation {
+  const firstTimeBuyer = sim.firstTimeBuyer ?? false;
+  const zone = sim.zoneOverride ?? ctx.zone ?? null;
   const price = cents(sim.priceCents);
   const known = sim.communeInsee && price > 0;
   const fees =
@@ -45,7 +54,39 @@ export function computeSimulation(
         ? newDwellingFees({ priceCents: price, date })
         : null; // land + construction: not modelled yet
   const feesTotal = fees?.total ?? cents(0);
-  const fixed = sim.loans.filter((l) => l.amountMode === 'fixed').map((l) => cents(l.amountCents ?? 0));
+  const ptz = evaluatePtz({
+    usage: sim.usage,
+    acquisition: sim.acquisition,
+    propertyType: sim.propertyType,
+    zone,
+    occupants: sim.occupants,
+    referenceIncomeCents:
+      sim.referenceIncomeCents === undefined ? undefined : cents(sim.referenceIncomeCents),
+    firstTimeBuyer: sim.firstTimeBuyer,
+    priceCents: price,
+    worksCents: cents(sim.worksCents),
+    dpeAfterWorks: sim.dpeAfterWorks,
+    date,
+  });
+  // A chosen, eligible PTZ enters the plan as a 0 % loan with total deferral (ids that are not UUIDs mark synthetic loans).
+  const loans: SimulationInput['loans'] =
+    sim.selectedAids?.includes('ptz') && ptz.eligible === true && ptz.amount && ptz.loan
+      ? [
+          ...sim.loans,
+          {
+            id: 'aid:ptz',
+            kind: 'ptz',
+            amountMode: 'fixed',
+            amountCents: ptz.amount,
+            years: ptz.loan.years,
+            annualRatePercent: 0,
+            ...(ptz.loan.deferralYears > 0
+              ? { deferral: { kind: 'total' as const, months: ptz.loan.deferralYears * 12 } }
+              : {}),
+          },
+        ]
+      : sim.loans;
+  const fixed = loans.filter((l) => l.amountMode === 'fixed').map((l) => cents(l.amountCents ?? 0));
   const plan = buildPlan({
     price,
     works: cents(sim.worksCents),
@@ -57,13 +98,13 @@ export function computeSimulation(
   const projectCostComplete = (fees !== null && !fees.partial) || price === 0;
 
   const years = sim.comparedYears ?? [10, 15, 20, 25, 30];
-  const hasRemaining = sim.loans.some((l) => l.amountMode === 'remaining');
+  const hasRemaining = loans.some((l) => l.amountMode === 'remaining');
   const rows: DurationRow[] = [];
-  if (plan.remainingToFinance > 0 || sim.loans.some((l) => (l.amountCents ?? 0) > 0)) {
+  if (plan.remainingToFinance > 0 || loans.some((l) => (l.amountCents ?? 0) > 0)) {
     for (const y of hasRemaining ? years : [0]) {
       let remainingUsed = false;
       const parts: { principal: Cents; a: Amortization }[] = [];
-      for (const l of sim.loans) {
+      for (const l of loans) {
         const isRemaining = l.amountMode === 'remaining' && !remainingUsed;
         if (l.amountMode === 'remaining') remainingUsed = true;
         const principal =
@@ -81,6 +122,7 @@ export function computeSimulation(
             months,
             annualRatePercent: l.annualRatePercent,
             insuranceRatePercent: l.insuranceRatePercent ?? 0,
+            ...(l.deferral ? { deferral: l.deferral } : {}),
           }),
         });
       }
@@ -92,22 +134,33 @@ export function computeSimulation(
           0,
         ),
       );
+      // Regular monthly flow: the final instalment of each loan absorbs accumulated rounding and is not a real peak.
+      const regular = Array.from({ length: longest }, (_, k) =>
+        parts.reduce((acc, p) => {
+          const row = p.a.schedule[k];
+          if (!row) return acc;
+          const pay = k === p.a.schedule.length - 1 ? Math.min(row.payment, p.a.monthlyPayment) : row.payment;
+          return acc + pay + row.insurance;
+        }, 0),
+      );
+      const peak = cents(Math.max(...regular));
       const borrowed = sum(parts.map((p) => p.principal));
       const interest = sum(parts.map((p) => p.a.totalInterest));
       const insurance = sum(parts.map((p) => p.a.totalInsurance));
       rows.push({
-        years: y || Math.max(...sim.loans.map((l) => l.years)),
+        years: y || Math.max(...loans.map((l) => l.years)),
         monthlyWithoutInsurance: sum(parts.map((p) => p.a.monthlyPayment)),
         monthlyWithInsurance: cents(outflows[0] ?? 0),
+        peakMonthlyWithInsurance: peak,
         totalInterest: interest,
         totalInsurance: insurance,
         creditCost: cents(interest + insurance),
         taegPercent: taeg(borrowed, outflows),
-        ...household(sim, cents(outflows[0] ?? 0), y || Math.max(...sim.loans.map((l) => l.years)), date),
+        ...household(sim, peak, y || Math.max(...loans.map((l) => l.years)), date),
       });
     }
   }
-  return { fees, projectCostComplete, plan, rows };
+  return { fees, projectCostComplete, plan, rows, aids: [ptz] };
 }
 
 function household(sim: SimulationInput, monthly: Cents, years: number, date: string) {

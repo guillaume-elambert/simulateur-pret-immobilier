@@ -8,14 +8,6 @@ import { formatEuros } from '../money';
 import { useCommunes } from '../../geo/snapshot';
 import { zoneLabel } from '../CommunePicker';
 
-const AIDS = ['PTZ', 'Action Logement', 'Éco-PTZ', "MaPrimeRénov'"] as const;
-const AID_KIND: Record<(typeof AIDS)[number], 'loan' | 'grant'> = {
-  PTZ: 'loan',
-  'Action Logement': 'loan',
-  'Éco-PTZ': 'loan',
-  "MaPrimeRénov'": 'grant',
-};
-
 export function Results({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
   const [data, setData] = useState<SimulationInput | null | undefined>(undefined);
@@ -34,13 +26,13 @@ export function Results({ id }: { id: string }) {
   // Reference date = today at each opening (ADR-016); everything below is recomputed, never stored.
   const iso = new Date().toISOString().slice(0, 10);
   const today = new Intl.DateTimeFormat(i18n.language).format(new Date());
-  const c = computeSimulation(data, iso);
+  const commune = data.communeInsee ? communes?.index.byCode.get(data.communeInsee) : undefined;
+  const c = computeSimulation(data, iso, { zone: commune?.zone ?? null });
   const eur = (v: number) => formatEuros(v, i18n.language);
   const tbc = <span className="badge amber">{t('tbc')}</span>;
   const pct = (v: number | null) =>
     v === null ? tbc : `${new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(v)} %`;
   const last = c.rows[c.rows.length - 1];
-  const commune = data.communeInsee ? communes?.index.byCode.get(data.communeInsee) : undefined;
 
   return (
     <section>
@@ -167,13 +159,55 @@ export function Results({ id }: { id: string }) {
           </tr>
         </thead>
         <tbody>
-          {AIDS.map((a) => (
-            <tr key={a}>
-              <td>{a}</td>
-              <td>{AID_KIND[a] === 'loan' ? `↻ ${t('results.loan')}` : `✓ ${t('results.grant')}`}</td>
+          {c.aids.map((a) => (
+            <tr key={a.id}>
+              <td>
+                <strong>{t(`aid.name.${a.id}`)}</strong>
+                {data.selectedAids?.includes(a.id) && a.eligible === true && (
+                  <span className="badge sage">{t('results.inPlan')}</span>
+                )}
+                <details>
+                  <summary>{t('results.why')}</summary>
+                  <ul>
+                    {a.reasons.map((r, i) => (
+                      <li key={`r${i}`}>{t(`aid.${r.code}`, r.params ?? {})}</li>
+                    ))}
+                    {a.steps.map((s, i) => (
+                      <li key={`s${i}`} className="muted">
+                        {t(`aid.${s.code}`, s.params ?? {})}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="muted">
+                    {t('results.sourcesFees')} ({a.confidence}) :{' '}
+                    {a.sources.map((x, i) => (
+                      <span key={x.url}>
+                        {i > 0 && ' · '}
+                        <a href={x.url} rel="noreferrer" target="_blank">
+                          {x.title.slice(0, 50)}
+                        </a>
+                      </span>
+                    ))}
+                  </p>
+                </details>
+              </td>
+              <td>↻ {t('results.loan')}</td>
+              <td className="num">{a.amount === null ? tbc : eur(a.amount)}</td>
+              <td>
+                {a.eligible === true && <span className="badge sage">{t('results.eligible')}</span>}
+                {a.eligible === false && <span className="badge">{t('results.notEligible')}</span>}
+                {a.eligible === null && <span className="badge amber">{t('results.tbcStatus')}</span>}
+              </td>
+            </tr>
+          ))}
+          {['Action Logement', 'Éco-PTZ', "MaPrimeRénov'"].map((n) => (
+            <tr key={n}>
+              <td>{n}</td>
+              <td>{n === "MaPrimeRénov'" ? `✓ ${t('results.grant')}` : `↻ ${t('results.loan')}`}</td>
               <td>{tbc}</td>
               <td>
-                <span className="badge amber">{t('results.tbcStatus')}</span>
+                <span className="badge amber">{t('results.tbcStatus')}</span>{' '}
+                <span className="muted">{t('results.notYet')}</span>
               </td>
             </tr>
           ))}
@@ -202,7 +236,14 @@ export function Results({ id }: { id: string }) {
               <tr key={r.years}>
                 <td>{r.years}</td>
                 <td className="num">{eur(r.monthlyWithoutInsurance)}</td>
-                <td className="num">{eur(r.monthlyWithInsurance)}</td>
+                <td className="num">
+                  {eur(r.peakMonthlyWithInsurance)}
+                  {r.peakMonthlyWithInsurance !== r.monthlyWithInsurance && (
+                    <div className="muted">
+                      {t('results.duringDeferral', { amount: eur(r.monthlyWithInsurance) })}
+                    </div>
+                  )}
+                </td>
                 <td className="num">{eur(r.totalInterest)}</td>
                 <td className="num">{eur(r.totalInsurance)}</td>
                 <td className="num">{pct(r.taegPercent)}</td>
