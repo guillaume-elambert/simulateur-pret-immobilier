@@ -273,6 +273,28 @@ export function TargetMonthlyFields({
   const kind = target?.kind ?? typing;
   const eur = (v: number) => formatEuros(v, i18n.language);
   const nf = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 });
+  // The indication (the other measure, and the cap note) lives in the hint of the value field, never as a grid
+  // child of its own: a full-width paragraph appearing and disappearing would re-flow the columns of the grid.
+  const indication =
+    r.cents === null
+      ? null
+      : kind === 'ratio'
+        ? t('editor.targetIndicEuros', { amount: eur(r.cents) })
+        : r.equivalentRatioPercent !== null
+          ? t('editor.targetIndicRatio', { ratio: nf.format(r.equivalentRatioPercent) })
+          : null;
+  const capNote = r.capped || typedOver ? t('editor.targetCapped') : null;
+  const withIndication = (limit: string) => (
+    <>
+      {limit}
+      {(indication || capNote) && (
+        <>
+          <br />
+          <span role="status">{[indication, capNote].filter(Boolean).join(' ')}</span>
+        </>
+      )}
+    </>
+  );
   return (
     <>
       <ToggleGroup
@@ -304,18 +326,20 @@ export function TargetMonthlyFields({
           max={max ?? 100}
           step={0.5}
           suffix="%"
-          hint={max !== null ? t('editor.targetMax', { max: nf.format(max) }) : t('editor.targetMaxTbc')}
+          hint={withIndication(
+            max !== null ? t('editor.targetMax', { max: nf.format(max) }) : t('editor.targetMaxTbc'),
+          )}
           onChange={(v) => onChange(v === undefined ? undefined : { kind: 'ratio', percent: v })}
         />
       ) : (
         <MoneyField
           label={t('editor.targetEurosLabel')}
           cents={target?.kind === 'euros' ? target.cents : 0}
-          hint={
+          hint={withIndication(
             r.capCents !== null
               ? t('editor.targetMaxEuros', { max: eur(r.capCents), ratio: nf.format(max ?? 0) })
-              : t('editor.targetNeedIncome')
-          }
+              : t('editor.targetNeedIncome'),
+          )}
           onChange={(v) => {
             setTypedOver(r.capCents !== null && v > r.capCents);
             onChange(
@@ -323,18 +347,6 @@ export function TargetMonthlyFields({
             );
           }}
         />
-      )}
-      {(r.cents !== null || typedOver) && (
-        <p className="field-hint wide" role="status">
-          {r.cents === null
-            ? null
-            : kind === 'ratio'
-              ? t('editor.targetIndicEuros', { amount: eur(r.cents) })
-              : r.equivalentRatioPercent !== null
-                ? t('editor.targetIndicRatio', { ratio: nf.format(r.equivalentRatioPercent) })
-                : t('editor.targetNeedIncome')}
-          {(r.capped || typedOver) && ` ${t('editor.targetCapped')}`}
-        </p>
       )}
     </>
   );
