@@ -11,6 +11,7 @@ import { evaluateActionLogementAccession } from '../rules/actionLogement';
 import { evaluateActionLogementWorks } from '../rules/actionLogementWorks';
 import { evaluateEcoPtz } from '../rules/ecoPtz';
 import { evaluatePel } from '../rules/pel';
+import { guaranteeAmount, guaranteeEstimate, type GuaranteeKind } from '../rules/financingCosts';
 import { evaluateMprAmpleur } from '../rules/maprimerenov';
 import { departmentOf } from '../rules/fees';
 import type { Zone } from '../geo/search';
@@ -35,6 +36,24 @@ export interface DurationRow {
   remainingIncome: Cents | null;
   alerts: Alert[];
 }
+export interface FinancingCosts {
+  guarantee: {
+    kind: GuaranteeKind | null;
+    /** Indicative rate (percent of the bank capital), null when no rule is in force on the date ("à confirmer"). */
+    ratePercent: number | null;
+    /** Capital the guarantee is computed on (bank loans). */
+    base: Cents;
+    /** Amount used in the plan: the manual amount if given, else rate x base, else 0. */
+    amount: Cents;
+    manual: boolean;
+    confidence: 'official' | 'secondary' | 'unverified';
+    sources: { title: string; url: string }[];
+  };
+  application: Cents;
+  broker: Cents;
+  total: Cents;
+}
+
 export interface Computation {
   fees: FeesResult | null;
   /** False when fees could not be computed (new/build, no commune, rule not in force): project cost is then partial. */
@@ -46,6 +65,8 @@ export interface Computation {
   postWorksMonthly: Cents;
   /** Grants paid after the works that the user chose: cash to advance (never deducted from the amount to borrow). */
   cashAdvance: Cents;
+  /** Guarantee, application and brokerage fees: part of the financing need (SPEC 5.1), not of the project cost. */
+  financingCosts: FinancingCosts;
 }
 
 /** Pure: everything derived from inputs + rules + reference date (ADR-016). Nothing here is ever persisted. */
@@ -205,16 +226,66 @@ export function computeSimulation(
     }));
   const loans: SimulationInput['loans'] = [...sim.loans, ...aidLoans];
   const fixed = loans.filter((l) => l.amountMode === 'fixed').map((l) => cents(l.amountCents ?? 0));
-  const plan = buildPlan({
-    price,
-    works: cents(sim.worksCents),
-    additionalCosts: feesTotal,
-    financingCosts: cents(0),
-    contribution: cents(sim.contributionCents),
-    fixedResources: fixed,
-  });
+  // Financing costs depend on the bank capital, which depends on the remaining to finance, which depends on the
+  // financing costs: iterate to the (integer) fixed point. The rate is < 100 %, so it converges in a few steps.
+  const gKind: GuaranteeKind | null = sim.guaranteeKind ?? null;
+  const gEstimate = gKind ? guaranteeEstimate(gKind, date) : null;
+  const applicationFee = cents(sim.applicationFeeCents ?? 0);
+  const brokerFee = cents(sim.brokerFeeCents ?? 0);
+  const manualGuarantee = sim.guaranteeOverrideCents !== undefined && sim.guaranteeOverrideCents > 0;
+  const bankCapital = (remaining: Cents): Cents => {
+    let remainingUsed = false;
+    let total = 0;
+    for (const l of loans) {
+      const isRemaining = l.amountMode === 'remaining' && !remainingUsed;
+      if (l.amountMode === 'remaining') remainingUsed = true;
+      if (l.kind !== 'bank') continue;
+      total += l.amountMode === 'fixed' ? (l.amountCents ?? 0) : isRemaining ? remaining : 0;
+    }
+    return cents(total);
+  };
+  const planWith = (financingCosts: Cents) =>
+    buildPlan({
+      price,
+      works: cents(sim.worksCents),
+      additionalCosts: feesTotal,
+      financingCosts,
+      contribution: cents(sim.contributionCents),
+      fixedResources: fixed,
+    });
+  const guaranteeFor = (base: Cents): Cents =>
+    manualGuarantee
+      ? cents(sim.guaranteeOverrideCents!)
+      : gEstimate?.ratePercent != null
+        ? guaranteeAmount(base, gEstimate.ratePercent)
+        : cents(0);
+  let costs = cents(applicationFee + brokerFee + (manualGuarantee ? sim.guaranteeOverrideCents! : 0));
+  let plan = planWith(costs);
+  for (let k = 0; k < 50; k++) {
+    const next = cents(applicationFee + brokerFee + guaranteeFor(bankCapital(plan.remainingToFinance)));
+    if (next === costs) break;
+    costs = next;
+    plan = planWith(costs);
+  }
+  const guaranteeBase = bankCapital(plan.remainingToFinance);
+  const financingCosts: FinancingCosts = {
+    guarantee: {
+      kind: gKind,
+      ratePercent: gEstimate?.ratePercent ?? null,
+      base: guaranteeBase,
+      amount: guaranteeFor(guaranteeBase),
+      manual: manualGuarantee,
+      confidence: gEstimate?.confidence ?? 'official',
+      sources: gEstimate?.sources ?? [],
+    },
+    application: applicationFee,
+    broker: brokerFee,
+    total: costs,
+  };
   const projectCostComplete = (fees !== null && !fees.partial) || price === 0;
 
+  // TAEG: guarantee and application fee are lender-linked costs (brokerage is not imposed by the lender: excluded).
+  const upfrontTaegCosts = cents(financingCosts.guarantee.amount + financingCosts.application);
   const years = sim.comparedYears ?? [10, 15, 20, 25, 30];
   const hasRemaining = loans.some((l) => l.amountMode === 'remaining');
   const rows: DurationRow[] = [];
@@ -274,12 +345,12 @@ export function computeSimulation(
         totalInterest: interest,
         totalInsurance: insurance,
         creditCost: cents(interest + insurance),
-        taegPercent: taeg(borrowed, outflows),
+        taegPercent: taeg(cents(borrowed - upfrontTaegCosts), outflows),
         ...household(sim, cents(peak + postWorksMonthly), y || Math.max(...loans.map((l) => l.years)), date),
       });
     }
   }
-  return { fees, projectCostComplete, plan, rows, aids, cashAdvance, postWorksMonthly };
+  return { fees, projectCostComplete, plan, rows, aids, cashAdvance, postWorksMonthly, financingCosts };
 }
 
 function household(sim: SimulationInput, monthly: Cents, years: number, date: string) {

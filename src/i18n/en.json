@@ -157,7 +157,19 @@
     "pelYears": "Loan duration (2 to 15 years)",
     "pelTerm": "Plan has reached its term (4 years) and the loan is requested in time",
     "includePel": "Include the PEL loan in the financing plan",
-    "includePelHelp": "Only taken into account if eligible. The amount is the one whose interest equals 2.5 times your loan rights, capped at €92,000."
+    "includePelHelp": "Only taken into account if eligible. The amount is the one whose interest equals 2.5 times your loan rights, capped at €92,000.",
+    "finCostsTitle": "Financing costs",
+    "guaranteeKind": "Loan guarantee",
+    "guarantee": {
+      "none": "None",
+      "caution": "Surety (Crédit Logement type)",
+      "ppd": "PPD mortgage (lender's lien)",
+      "hypotheque": "Conventional mortgage"
+    },
+    "guaranteeOverride": "Actual guarantee amount (€), replaces the estimate",
+    "applicationFee": "Application fee (€)",
+    "brokerFee": "Brokerage fee (€)",
+    "finCostsHints": "Orders of magnitude ({{confidence}}, never applied by default): average application fee {{app}} for {{basis}} borrowed; flat brokerage {{min}} to {{max}}. The guarantee rate used is indicative: enter the amount from your offer as soon as you have it."
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -202,7 +214,7 @@
     "withIns": "Peak monthly payment incl. insurance",
     "interestCol": "Interest",
     "insuranceCol": "Insurance",
-    "taegNote": "APR excludes guarantee and application fees (not modelled).",
+    "taegNote": "APR: guarantee and application fee included when entered; brokerage excluded (not imposed by the lender, assumption to be confirmed).",
     "warnSpecial": "Special transfer-duty regime in this département: not modelled, result to be confirmed.",
     "warnFlat": "Formalities and disbursements are a simulator flat rate, not regulatory.",
     "noLoanRows": "Add a 'remaining to finance' loan in the editor to compare terms.",
@@ -222,7 +234,17 @@
     "duringDeferral": "{{amount}} during the deferral",
     "cashAdvance": "Amount paid after works, to advance: {{amount}} (not deducted from the loan).",
     "afterWorks": "+ {{amount}} a month after the works (works loan, counted in the debt ratio)",
-    "worksLoanMonthly": "Works loan: {{amount}} a month from its release, after the works."
+    "worksLoanMonthly": "Works loan: {{amount}} a month from its release, after the works.",
+    "finCosts": "Financing costs",
+    "finGuarantee": "Guarantee",
+    "finGuaranteeEstimate": "{{kind}}: {{rate}} % of {{base}} (estimate)",
+    "finGuaranteeManual": "Amount entered",
+    "finGuaranteeUnset": "Guarantee not entered: it is included neither in the financing need nor in the APR.",
+    "finGuaranteeTbc": "Guarantee rate not encoded for this date: to be confirmed.",
+    "finApplication": "Application fee",
+    "finBroker": "Brokerage",
+    "finTotal": "Total",
+    "finNote": "These costs add to the financing need (never to the project cost)."
   },
   "wizard": {
     "title": "Where to store your simulations?",
@@ -411,6 +433,7 @@
     "monthlyTitle": "Peak monthly payment by duration",
     "costTitle": "Credit cost by duration",
     "years": "{{n}} years",
-    "limit": "Limit: {{limit}} % of income"
+    "limit": "Limit: {{limit}} % of income",
+    "finCosts": "Financing costs"
   }
 }

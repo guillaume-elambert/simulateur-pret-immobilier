@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { financingHints } from '../../rules/financingCosts';
 import { SimulationInputSchema, type SimulationInput } from '../../domain/simulation';
 import { adapter } from '../store';
 import { href } from '../router';
@@ -132,6 +133,8 @@ export function Editor({ id }: { id: string }) {
   const inseeOk = !data.communeInsee || /^[0-9][0-9AB][0-9]{3}$/.test(data.communeInsee);
   const patchLoan = (i: number, patch: Partial<SimulationInput['loans'][number]>) =>
     update({ loans: data.loans.map((l, k) => (k === i ? { ...l, ...patch } : l)) });
+  // Market orders of magnitude for the fee fields (rules data, dated; never applied automatically).
+  const hints = financingHints(new Date().toISOString().slice(0, 10));
   const priceWorks = data.priceCents + data.worksCents;
 
   return (
@@ -542,6 +545,49 @@ export function Editor({ id }: { id: string }) {
             selected={data.selectedAids}
             onChange={(next) => update({ selectedAids: next })}
           />
+          <h4>{t('editor.finCostsTitle')}</h4>
+          <label className="field">
+            <span>{t('editor.guaranteeKind')}</span>
+            <select
+              value={data.guaranteeKind ?? ''}
+              onChange={(e) =>
+                update({ guaranteeKind: (e.target.value || undefined) as SimulationInput['guaranteeKind'] })
+              }
+            >
+              <option value="">{t('editor.unknown')}</option>
+              {(['none', 'caution', 'ppd', 'hypotheque'] as const).map((k) => (
+                <option key={k} value={k}>
+                  {t(`editor.guarantee.${k}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Euro
+            label={t('editor.guaranteeOverride')}
+            cents={data.guaranteeOverrideCents ?? 0}
+            onChange={(c) => update({ guaranteeOverrideCents: c || undefined })}
+          />
+          <Euro
+            label={t('editor.applicationFee')}
+            cents={data.applicationFeeCents ?? 0}
+            onChange={(c) => update({ applicationFeeCents: c || undefined })}
+          />
+          <Euro
+            label={t('editor.brokerFee')}
+            cents={data.brokerFeeCents ?? 0}
+            onChange={(c) => update({ brokerFeeCents: c || undefined })}
+          />
+          {hints && (
+            <p className="muted">
+              {t('editor.finCostsHints', {
+                app: formatEuros(hints.applicationFeeAverageCents, i18n.language),
+                basis: formatEuros(hints.applicationFeeAverageBasisCents, i18n.language),
+                min: formatEuros(hints.brokerFlatMinCents, i18n.language),
+                max: formatEuros(hints.brokerFlatMaxCents, i18n.language),
+                confidence: hints.confidence,
+              })}
+            </p>
+          )}
           <h4>{t('editor.loans')}</h4>
           {data.loans.map((l, i) => (
             <div key={l.id} className="card inner">

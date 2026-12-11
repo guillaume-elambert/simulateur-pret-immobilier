@@ -60,6 +60,11 @@ export const SimulationInputSchema = z
     dwellingOver2Years: z.boolean().optional(),
     rgeContractors: z.boolean().optional(),
     ecoGlobalConditionsMet: z.boolean().optional(),
+    /** Financing costs: guarantee kind (indicative rate) or a manual amount, application and brokerage fees. */
+    guaranteeKind: z.enum(['none', 'caution', 'ppd', 'hypotheque']).optional(),
+    guaranteeOverrideCents: cents.optional(),
+    applicationFeeCents: cents.optional(),
+    brokerFeeCents: cents.optional(),
     /** PEL loan: plan opening date, acquired loan rights (from the bank statement), chosen duration, plan at term. */
     pelOpenedOn: z
       .string()

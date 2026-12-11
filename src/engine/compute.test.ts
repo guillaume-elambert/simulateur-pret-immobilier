@@ -687,3 +687,84 @@ describe('works loan instalment without a bank loan', () => {
     expect(off.postWorksMonthly).toBe(0);
   });
 });
+
+describe('financing costs in the plan', () => {
+  const bank = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 20,
+    annualRatePercent: 3.5,
+    insuranceRatePercent: 0,
+  } as const;
+  const fSim = (over: Partial<SimulationInput> = {}) =>
+    sim({
+      communeInsee: undefined,
+      acquisition: 'existing',
+      priceCents: 25_000_000,
+      worksCents: 0,
+      contributionCents: 3_000_000,
+      loans: [bank],
+      comparedYears: [20],
+      ...over,
+    });
+  const run = (o: Partial<SimulationInput> = {}) => computeSimulation(fSim(o), '2026-12-11', {});
+
+  it('without any cost entered: no financing costs and the plan is unchanged', () => {
+    const c = run();
+    expect(c.financingCosts.total).toBe(0);
+    expect(c.plan.financingNeed).toBe(25_000_000);
+    expect(c.plan.remainingToFinance).toBe(22_000_000);
+  });
+  it('caution 0,6 % solves the fixed point: g = 0,6 % x (220 000 + g) = 1 327,97 € (hand check in Python Decimal)', () => {
+    const c = run({ guaranteeKind: 'caution' });
+    expect(c.financingCosts.guarantee.amount).toBe(132_797);
+    expect(c.financingCosts.guarantee.base).toBe(22_132_797);
+    expect(c.plan.financingNeed).toBe(25_132_797);
+    expect(c.plan.remainingToFinance).toBe(22_132_797);
+    expect(c.plan.projectCost).toBe(25_000_000); // costs of financing never enter the project cost
+    expect(c.financingCosts.guarantee.confidence).toBe('secondary');
+    // consistency: guarantee = 0,6 % of the capital it is computed on
+    expect(
+      Math.abs(c.financingCosts.guarantee.amount - c.financingCosts.guarantee.base * 0.006),
+    ).toBeLessThanOrEqual(1);
+  });
+  it('with application (1 500 €) and brokerage (2 000 €): the guarantee rises to 1 349,09 € (fixed point 134 909 cents)', () => {
+    const c = run({ guaranteeKind: 'caution', applicationFeeCents: 150_000, brokerFeeCents: 200_000 });
+    expect(c.financingCosts.guarantee.amount).toBe(134_909);
+    expect(c.financingCosts.total).toBe(134_909 + 150_000 + 200_000);
+    expect(c.plan.remainingToFinance).toBe(22_484_909);
+  });
+  it('a manual guarantee amount replaces the estimate and is not multiplied by the capital', () => {
+    const c = run({ guaranteeKind: 'hypotheque', guaranteeOverrideCents: 250_000 });
+    expect(c.financingCosts.guarantee.amount).toBe(250_000);
+    expect(c.financingCosts.guarantee.manual).toBe(true);
+    expect(c.plan.remainingToFinance).toBe(22_250_000);
+  });
+  it('the guarantee is computed on bank loans only (a PTZ-kind fixed loan is not guaranteed)', () => {
+    const ptz = {
+      id: '33333333-3333-4333-8333-333333333333',
+      kind: 'ptz',
+      amountMode: 'fixed',
+      amountCents: 5_000_000,
+      years: 20,
+      annualRatePercent: 0,
+    } as const;
+    const c = run({ guaranteeKind: 'ppd', loans: [bank, ptz] });
+    expect(c.financingCosts.guarantee.base).toBe(c.plan.remainingToFinance); // 0,5 % x bank capital only
+  });
+  it('"à confirmer" before the rule date: rate null, nothing invented', () => {
+    const c = computeSimulation(fSim({ guaranteeKind: 'caution' }), '2026-12-10', {});
+    expect(c.financingCosts.guarantee.ratePercent).toBeNull();
+    expect(c.financingCosts.guarantee.amount).toBe(0);
+  });
+  it('TAEG includes the guarantee and the application fee but not the brokerage (Python Decimal: 3,5567 % -> 3,7058 %)', () => {
+    const without = run({ guaranteeKind: 'none' }).rows[0]!.taegPercent!;
+    const withFees = run({ guaranteeKind: 'caution', applicationFeeCents: 150_000, brokerFeeCents: 200_000 })
+      .rows[0]!.taegPercent!;
+    expect(without).toBeCloseTo(3.5567, 3);
+    expect(withFees).toBeCloseTo(3.7058, 3);
+    const brokerOnly = run({ brokerFeeCents: 200_000 }).rows[0]!.taegPercent!;
+    expect(brokerOnly).toBeCloseTo(without, 2); // brokerage alone barely moves it (only through the larger loan)
+  });
+});

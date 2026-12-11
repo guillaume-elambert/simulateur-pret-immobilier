@@ -35,6 +35,12 @@ export function Results({ id }: { id: string }) {
   const tbc = <span className="badge amber">{t('tbc')}</span>;
   const pct = (v: number | null) =>
     v === null ? tbc : `${new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(v)} %`;
+  // Numbers in rule explanations are formatted for the active language (comma in French, spaces for thousands).
+  const nf = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 });
+  const localized = (params?: Record<string, string | number>) =>
+    Object.fromEntries(
+      Object.entries(params ?? {}).map(([k, v]) => [k, typeof v === 'number' ? nf.format(v) : v]),
+    );
   const last = c.rows[c.rows.length - 1];
   // Monthly burden the bank would accept at the HCSF debt-ratio limit (same basis as the debt ratio column).
   const limits = hcsfLimits(iso, data.acquisition !== 'existing');
@@ -168,6 +174,56 @@ export function Results({ id }: { id: string }) {
         <dd className="num">{eur(data.contributionCents)}</dd>
       </dl>
 
+      <h3>{t('results.finCosts')}</h3>
+      <table className="card">
+        <tbody>
+          <tr>
+            <td>{t('results.finGuarantee')}</td>
+            <td>
+              {c.financingCosts.guarantee.manual ? (
+                t('results.finGuaranteeManual')
+              ) : c.financingCosts.guarantee.kind === null ? (
+                <span className="badge amber">{t('results.finGuaranteeUnset')}</span>
+              ) : c.financingCosts.guarantee.ratePercent === null ? (
+                <span className="badge amber">{t('results.finGuaranteeTbc')}</span>
+              ) : c.financingCosts.guarantee.kind === 'none' ? (
+                t('editor.guarantee.none')
+              ) : (
+                <>
+                  {t('results.finGuaranteeEstimate', {
+                    kind: t(`editor.guarantee.${c.financingCosts.guarantee.kind}`),
+                    rate: nf.format(c.financingCosts.guarantee.ratePercent),
+                    base: eur(c.financingCosts.guarantee.base),
+                  })}{' '}
+                  <span className="badge amber">{c.financingCosts.guarantee.confidence}</span>
+                </>
+              )}
+            </td>
+            <td className="num">{eur(c.financingCosts.guarantee.amount)}</td>
+          </tr>
+          <tr>
+            <td>{t('results.finApplication')}</td>
+            <td />
+            <td className="num">{eur(c.financingCosts.application)}</td>
+          </tr>
+          <tr>
+            <td>{t('results.finBroker')}</td>
+            <td />
+            <td className="num">{eur(c.financingCosts.broker)}</td>
+          </tr>
+          <tr>
+            <td>
+              <strong>{t('results.finTotal')}</strong>
+            </td>
+            <td />
+            <td className="num">
+              <strong>{eur(c.financingCosts.total)}</strong>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="muted">{t('results.finNote')}</p>
+
       <h3>{t('results.aids')}</h3>
       <table className="card">
         <thead>
@@ -190,11 +246,11 @@ export function Results({ id }: { id: string }) {
                   <summary>{t('results.why')}</summary>
                   <ul>
                     {a.reasons.map((r, i) => (
-                      <li key={`r${i}`}>{t(`aid.${r.code}`, r.params ?? {})}</li>
+                      <li key={`r${i}`}>{t(`aid.${r.code}`, localized(r.params))}</li>
                     ))}
                     {a.steps.map((s, i) => (
                       <li key={`s${i}`} className="muted">
-                        {t(`aid.${s.code}`, s.params ?? {})}
+                        {t(`aid.${s.code}`, localized(s.params))}
                       </li>
                     ))}
                   </ul>
@@ -303,6 +359,7 @@ export function Results({ id }: { id: string }) {
                   },
                   { tone: 3, label: t('chart.works'), value: data.worksCents },
                   { tone: 4, label: t('chart.fees'), value: c.fees?.total ?? 0 },
+                  { tone: 2, label: t('chart.finCosts'), value: c.financingCosts.total },
                 ],
               },
               {

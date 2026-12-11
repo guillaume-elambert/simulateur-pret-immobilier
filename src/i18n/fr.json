@@ -157,7 +157,19 @@
     "pelYears": "Durée du prêt (2 à 15 ans)",
     "pelTerm": "Plan arrivé à son terme (4 ans) et prêt demandé dans le délai",
     "includePel": "Inclure le prêt PEL dans le plan de financement",
-    "includePelHelp": "Pris en compte seulement s'il est éligible. Le montant est celui dont les intérêts valent 2,5 fois vos droits à prêt, dans la limite de 92 000 €."
+    "includePelHelp": "Pris en compte seulement s'il est éligible. Le montant est celui dont les intérêts valent 2,5 fois vos droits à prêt, dans la limite de 92 000 €.",
+    "finCostsTitle": "Frais de financement",
+    "guaranteeKind": "Garantie du prêt",
+    "guarantee": {
+      "none": "Aucune",
+      "caution": "Caution (type Crédit Logement)",
+      "ppd": "Hypothèque PPD (privilège de prêteur de deniers)",
+      "hypotheque": "Hypothèque conventionnelle"
+    },
+    "guaranteeOverride": "Montant réel de la garantie (€), remplace l'estimation",
+    "applicationFee": "Frais de dossier (€)",
+    "brokerFee": "Frais de courtage (€)",
+    "finCostsHints": "Ordres de grandeur ({{confidence}}, non appliqués d'office) : frais de dossier moyens {{app}} pour {{basis}} empruntés ; courtage forfaitaire de {{min}} à {{max}}. Le taux de garantie utilisé est indicatif : saisissez le montant de votre offre dès que vous l'avez."
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -202,7 +214,7 @@
     "withIns": "Mensualité maximale assurance incluse",
     "interestCol": "Intérêts",
     "insuranceCol": "Assurance",
-    "taegNote": "TAEG hors frais de garantie et de dossier (non modélisés).",
+    "taegNote": "TAEG : garantie et frais de dossier compris lorsqu'ils sont saisis ; courtage exclu (non imposé par le prêteur, hypothèse à confirmer).",
     "warnSpecial": "Régime particulier de droits de mutation dans ce département : non modélisé, résultat à confirmer.",
     "warnFlat": "Les formalités et débours sont un forfait de simulateur, non réglementaire.",
     "noLoanRows": "Ajoutez un prêt « reste à financer » dans l'éditeur pour comparer les durées.",
@@ -222,7 +234,17 @@
     "duringDeferral": "{{amount}} pendant le différé",
     "cashAdvance": "Somme versée après travaux, à avancer : {{amount}} (non déduite de l'emprunt).",
     "afterWorks": "+ {{amount}} par mois après les travaux (prêt travaux, compté dans l'endettement)",
-    "worksLoanMonthly": "Prêt travaux : {{amount}} par mois à partir du déblocage, après les travaux."
+    "worksLoanMonthly": "Prêt travaux : {{amount}} par mois à partir du déblocage, après les travaux.",
+    "finCosts": "Frais de financement",
+    "finGuarantee": "Garantie",
+    "finGuaranteeEstimate": "{{kind}} : {{rate}} % de {{base}} (estimation)",
+    "finGuaranteeManual": "Montant saisi",
+    "finGuaranteeUnset": "Garantie non renseignée : elle n'est comprise ni dans le besoin de financement ni dans le TAEG.",
+    "finGuaranteeTbc": "Taux de garantie non encodé pour cette date : à confirmer.",
+    "finApplication": "Frais de dossier",
+    "finBroker": "Courtage",
+    "finTotal": "Total",
+    "finNote": "Ces frais s'ajoutent au besoin de financement (jamais au coût du projet)."
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",
@@ -411,6 +433,7 @@
     "monthlyTitle": "Mensualité maximale selon la durée",
     "costTitle": "Coût du crédit selon la durée",
     "years": "{{n}} ans",
-    "limit": "Limite : {{limit}} % du revenu"
+    "limit": "Limite : {{limit}} % du revenu",
+    "finCosts": "Frais de financement"
   }
 }

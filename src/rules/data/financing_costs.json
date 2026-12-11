@@ -1,0 +1,67 @@
+{
+  "id": "financing_costs",
+  "kind": "cost_table",
+  "label": {
+    "fr": "Frais de financement (garantie, dossier, courtage)",
+    "en": "Financing costs (guarantee, application, brokerage)"
+  },
+  "versions": [
+    {
+      "validFrom": "2026-12-11",
+      "validTo": null,
+      "verifiedAt": "2026-12-11",
+      "confidence": "secondary",
+      "sources": [
+        {
+          "title": "Rapport CCSF 2026 sur le financement de l'acquisition de la résidence principale (Banque de France)",
+          "url": "https://esurfi.banque-france.fr/system/files/2026-06/Rapport_CCSF_financement_acquisition_RP.pdf",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "Crédit Logement : restitution du fonds mutuel de garantie",
+          "url": "https://www.creditlogement.fr/particuliers/restitution/",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "notaires.fr : hypothèque ou caution bancaire (10/08/2026)",
+          "url": "https://www.notaires.fr/fr/immobilier-fiscalit%C3%A9/financement/pr%C3%AAt-immobilier-hypoth%C3%A8que-ou-caution-bancaire",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "MoneyVox : frais de dossier (17/03/2026)",
+          "url": "https://www.moneyvox.fr/credit/actualites/107963/pret-immobilier-ces-banques-facturent-jusqua-2-500-euros-de-frais-de-dossier",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "Pretto : prix d'un courtier (14/11/2026)",
+          "url": "https://www.pretto.fr/courtier-immobilier/courtier-immobilier-comment-ca-marche/prix-courtier/",
+          "retrievedAt": "2026-12-11"
+        }
+      ],
+      "notes": [
+        "Ordres de grandeur, pas un barème : aucun tarif officiel unique n'existe. Le taux affiché est remplaçable par le montant réel du devis ou de l'offre de prêt.",
+        "Caution (ex. Crédit Logement) : coût net ≈ 0,6 % du capital emprunté, après restitution du fonds mutuel de garantie (~70 % restitué au remboursement total, taux 70,38 % lu sur une page non datée). Le barème brut n'est pas publié (unverified).",
+        "Hypothèque privilège de prêteur de deniers (PPD) ≈ 0,5 %, hypothèque conventionnelle ≈ 1,5 % : ordres de grandeur du CCSF. Dans l'hypothèque conventionnelle, la taxe de publicité foncière (0,715 %, exonérée pour PTZ, PAS et prêts conventionnés) et la contribution de sécurité immobilière (0,10 %, minimum 15 €) peuvent déjà être comprises dans l'ordre de grandeur : non tranché, non ajoutées.",
+        "Mainlevée (≈ 0,5 %) : frais de fin de prêt, non comptés.",
+        "La garantie est calculée sur le capital des prêts bancaires (type « Prêt bancaire »). Les prêts aidés ne sont pas garantis ici : hypothèse.",
+        "Frais de dossier : moyenne 1 899,68 € pour 200 000 € au 01/03/2026 (119 banques, de 0 à 2 500 €), secondary. Frais de dossier du PAS plafonnés à 500 € : non modélisé.",
+        "Courtage : forfait de 1 500 à 2 500 € (Pretto 1 890 € + 0,3 %), ou 1 à 1,3 % chez d'autres courtiers : secondary. Honoraires dus au déblocage.",
+        "Le TAEG inclut la garantie et les frais de dossier, pas le courtage (non imposé par le prêteur) : hypothèse à confirmer."
+      ],
+      "parameters": {
+        "guaranteeRatesPercent": {
+          "caution": 0.6,
+          "ppd": 0.5,
+          "hypotheque": 1.5
+        },
+        "applicationFeeAverageCents": 189968,
+        "applicationFeeAverageBasisCents": 20000000,
+        "brokerFlatRangeCents": {
+          "min": 150000,
+          "max": 250000
+        }
+      },
+      "paidAt": "closing"
+    }
+  ]
+}
