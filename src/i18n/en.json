@@ -183,7 +183,7 @@
     "inPlan": "In the plan",
     "recap": "Summary",
     "projectCost": "Project cost",
-    "aidsAndSupport": "Aids and contributions",
+    "aidsAndSupport": "Fixed-amount loans and aids",
     "monthlyEstimate": "Estimated monthly payment ({{n}} years)",
     "perMonth": "/ month",
     "insuranceIncluded": "Insurance included",
@@ -209,7 +209,8 @@
     "targetCapped": "The value typed was above the maximum debt ratio: it is brought down to that cap.",
     "aligned": "This simulation matches the common values.",
     "notAligned": "This simulation differs from the common values.",
-    "realign": "Realign on common values"
+    "realign": "Realign on common values",
+    "includesFinCosts": "The project cost includes {{amount}} of financing fees (guarantee, application, brokerage)."
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -290,9 +291,9 @@
     "heading": "Results at a glance",
     "print": "Print",
     "edit": "Edit",
-    "projectSub": "Price, works and fees",
+    "projectSub": "Price, works, notary and financing fees (insurance excluded)",
     "financingNeed": "Financing need",
-    "resources": "Contributions and aids",
+    "resources": "Fixed-amount loans and aids",
     "creditSub": "Over {{n}} years (interest, insurance, guarantee, application fee)",
     "optimal": "Optimal",
     "aidsAuto": "Applicable aids are picked automatically. Switch off the ones you do not want to count.",

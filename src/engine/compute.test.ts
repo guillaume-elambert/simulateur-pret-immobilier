@@ -723,16 +723,17 @@ describe('financing costs in the plan', () => {
   it('without any cost entered: no financing costs and the plan is unchanged', () => {
     const c = run();
     expect(c.financingCosts.total).toBe(0);
-    expect(c.plan.financingNeed).toBe(25_000_000);
+    expect(c.plan.projectCost).toBe(25_000_000);
+    expect(c.plan.financingNeed).toBe(22_000_000); // project cost - 30 000 € contribution
     expect(c.plan.remainingToFinance).toBe(22_000_000);
   });
   it('caution 0,6 % solves the fixed point: g = 0,6 % x (220 000 + g) = 1 327,97 € (hand check in Python Decimal)', () => {
     const c = run({ guaranteeKind: 'caution' });
     expect(c.financingCosts.guarantee.amount).toBe(132_797);
     expect(c.financingCosts.guarantee.base).toBe(22_132_797);
-    expect(c.plan.financingNeed).toBe(25_132_797);
+    expect(c.plan.financingNeed).toBe(22_132_797);
     expect(c.plan.remainingToFinance).toBe(22_132_797);
-    expect(c.plan.projectCost).toBe(25_000_000); // costs of financing never enter the project cost
+    expect(c.plan.projectCost).toBe(25_132_797); // every fixed fee, guarantee included, is part of the project cost
     expect(c.financingCosts.guarantee.confidence).toBe('secondary');
     // consistency: guarantee = 0,6 % of the capital it is computed on
     expect(

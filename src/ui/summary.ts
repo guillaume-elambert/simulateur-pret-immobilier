@@ -14,7 +14,7 @@ export function computeFor(data: SimulationInput, index: Index | undefined, toda
   return computeSimulation(data, iso, { zone: commune?.zone ?? null });
 }
 
-/** Contribution + fixed loans and aids: everything except the borrowed remainder. */
+/** Typed loans and aids (the contribution is shown on its own). */
 export function resourcesTotal(c: Computation): number {
-  return c.plan.financingNeed + c.plan.surplus - c.plan.remainingToFinance;
+  return c.plan.fixedResources;
 }

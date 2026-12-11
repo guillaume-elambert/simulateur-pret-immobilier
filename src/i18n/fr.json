@@ -183,7 +183,7 @@
     "inPlan": "Dans le plan",
     "recap": "Récapitulatif",
     "projectCost": "Coût du projet",
-    "aidsAndSupport": "Aides et apports",
+    "aidsAndSupport": "Aides et prêts à montant fixé",
     "monthlyEstimate": "Mensualité estimée ({{n}} ans)",
     "perMonth": "/ mois",
     "insuranceIncluded": "Assurance incluse",
@@ -209,7 +209,8 @@
     "targetCapped": "La valeur saisie dépassait le taux d'endettement maximum : elle est ramenée à ce plafond.",
     "aligned": "Cette simulation est alignée sur les valeurs communes.",
     "notAligned": "Cette simulation diffère des valeurs communes.",
-    "realign": "Réaligner sur les valeurs communes"
+    "realign": "Réaligner sur les valeurs communes",
+    "includesFinCosts": "Le coût du projet comprend {{amount}} de frais de financement (garantie, dossier, courtage)."
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -290,9 +291,9 @@
     "heading": "Résultats en un coup d'œil",
     "print": "Imprimer",
     "edit": "Modifier",
-    "projectSub": "Prix, travaux et frais",
+    "projectSub": "Prix, travaux, frais de notaire et de financement (assurance exclue)",
     "financingNeed": "Besoin de financement",
-    "resources": "Apports et aides",
+    "resources": "Aides et prêts à montant fixé",
     "creditSub": "Sur {{n}} ans (intérêts, assurance, garantie, dossier)",
     "optimal": "Optimal",
     "aidsAuto": "Les aides applicables sont retenues automatiquement. Désactivez celles que vous ne voulez pas compter.",

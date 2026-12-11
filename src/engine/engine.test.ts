@@ -145,8 +145,8 @@ describe('financing plan — three amounts never mixed', () => {
       contribution: cents(3_000_000),
       fixedResources: [cents(5_000_000)],
     });
-    expect(p.projectCost).toBe(23_600_000);
-    expect(p.financingNeed).toBe(23_900_000);
+    expect(p.projectCost).toBe(23_900_000); // price + works + fees + financing costs
+    expect(p.financingNeed).toBe(20_900_000); // minus the contribution
     expect(p.remainingToFinance).toBe(15_900_000);
     expect(p.surplus).toBe(0);
   });

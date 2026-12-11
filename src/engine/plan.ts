@@ -13,10 +13,13 @@ export interface PlanInput {
   fixedResources: readonly Cents[];
 }
 export interface Plan {
-  /** 1. Cost of the project (borrower insurance excluded). */
+  /** 1. Cost of the project: price, works, every fixed fee (notary, taxes, guarantee, application, brokerage). Borrower insurance excluded. */
   projectCost: Cents;
-  /** 2. Financing need = project cost + financing costs. */
+  /** 2. Financing need = project cost - contribution. */
   financingNeed: Cents;
+  /** The contribution and the typed loans and aids, as given (their sum is what the need is covered with). */
+  contribution: Cents;
+  fixedResources: Cents;
   /** Remaining to borrow once contribution and fixed resources are deducted (>= 0). */
   remainingToFinance: Cents;
   /** > 0 when resources exceed the need. */
@@ -24,13 +27,15 @@ export interface Plan {
 }
 
 export function buildPlan(i: PlanInput): Plan {
-  const projectCost = sum([i.price, i.works, i.additionalCosts]);
-  const financingNeed = cents(projectCost + i.financingCosts);
-  const resources = sum([i.contribution, ...i.fixedResources]);
-  const gap = financingNeed - resources;
+  const projectCost = sum([i.price, i.works, i.additionalCosts, i.financingCosts]);
+  const financingNeed = cents(Math.max(0, projectCost - i.contribution));
+  const fixedResources = sum(i.fixedResources);
+  const gap = projectCost - i.contribution - fixedResources;
   return {
     projectCost,
     financingNeed,
+    contribution: i.contribution,
+    fixedResources,
     remainingToFinance: cents(Math.max(0, gap)),
     surplus: cents(Math.max(0, -gap)),
   };

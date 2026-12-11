@@ -78,8 +78,8 @@ Dans une simulation, chaque champ du foyer peut être « hérité » ou « redé
 ## 5. Moteur de calcul
 
 ### 5.1 Trois niveaux de montants (jamais mélangés)
-1. **Coût du projet** = prix d'achat (ou terrain + construction) + travaux + coûts additionnels de construction (viabilisation, raccordements, étude de sol, assurance dommages-ouvrage, taxe d'aménagement…) + coûts additionnels liés au bien (frais de notaire/droits, diagnostics, agence si en sus…). **L'assurance emprunteur n'y figure pas.**
-2. **Besoin de financement** (plan de financement, emplois/ressources) = coût du projet + frais de financement (garantie, dossier, courtage, intérêts intercalaires). Ressources : apport, aides, prêts aidés, prêt principal pour le solde.
+1. **Coût du projet** = prix d'achat (ou terrain + construction) + travaux + coûts additionnels de construction (viabilisation, raccordements, étude de sol, assurance dommages-ouvrage, taxe d'aménagement…) + coûts additionnels liés au bien (frais de notaire/droits, diagnostics, agence si en sus…) + frais fixes de financement (garantie, frais de dossier, courtage). **L'assurance emprunteur n'y figure pas.**
+2. **Besoin de financement** (plan de financement, emplois/ressources) = coût du projet − apport. Ressources pour le couvrir : aides, prêts aidés à montant fixé, prêt principal pour le solde (« reste à emprunter »).
 3. **Coût du crédit** = intérêts + assurance + garantie + frais, avec TAEG.
 Tous les calculs, tableaux et graphiques de financement incluent l'assurance emprunteur, comme une banque.
 

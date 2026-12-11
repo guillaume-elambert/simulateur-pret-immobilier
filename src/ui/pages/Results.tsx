@@ -90,7 +90,6 @@ export function Results({ id }: { id: string }) {
     c.rows.find((r) => r.years === shownYears) ?? optimal ?? c.rows[Math.floor((c.rows.length - 1) / 2)];
   const loanLabel = (l: { kind: string; ratePercent: number; years: number }) =>
     `${t(`loanKind.${l.kind}`)} · ${nf.format(l.ratePercent)} % · ${t('chart.years', { n: l.years })}`;
-  const resources = c.plan.financingNeed + c.plan.surplus - c.plan.remainingToFinance;
 
   return (
     <section>
@@ -133,7 +132,8 @@ export function Results({ id }: { id: string }) {
             value={eur(c.plan.financingNeed)}
             sub={
               <>
-                {t('results.resources')} : {eur(resources)} · {t('results.remainingToFinance')} :{' '}
+                {t('chart.contribution')} : {eur(c.plan.contribution)} · {t('results.resources')} :{' '}
+                {eur(c.plan.fixedResources)} · {t('results.remainingToFinance')} :{' '}
                 {eur(c.plan.remainingToFinance)}
                 {c.plan.surplus > 0 && ` · ${t('results.surplus')} : ${eur(c.plan.surplus)}`}
               </>
@@ -494,7 +494,8 @@ export function Results({ id }: { id: string }) {
                   {
                     tone: 0,
                     label: t('chart.price'),
-                    value: c.plan.projectCost - (c.fees?.total ?? 0) - data.worksCents,
+                    value:
+                      c.plan.projectCost - (c.fees?.total ?? 0) - data.worksCents - c.financingCosts.total,
                   },
                   { tone: 3, label: t('chart.works'), value: data.worksCents },
                   { tone: 4, label: t('chart.fees'), value: c.fees?.total ?? 0 },
@@ -508,7 +509,7 @@ export function Results({ id }: { id: string }) {
                   {
                     tone: 4,
                     label: t('chart.fixed'),
-                    value: Math.max(0, resources - data.contributionCents),
+                    value: c.plan.fixedResources,
                   },
                   { tone: 2, label: t('chart.remaining'), value: c.plan.remainingToFinance },
                 ],

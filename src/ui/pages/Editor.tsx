@@ -424,12 +424,15 @@ export function Editor({ id }: { id: string }) {
                   </>
                 ),
               },
-              ...(c.financingCosts.total > 0
-                ? [{ label: t('editor.finCostsTitle'), value: `+ ${eur(c.financingCosts.total)}` }]
-                : []),
+              { label: t('chart.contribution'), value: `− ${eur(c.plan.contribution)}` },
               { label: t('editor.aidsAndSupport'), value: `− ${eur(resourcesTotal(c))}` },
             ]}
           />
+          {c.financingCosts.total > 0 && (
+            <p className="field-hint">
+              {t('editor.includesFinCosts', { amount: eur(c.financingCosts.total) })}
+            </p>
+          )}
           <div className="row between">
             <span className="kicker">{t('editor.toFinance')}</span>
             <strong className="big num">{eur(c.plan.remainingToFinance)}</strong>

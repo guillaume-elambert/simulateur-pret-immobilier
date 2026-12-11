@@ -318,7 +318,9 @@ footer {
   font-size: 0.74rem;
   font-weight: 600;
   letter-spacing: 0.03em;
-  white-space: nowrap;
+  /* A long badge wraps inside its card instead of overflowing it. */
+  max-width: 100%;
+  text-align: left;
 }
 .badge.sage {
   border-color: var(--sage);
@@ -992,6 +994,13 @@ input[type='checkbox'] {
 }
 
 /* Realign banner (editor) and timeline chart */
+.notice:has(.realign) {
+  align-items: center;
+}
+.notice > div:last-child {
+  min-width: 0;
+  flex: 1;
+}
 .realign {
   display: flex;
   flex-wrap: wrap;
