@@ -244,7 +244,9 @@
     "finApplication": "Application fee",
     "finBroker": "Brokerage",
     "finTotal": "Total",
-    "finNote": "These costs add to the financing need (never to the project cost)."
+    "finNote": "These costs add to the financing need (never to the project cost).",
+    "uncovered": "Remaining to borrow of {{amount}} with no loan to cover it: add a \"remaining to finance\" loan.",
+    "creditIncludes": "Interest, insurance, guarantee and application fee included; brokerage apart."
   },
   "wizard": {
     "title": "Where to store your simulations?",

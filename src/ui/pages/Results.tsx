@@ -81,6 +81,11 @@ export function Results({ id }: { id: string }) {
             {t('results.remainingToFinance')} : {eur(c.plan.remainingToFinance)}
             {c.plan.surplus > 0 && ` · ${t('results.surplus')} : ${eur(c.plan.surplus)}`}
           </p>
+          {c.uncoveredNeed > 0 && (
+            <p>
+              <span className="badge amber">{t('results.uncovered', { amount: eur(c.uncoveredNeed) })}</span>
+            </p>
+          )}
           {c.postWorksMonthly > 0 && (
             <p className="muted">{t('results.worksLoanMonthly', { amount: eur(c.postWorksMonthly) })}</p>
           )}
@@ -92,6 +97,7 @@ export function Results({ id }: { id: string }) {
           <h3>{t('results.credit')}</h3>
           {last ? <p className="big num">{eur(last.creditCost)}</p> : <p className="big">{tbc}</p>}
           <p className="muted">{t('results.method')}</p>
+          <p className="muted">{t('results.creditIncludes')}</p>
         </div>
       </div>
 

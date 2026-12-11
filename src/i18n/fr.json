@@ -244,7 +244,9 @@
     "finApplication": "Frais de dossier",
     "finBroker": "Courtage",
     "finTotal": "Total",
-    "finNote": "Ces frais s'ajoutent au besoin de financement (jamais au coût du projet)."
+    "finNote": "Ces frais s'ajoutent au besoin de financement (jamais au coût du projet).",
+    "uncovered": "Reste à emprunter de {{amount}} sans prêt pour le couvrir : ajoutez un prêt « reste à financer ».",
+    "creditIncludes": "Intérêts, assurance, garantie et frais de dossier compris ; courtage à part."
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",

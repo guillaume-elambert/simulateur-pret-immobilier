@@ -27,7 +27,7 @@ export interface DurationRow {
   postWorksMonthly: Cents;
   totalInterest: Cents;
   totalInsurance: Cents;
-  /** Borrowed total x months... = interest + insurance, fees excluded. */
+  /** SPEC 5.1: interest + insurance + guarantee + application fee. Brokerage is shown apart (as in the APR). */
   creditCost: Cents;
   /** Actuarial rate on payments + insurance; excludes guarantee and application fees (not modelled yet). */
   taegPercent: number | null;
@@ -65,6 +65,8 @@ export interface Computation {
   postWorksMonthly: Cents;
   /** Grants paid after the works that the user chose: cash to advance (never deducted from the amount to borrow). */
   cashAdvance: Cents;
+  /** Remaining to borrow that no loan of the simulation is set to cover (no "remaining" loan): shown as a warning. */
+  uncoveredNeed: Cents;
   /** Guarantee, application and brokerage fees: part of the financing need (SPEC 5.1), not of the project cost. */
   financingCosts: FinancingCosts;
 }
@@ -271,7 +273,7 @@ export function computeSimulation(
   const financingCosts: FinancingCosts = {
     guarantee: {
       kind: gKind,
-      ratePercent: gEstimate?.ratePercent ?? null,
+      ratePercent: manualGuarantee ? null : (gEstimate?.ratePercent ?? null),
       base: guaranteeBase,
       amount: guaranteeFor(guaranteeBase),
       manual: manualGuarantee,
@@ -344,13 +346,23 @@ export function computeSimulation(
         postWorksMonthly,
         totalInterest: interest,
         totalInsurance: insurance,
-        creditCost: cents(interest + insurance),
+        creditCost: cents(interest + insurance + upfrontTaegCosts),
         taegPercent: taeg(cents(borrowed - upfrontTaegCosts), outflows),
         ...household(sim, cents(peak + postWorksMonthly), y || Math.max(...loans.map((l) => l.years)), date),
       });
     }
   }
-  return { fees, projectCostComplete, plan, rows, aids, cashAdvance, postWorksMonthly, financingCosts };
+  return {
+    fees,
+    projectCostComplete,
+    plan,
+    rows,
+    aids,
+    cashAdvance,
+    postWorksMonthly,
+    financingCosts,
+    uncoveredNeed: hasRemaining ? cents(0) : plan.remainingToFinance,
+  };
 }
 
 function household(sim: SimulationInput, monthly: Cents, years: number, date: string) {

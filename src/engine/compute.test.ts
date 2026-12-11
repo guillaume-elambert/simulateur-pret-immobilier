@@ -768,3 +768,61 @@ describe('financing costs in the plan', () => {
     expect(brokerOnly).toBeCloseTo(without, 2); // brokerage alone barely moves it (only through the larger loan)
   });
 });
+
+describe('credit cost and uncovered need', () => {
+  const bank = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 20,
+    annualRatePercent: 3.5,
+    insuranceRatePercent: 0,
+  } as const;
+  const base = (over: Partial<SimulationInput> = {}) =>
+    sim({
+      communeInsee: undefined,
+      acquisition: 'existing',
+      priceCents: 25_000_000,
+      worksCents: 0,
+      contributionCents: 3_000_000,
+      loans: [bank],
+      comparedYears: [20],
+      ...over,
+    });
+
+  it('credit cost = interest + insurance + guarantee + application fee; brokerage stays apart (SPEC 5.1)', () => {
+    const c = computeSimulation(
+      base({ guaranteeKind: 'caution', applicationFeeCents: 150_000, brokerFeeCents: 200_000 }),
+      '2026-12-11',
+      {},
+    );
+    const r = c.rows[0]!;
+    expect(c.financingCosts.guarantee.amount).toBe(134_909);
+    expect(r.creditCost).toBe(r.totalInterest + r.totalInsurance + 134_909 + 150_000);
+    const none = computeSimulation(base(), '2026-12-11', {}).rows[0]!;
+    expect(none.creditCost).toBe(none.totalInterest + none.totalInsurance);
+  });
+  it('flags a remaining need that no "remaining" loan covers (manual guarantee with only a fixed loan)', () => {
+    const fixed = {
+      id: '33333333-3333-4333-8333-333333333333',
+      kind: 'ptz',
+      amountMode: 'fixed',
+      amountCents: 5_000_000,
+      years: 20,
+      annualRatePercent: 0,
+    } as const;
+    const c = computeSimulation(base({ loans: [fixed], guaranteeOverrideCents: 250_000 }), '2026-12-11', {});
+    expect(c.plan.remainingToFinance).toBe(17_250_000);
+    expect(c.uncoveredNeed).toBe(17_250_000);
+    expect(computeSimulation(base(), '2026-12-11', {}).uncoveredNeed).toBe(0);
+  });
+  it('hides the estimated rate when a manual guarantee amount is given', () => {
+    const c = computeSimulation(
+      base({ guaranteeKind: 'caution', guaranteeOverrideCents: 250_000 }),
+      '2026-12-11',
+      {},
+    );
+    expect(c.financingCosts.guarantee.ratePercent).toBeNull();
+    expect(c.financingCosts.guarantee.manual).toBe(true);
+  });
+});
