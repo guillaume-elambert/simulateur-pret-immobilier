@@ -21,10 +21,10 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck && pnpm lint && pnpm test
-      # Dedicated subdomain => base path "/" (ADR-012).
+      # Default project URL => base path /simulateur-pret-immobilier/ (ADR-012).
       - run: pnpm build
         env:
-          VITE_BASE: /
+          VITE_BASE: /simulateur-pret-immobilier/
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   deploy:
