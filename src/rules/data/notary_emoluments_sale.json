@@ -1,0 +1,35 @@
+{
+  "id": "notary_emoluments_sale",
+  "kind": "cost_table",
+  "label": { "fr": "Émoluments du notaire (vente immobilière)", "en": "Notary fees scale (property sale)" },
+  "versions": [
+    {
+      "validFrom": "2026-03-01",
+      "validTo": "2028-02-29",
+      "verifiedAt": "2026-12-11",
+      "confidence": "official",
+      "sources": [
+        { "title": "Tarif des notaires : arrêté du 25/02/2026 (NOR ECOC2604872A), lu via economie.gouv.fr, notaires.fr, service-public A18834", "url": "https://www.service-public.gouv.fr/particuliers/actualites/A18834?lang=fr", "retrievedAt": "2026-12-11" },
+        { "title": "Le tarif du notaire : émoluments et honoraires", "url": "https://www.notaires.fr/index%2Ephp/fr/profession-notaire/le-tarif-du-notaire-emoluments-et-honoraires", "retrievedAt": "2026-12-11" }
+      ],
+      "notes": [
+        "Légifrance renvoie 403 aux robots : l'arrêté lui-même n'a pas été relu à la source (confiance officielle indirecte).",
+        "Le simulateur de notaires.fr applique encore l'ancien barème : ne pas l'utiliser comme oracle.",
+        "formalitiesCents est un forfait de simulateur (formalités + débours), PAS un texte réglementaire : confiance secondary, modifiable."
+      ],
+      "parameters": {
+        "bands": [
+          { "upToCents": 650000, "ratePercent": "3.870" },
+          { "upToCents": 1700000, "ratePercent": "1.596" },
+          { "upToCents": 6000000, "ratePercent": "1.064" },
+          { "upToCents": null, "ratePercent": "0.799" }
+        ],
+        "vatPercent": "20",
+        "csiPercent": "0.10",
+        "csiMinCents": 1500,
+        "formalitiesCents": 142000
+      },
+      "paidAt": "closing"
+    }
+  ]
+}

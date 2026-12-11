@@ -214,3 +214,8 @@ Modélisé uniquement comme **économie d'impôt indicative** (tranche marginale
 8. Plafonds 2027 PSLA/BRS/TVA QPV/Action Logement ; date d'effet exacte de la LF 2026 art. 95 ; régime TVA de la redevance BRS.
 9. Montants officiels G1/G2/géomètre/dommages-ouvrage ; calendrier VEFA « usuel » ; durées usuelles de différé ; sources FFB/CAPEB/CERC/BT01.
 10. Tous les articles de loi (Légifrance 403) : relecture humaine en M3.
+
+## Suivi d'implémentation (2026-12-11, M2)
+- `notary_emoluments_sale` → `src/rules/data/notary_emoluments_sale.json` (versions 2026-03-01 → 2028-02-29) ; évaluateur `src/rules/fees.ts`. Forfait formalités/débours 1 420 € = valeur déduite des totaux de ce document (forfait de simulateur, `secondary`, modifiable) : les cas d'or ci-dessus sont donc cohérents mais **pas indépendants** sur ce poste.
+- `dmto_ancien` → `src/rules/data/dmto_ancien.json` (2026-06-01 → 2026-12-31) ; au-delà, l'évaluateur renvoie `null` (« à confirmer »). Départements 65, 73, 14, 976 : régimes particuliers **non modélisés**, résultat marqué `unverified`.
+- Non implémentés : TPF neuf/VEFA, terrain à bâtir, taxe d'aménagement, garantie, dossier/courtage, intérêts intercalaires.

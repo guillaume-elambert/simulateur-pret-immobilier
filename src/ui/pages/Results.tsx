@@ -1,34 +1,29 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SimulationInput } from '../../domain/simulation';
+import { computeSimulation } from '../../engine/compute';
 import { adapter } from '../store';
 import { href } from '../router';
 import { formatEuros } from '../money';
 
 const AIDS = ['PTZ', 'Action Logement', 'Éco-PTZ', "MaPrimeRénov'"] as const;
-const AID_KIND: Record<(typeof AIDS)[number], 'loan' | 'grant'> = {
-  PTZ: 'loan',
-  'Action Logement': 'loan',
-  'Éco-PTZ': 'loan',
-  "MaPrimeRénov'": 'grant',
-};
+const AID_KIND: Record<(typeof AIDS)[number], 'loan' | 'grant'> = { PTZ: 'loan', 'Action Logement': 'loan', 'Éco-PTZ': 'loan', "MaPrimeRénov'": 'grant' };
 
 export function Results({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
   const [data, setData] = useState<SimulationInput | null | undefined>(undefined);
-  useEffect(() => {
-    void adapter.get(id).then((s) => setData(s && !s.deletedAt ? s.data : null));
-  }, [id]);
+  useEffect(() => { void adapter.get(id).then((s) => setData(s && !s.deletedAt ? s.data : null)); }, [id]);
   if (data === undefined) return <p className="muted">{t('home.loading')}</p>;
-  if (data === null)
-    return (
-      <p>
-        {t('editor.notFound')} <a href={href.home()}>{t('editor.back')}</a>
-      </p>
-    );
+  if (data === null) return <p>{t('editor.notFound')} <a href={href.home()}>{t('editor.back')}</a></p>;
+
+  // Reference date = today at each opening (ADR-016); everything below is recomputed, never stored.
+  const iso = new Date().toISOString().slice(0, 10);
   const today = new Intl.DateTimeFormat(i18n.language).format(new Date());
+  const c = computeSimulation(data, iso);
+  const eur = (v: number) => formatEuros(v, i18n.language);
   const tbc = <span className="badge amber">{t('tbc')}</span>;
-  const years = data.comparedYears ?? [10, 15, 20, 25, 30];
+  const pct = (v: number | null) => (v === null ? tbc : `${new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(v)} %`);
+  const last = c.rows[c.rows.length - 1];
 
   return (
     <section>
@@ -36,82 +31,72 @@ export function Results({ id }: { id: string }) {
         <a href={href.editor(id)}>← {t('editor.back')}</a>
         <span className="muted">{t('calc', { date: today })}</span>
       </div>
-      <h2>
-        {data.name} · {t('results.title')}
-      </h2>
+      <h2>{data.name} · {t('results.title')}</h2>
+
       <div className="grid three">
-        {(['project', 'financing', 'credit'] as const).map((k) => (
-          <div key={k} className="card">
-            <h3>{t(`results.${k}`)}</h3>
-            <p className="big">{tbc}</p>
-            <p className="muted">{t('engineSoon')}</p>
-          </div>
-        ))}
+        <div className="card">
+          <h3>{t('results.project')}</h3>
+          <p className="big num">{eur(c.plan.projectCost)}</p>
+          {!c.projectCostComplete && <p className="muted">{tbc} {t('results.projectPartial')}</p>}
+        </div>
+        <div className="card">
+          <h3>{t('results.financing')}</h3>
+          <p className="big num">{eur(c.plan.financingNeed)}</p>
+          <p className="muted">{t('results.remainingToFinance')} : {eur(c.plan.remainingToFinance)}{c.plan.surplus > 0 && ` · ${t('results.surplus')} : ${eur(c.plan.surplus)}`}</p>
+        </div>
+        <div className="card">
+          <h3>{t('results.credit')}</h3>
+          {last ? <p className="big num">{eur(last.creditCost)}</p> : <p className="big">{tbc}</p>}
+          <p className="muted">{t('results.method')}</p>
+        </div>
       </div>
+
+      {c.fees && (
+        <>
+          <h3>{t('results.feesTitle')}</h3>
+          <dl className="kv card">
+            <dt>{t('results.emoluments')}</dt><dd className="num">{eur(c.fees.emolumentsHt)}</dd>
+            <dt>{t('results.vat')}</dt><dd className="num">{eur(c.fees.vat)}</dd>
+            <dt>{t('results.csi')}</dt><dd className="num">{eur(c.fees.csi)}</dd>
+            <dt>{t('results.dmto')}</dt><dd className="num">{eur(c.fees.dmto)}</dd>
+            <dt>{t('results.formalities')}</dt><dd className="num">{eur(c.fees.formalities)}</dd>
+            <dt><strong>{t('results.total')}</strong></dt><dd className="num"><strong>{eur(c.fees.total)}</strong></dd>
+          </dl>
+          {c.fees.warnings.map((w) => <p key={w} className="banner">{w.startsWith('special_regime') ? t('results.warnSpecial') : t('results.warnFlat')}</p>)}
+          {c.fees.confidence !== 'official' && <p><span className="badge amber">{c.fees.confidence}</span></p>}
+          <p className="muted">{t('results.sourcesFees')} : {c.fees.sources.map((x, i) => <span key={x.url}>{i > 0 && ' · '}<a href={x.url} rel="noreferrer" target="_blank">{x.title.slice(0, 60)}</a></span>)}</p>
+        </>
+      )}
 
       <h3>{t('results.recap')}</h3>
       <dl className="kv card">
-        <dt>{t('editor.price')}</dt>
-        <dd className="num">{formatEuros(data.priceCents, i18n.language)}</dd>
-        <dt>{t('editor.works')}</dt>
-        <dd className="num">{formatEuros(data.worksCents, i18n.language)}</dd>
-        <dt>{t('editor.contribution')}</dt>
-        <dd className="num">{formatEuros(data.contributionCents, i18n.language)}</dd>
+        <dt>{t('editor.price')}</dt><dd className="num">{eur(data.priceCents)}</dd>
+        <dt>{t('editor.works')}</dt><dd className="num">{eur(data.worksCents)}</dd>
+        <dt>{t('editor.contribution')}</dt><dd className="num">{eur(data.contributionCents)}</dd>
       </dl>
 
       <h3>{t('results.aids')}</h3>
       <table className="card">
-        <thead>
-          <tr>
-            <th>{t('results.aidName')}</th>
-            <th>{t('results.aidKind')}</th>
-            <th>{t('results.aidAmount')}</th>
-            <th>{t('results.aidStatus')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {AIDS.map((a) => (
-            <tr key={a}>
-              <td>{a}</td>
-              <td>{AID_KIND[a] === 'loan' ? `↻ ${t('results.loan')}` : `✓ ${t('results.grant')}`}</td>
-              <td>{tbc}</td>
-              <td>
-                <span className="badge amber">{t('results.tbcStatus')}</span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
+        <thead><tr><th>{t('results.aidName')}</th><th>{t('results.aidKind')}</th><th>{t('results.aidAmount')}</th><th>{t('results.aidStatus')}</th></tr></thead>
+        <tbody>{AIDS.map((a) => (
+          <tr key={a}><td>{a}</td><td>{AID_KIND[a] === 'loan' ? `↻ ${t('results.loan')}` : `✓ ${t('results.grant')}`}</td><td>{tbc}</td><td><span className="badge amber">{t('results.tbcStatus')}</span></td></tr>
+        ))}</tbody>
       </table>
       <p className="muted">{t('results.sources')}</p>
 
       <h3>{t('results.comparison')}</h3>
-      <table className="card">
-        <thead>
-          <tr>
-            <th>{t('results.duration')}</th>
-            <th>{t('results.monthly')}</th>
-            <th>{t('results.interest')}</th>
-            <th>{t('results.taeg')}</th>
-            <th>{t('results.debt')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {years.map((y) => (
-            <tr key={y}>
-              <td>{y}</td>
-              <td>{tbc}</td>
-              <td>{tbc}</td>
-              <td>{tbc}</td>
-              <td>{tbc}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {c.rows.length === 0 ? <p className="muted">{t('results.noLoanRows')}</p> : (
+        <table className="card">
+          <thead><tr><th>{t('results.duration')}</th><th>{t('results.monthly')}</th><th>{t('results.withIns')}</th><th>{t('results.interestCol')}</th><th>{t('results.insuranceCol')}</th><th>{t('results.taeg')}</th><th>{t('results.debt')}</th></tr></thead>
+          <tbody>{c.rows.map((r) => (
+            <tr key={r.years}><td>{r.years}</td><td className="num">{eur(r.monthlyWithoutInsurance)}</td><td className="num">{eur(r.monthlyWithInsurance)}</td><td className="num">{eur(r.totalInterest)}</td><td className="num">{eur(r.totalInsurance)}</td><td className="num">{pct(r.taegPercent)}</td><td>{tbc}</td></tr>
+          ))}</tbody>
+        </table>
+      )}
+      <p className="muted">{t('results.taegNote')}</p>
 
       <h3>{t('results.chart')}</h3>
-      <div className="card">
-        <p className="muted">{t('results.chartSoon')}</p>
-      </div>
+      <div className="card"><p className="muted">{t('results.chartSoon')}</p></div>
     </section>
   );
 }
