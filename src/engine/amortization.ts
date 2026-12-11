@@ -42,15 +42,30 @@ export function amortize(t: LoanTerms): Amortization {
   // balance at the start of the amortization phase (total deferral capitalises the interest)
   let balance = t.principal as number;
   const rows: Instalment[] = [];
-  const insurance = (open: number) => toCents(new D(t.insuranceBase === 'remaining' ? open : t.principal).mul(insMonthly));
+  const insurance = (open: number) =>
+    toCents(new D(t.insuranceBase === 'remaining' ? open : t.principal).mul(insMonthly));
 
   for (let m = 1; m <= dMonths; m++) {
     const interest = toCents(new D(balance).mul(r));
     if (deferral.kind === 'partial') {
-      rows.push({ month: m, interest, principal: cents(0), insurance: insurance(balance), payment: interest, balance: cents(balance) });
+      rows.push({
+        month: m,
+        interest,
+        principal: cents(0),
+        insurance: insurance(balance),
+        payment: interest,
+        balance: cents(balance),
+      });
     } else {
       balance += interest;
-      rows.push({ month: m, interest, principal: cents(0), insurance: insurance(balance - interest), payment: cents(0), balance: cents(balance) });
+      rows.push({
+        month: m,
+        interest,
+        principal: cents(0),
+        insurance: insurance(balance - interest),
+        payment: cents(0),
+        balance: cents(balance),
+      });
     }
   }
 
@@ -62,7 +77,14 @@ export function amortize(t: LoanTerms): Amortization {
     const interest = toCents(new D(balance).mul(r));
     const last = k === n;
     const principal = cents(last ? balance : Math.min(balance, payment - interest));
-    rows.push({ month: dMonths + k, interest, principal, insurance: insurance(balance), payment: cents(principal + interest), balance: cents(balance - principal) });
+    rows.push({
+      month: dMonths + k,
+      interest,
+      principal,
+      insurance: insurance(balance),
+      payment: cents(principal + interest),
+      balance: cents(balance - principal),
+    });
     balance -= principal;
   }
   return {

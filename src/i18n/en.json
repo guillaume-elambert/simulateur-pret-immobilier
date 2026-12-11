@@ -76,7 +76,7 @@
     "works": "Works (€)",
     "contribution": "Down payment (€)",
     "insee": "Municipality INSEE code",
-    "inseeHelp": "Search by name and postcode: coming (milestone M4). Only the INSEE code is saved; name, zone and department are recomputed on every open.",
+    "inseeHelp": "Only the INSEE code is saved; name, postcode, département and zone are recomputed on every open from the municipality list.",
     "inseeInvalid": "Expected format: 5 characters (e.g. 73065).",
     "zoneOverride": "Override zone (manual entry)",
     "zoneNone": "Official zone",
@@ -95,7 +95,15 @@
     "insurance": "Insurance (%/year)",
     "summary": "Summary",
     "priceWorks": "Price + works (excl. fees)",
-    "toFinance": "Remaining to finance"
+    "toFinance": "Remaining to finance",
+    "communeSearch": "Municipality (name or postcode)",
+    "communePlaceholder": "E.g. Chambéry or 73000",
+    "communeOffline": "Municipality list unavailable (offline?). Enter the INSEE code below.",
+    "zone": "Zone",
+    "zoneUnsupported": "Outside ABC zoning: enter the zone manually",
+    "communeClear": "Change",
+    "zoneOfficial": "Official zone",
+    "zoneManual": "Manually entered zone"
   },
   "loanKind": {
     "bank": "Bank loan",

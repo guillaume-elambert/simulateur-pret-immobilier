@@ -3,11 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { adapter, createSimulation, duplicateSimulation, useSimulations } from '../store';
 import { href } from '../router';
 import { formatEuros } from '../money';
+import { useCommunes } from '../../geo/snapshot';
+import { zoneLabel } from '../CommunePicker';
 import type { StoredSimulation } from '../../domain/simulation';
 
 export function Home() {
   const { t, i18n } = useTranslation();
   const { items, reload } = useSimulations();
+  const { data: communes } = useCommunes();
   const [selected, setSelected] = useState<string[]>([]);
   const toggle = (id: string) =>
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -78,11 +81,14 @@ export function Home() {
               <a href={href.editor(s.id)}>{s.data.name}</a>
             </h3>
             <p className="muted">
-              {s.data.communeInsee ? `${t('home.commune')} ${s.data.communeInsee}` : t('home.noCommune')}
+              {s.data.communeInsee
+                ? (communes?.index.byCode.get(s.data.communeInsee)?.name ??
+                  `${t('home.commune')} ${s.data.communeInsee}`)
+                : t('home.noCommune')}
             </p>
             <div className="row wrap">
               <span className="badge">{t(`usage.${s.data.usage}`)}</span>
-              <span className="badge amber">{t('tbc')}</span>
+              {zoneBadge(s.data, communes?.index, t)}
             </div>
             <dl className="kv">
               <dt>{t('home.price')}</dt>
@@ -99,5 +105,27 @@ export function Home() {
         ))}
       </ul>
     </section>
+  );
+}
+
+import type { Index } from '../../geo/search';
+import type { TFunction } from 'i18next';
+import type { SimulationInput } from '../../domain/simulation';
+
+/** Zone is recomputed at every render from the snapshot; a manual override is shown as such, never merged silently. */
+function zoneBadge(sim: SimulationInput, index: Index | undefined, t: TFunction) {
+  if (sim.zoneOverride)
+    return (
+      <span className="badge sage">
+        {t('editor.zone')} {zoneLabel(sim.zoneOverride)} · {t('editor.zoneManual')}
+      </span>
+    );
+  const c = sim.communeInsee ? index?.byCode.get(sim.communeInsee) : undefined;
+  return c?.zone ? (
+    <span className="badge sage">
+      {t('editor.zone')} {zoneLabel(c.zone)}
+    </span>
+  ) : (
+    <span className="badge amber">{t('tbc')}</span>
   );
 }

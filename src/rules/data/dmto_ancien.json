@@ -1,7 +1,10 @@
 {
   "id": "dmto_ancien",
   "kind": "cost_table",
-  "label": { "fr": "Droits de mutation à titre onéreux (logement ancien)", "en": "Transfer duties (existing property)" },
+  "label": {
+    "fr": "Droits de mutation à titre onéreux (logement ancien)",
+    "en": "Transfer duties (existing property)"
+  },
   "versions": [
     {
       "validFrom": "2026-06-01",
@@ -9,7 +12,11 @@
       "verifiedAt": "2026-12-11",
       "confidence": "official",
       "sources": [
-        { "title": "BOFiP BOI-ENR-DMTOI-10-20 (table des taux départementaux au 2026-06-01)", "url": "https://bofip.impots.gouv.fr/doctrine/BOI-ENR-DMTOI-10-20", "retrievedAt": "2026-12-11" }
+        {
+          "title": "BOFiP BOI-ENR-DMTOI-10-20 (table des taux départementaux au 2026-06-01)",
+          "url": "https://bofip.impots.gouv.fr/doctrine/BOI-ENR-DMTOI-10-20",
+          "retrievedAt": "2026-12-11"
+        }
       ],
       "notes": [
         "Table valable jusqu'au 2026-12-31 : aucune table 2027 publiée au 2026-12-11, donc pas de résultat après cette date.",
@@ -19,8 +26,18 @@
       "parameters": {
         "defaultDepartmentRatePercent": "5.00",
         "departmentRatesPercent": {
-          "05": "4.50", "06": "4.50", "07": "4.50", "16": "4.50", "26": "4.50", "48": "4.50",
-          "60": "4.50", "65": "4.50", "71": "4.50", "971": "4.50", "976": "4.50", "36": "3.80"
+          "05": "4.50",
+          "06": "4.50",
+          "07": "4.50",
+          "16": "4.50",
+          "26": "4.50",
+          "48": "4.50",
+          "60": "4.50",
+          "65": "4.50",
+          "71": "4.50",
+          "971": "4.50",
+          "976": "4.50",
+          "36": "3.80"
         },
         "firstTimeBuyerCapPercent": "4.50",
         "communalRatePercent": "1.20",

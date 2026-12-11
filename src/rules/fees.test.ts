@@ -3,7 +3,8 @@ import { cents } from '../engine/cents';
 import { departmentOf, existingDwellingFees, newDwellingFees } from './fees';
 
 const base = { firstTimeBuyer: false, date: '2026-12-11' };
-const fees = (price: number, insee: string, extra = {}) => existingDwellingFees({ ...base, priceCents: cents(price), insee, ...extra })!;
+const fees = (price: number, insee: string, extra = {}) =>
+  existingDwellingFees({ ...base, priceCents: cents(price), insee, ...extra })!;
 
 // Origin of the expected values: hand calculation from the published scale/rates (2026-12-11), cross-checked with
 // the totals of docs/rules-inventory.md §6 (which include a 1 420 € simulator flat rate for formalities).
@@ -16,8 +17,10 @@ describe('existing dwelling fees — golden cases', () => {
     expect(f.dmto).toBe(1_579_625);
     expect(f.total).toBe(2_033_995);
   });
-  it('Alpes-Maritimes (06) 200 000 € at 4,50 %: total 15 627,60 €', () => expect(fees(20_000_000, '06088').total).toBe(1_562_760));
-  it('Indre (36) 150 000 € at 3,80 %: total 11 119,99 €', () => expect(fees(15_000_000, '36044').total).toBe(1_111_999));
+  it('Alpes-Maritimes (06) 200 000 € at 4,50 %: total 15 627,60 €', () =>
+    expect(fees(20_000_000, '06088').total).toBe(1_562_760));
+  it('Indre (36) 150 000 € at 3,80 %: total 11 119,99 €', () =>
+    expect(fees(15_000_000, '36044').total).toBe(1_111_999));
   it('first-time buyer is capped at 4,50 % in a 5 % département', () => {
     expect(fees(25_000_000, '33063', { firstTimeBuyer: true }).dmto).toBe(1_451_663); // 5,80665 % of 250 000 €
   });
@@ -26,7 +29,9 @@ describe('existing dwelling fees — golden cases', () => {
 
 describe('validity and special regimes', () => {
   it('returns null (à confirmer) after the DMTO table expires', () => {
-    expect(existingDwellingFees({ ...base, date: '2027-01-02', priceCents: cents(20_000_000), insee: '33063' })).toBeNull();
+    expect(
+      existingDwellingFees({ ...base, date: '2027-01-02', priceCents: cents(20_000_000), insee: '33063' }),
+    ).toBeNull();
   });
   it('flags special-regime départements as unverified', () => {
     const f = fees(20_000_000, '73065');
@@ -57,5 +62,6 @@ describe('new dwelling fees (partial)', () => {
     expect(f.warnings).toContain('emoluments_not_modelled');
     expect(f.total).toBe(119_167 + 20_000);
   });
-  it('returns null (à confirmer) before the rule was first verified', () => expect(nf(20_000_000, '2026-01-01')).toBeNull());
+  it('returns null (à confirmer) before the rule was first verified', () =>
+    expect(nf(20_000_000, '2026-01-01')).toBeNull());
 });

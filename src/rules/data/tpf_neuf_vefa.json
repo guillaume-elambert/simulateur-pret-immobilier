@@ -1,7 +1,10 @@
 {
   "id": "tpf_neuf_vefa",
   "kind": "cost_table",
-  "label": { "fr": "Taxe de publicité foncière réduite (logement neuf / VEFA)", "en": "Reduced land registration tax (new build / off-plan)" },
+  "label": {
+    "fr": "Taxe de publicité foncière réduite (logement neuf / VEFA)",
+    "en": "Reduced land registration tax (new build / off-plan)"
+  },
   "versions": [
     {
       "validFrom": "2026-12-11",
@@ -9,8 +12,16 @@
       "verifiedAt": "2026-12-11",
       "confidence": "official",
       "sources": [
-        { "title": "impots.gouv.fr : achat d'un immeuble bâti (exemple 100 000 € de neuf)", "url": "https://www.impots.gouv.fr/particulier/achat-dun-immeuble-bati", "retrievedAt": "2026-12-11" },
-        { "title": "notaires.fr : frais d'acquisition", "url": "https://www.notaires.fr/fr/immobilier-fiscalite/financement/les-frais-dacquisition", "retrievedAt": "2026-12-11" }
+        {
+          "title": "impots.gouv.fr : achat d'un immeuble bâti (exemple 100 000 € de neuf)",
+          "url": "https://www.impots.gouv.fr/particulier/achat-dun-immeuble-bati",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "notaires.fr : frais d'acquisition",
+          "url": "https://www.notaires.fr/fr/immobilier-fiscalite/financement/les-frais-dacquisition",
+          "retrievedAt": "2026-12-11"
+        }
       ],
       "notes": [
         "validFrom est la date de première vérification, pas une date légale d'entrée en vigueur (non relevée) : les dates de référence antérieures renvoient « à confirmer ».",

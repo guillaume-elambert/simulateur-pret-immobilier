@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { SimulationInputSchema, type SimulationInput } from '../../domain/simulation';
 import { adapter } from '../store';
 import { href } from '../router';
+import { CommunePicker } from '../CommunePicker';
 import { centsToEurosText, eurosToCents, formatEuros } from '../money';
 
 const YEARS = [10, 15, 20, 25, 30];
@@ -163,6 +164,7 @@ export function Editor({ id }: { id: string }) {
 
         <details open className="card section">
           <summary>2 · {t('editor.s2')}</summary>
+          <CommunePicker code={data.communeInsee} onChange={(c) => update({ communeInsee: c })} />
           <label className="field">
             <span>{t('editor.insee')}</span>
             <input

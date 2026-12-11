@@ -76,7 +76,7 @@
     "works": "Travaux (€)",
     "contribution": "Apport (€)",
     "insee": "Code INSEE de la commune",
-    "inseeHelp": "Recherche par nom et code postal : à venir (jalon M4). Seul le code INSEE est enregistré ; nom, zone et département sont recalculés à chaque ouverture.",
+    "inseeHelp": "Seul le code INSEE est enregistré ; nom, code postal, département et zone sont recalculés à chaque ouverture depuis la liste des communes.",
     "inseeInvalid": "Format attendu : 5 caractères (ex. 73065).",
     "zoneOverride": "Forcer la zone (saisie manuelle)",
     "zoneNone": "Zone officielle",
@@ -95,7 +95,15 @@
     "insurance": "Assurance (%/an)",
     "summary": "Résumé",
     "priceWorks": "Prix + travaux (hors frais)",
-    "toFinance": "Reste à financer"
+    "toFinance": "Reste à financer",
+    "communeSearch": "Commune (nom ou code postal)",
+    "communePlaceholder": "Ex. Chambéry ou 73000",
+    "communeOffline": "Liste des communes indisponible (hors ligne ?). Saisissez le code INSEE ci-dessous.",
+    "zone": "Zone",
+    "zoneUnsupported": "Hors zonage ABC : zone à saisir manuellement",
+    "communeClear": "Changer",
+    "zoneOfficial": "Zone officielle",
+    "zoneManual": "Zone saisie manuellement"
   },
   "loanKind": {
     "bank": "Prêt bancaire",

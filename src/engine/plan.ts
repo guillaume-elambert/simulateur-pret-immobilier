@@ -28,5 +28,10 @@ export function buildPlan(i: PlanInput): Plan {
   const financingNeed = cents(projectCost + i.financingCosts);
   const resources = sum([i.contribution, ...i.fixedResources]);
   const gap = financingNeed - resources;
-  return { projectCost, financingNeed, remainingToFinance: cents(Math.max(0, gap)), surplus: cents(Math.max(0, -gap)) };
+  return {
+    projectCost,
+    financingNeed,
+    remainingToFinance: cents(Math.max(0, gap)),
+    surplus: cents(Math.max(0, -gap)),
+  };
 }

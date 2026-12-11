@@ -4,10 +4,27 @@ import { alerts, cents, debtRatioPercent } from './index';
 import { computeSimulation } from './compute';
 
 const sim = (over: Partial<SimulationInput> = {}): SimulationInput => ({
-  id: '11111111-1111-4111-8111-111111111111', name: 't', usage: 'primary', communeInsee: '33063', propertyType: 'apartment',
-  acquisition: 'existing', priceCents: 25_000_000, worksCents: 0, contributionCents: 3_000_000,
-  loans: [{ id: '22222222-2222-4222-8222-222222222222', kind: 'bank', amountMode: 'remaining', years: 20, annualRatePercent: 3.5, insuranceRatePercent: 0.3 }],
-  comparedYears: [15, 20], ...over,
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 't',
+  usage: 'primary',
+  communeInsee: '33063',
+  propertyType: 'apartment',
+  acquisition: 'existing',
+  priceCents: 25_000_000,
+  worksCents: 0,
+  contributionCents: 3_000_000,
+  loans: [
+    {
+      id: '22222222-2222-4222-8222-222222222222',
+      kind: 'bank',
+      amountMode: 'remaining',
+      years: 20,
+      annualRatePercent: 3.5,
+      insuranceRatePercent: 0.3,
+    },
+  ],
+  comparedYears: [15, 20],
+  ...over,
 });
 
 describe('computeSimulation', () => {
@@ -34,13 +51,28 @@ describe('computeSimulation', () => {
     expect(c.projectCostComplete).toBe(false);
     expect(c.plan.projectCost).toBe(25_000_000 + c.fees!.total);
   });
-  it('is deterministic', () => expect(computeSimulation(sim(), '2026-12-11')).toEqual(computeSimulation(sim(), '2026-12-11')));
+  it('is deterministic', () =>
+    expect(computeSimulation(sim(), '2026-12-11')).toEqual(computeSimulation(sim(), '2026-12-11')));
 });
 
 // Reference values: Python `decimal` (half-up, per instalment). Plan: 250 000 € Gironde, fees 20 339,95 €, contribution 30 000 €.
 describe('computeSimulation — several loans', () => {
-  const bank = { id: '22222222-2222-4222-8222-222222222222', kind: 'bank', amountMode: 'remaining', years: 20, annualRatePercent: 3.5, insuranceRatePercent: 0.3 } as const;
-  const ptz = { id: '33333333-3333-4333-8333-333333333333', kind: 'ptz', amountMode: 'fixed', amountCents: 4_000_000, years: 25, annualRatePercent: 0 } as const;
+  const bank = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 20,
+    annualRatePercent: 3.5,
+    insuranceRatePercent: 0.3,
+  } as const;
+  const ptz = {
+    id: '33333333-3333-4333-8333-333333333333',
+    kind: 'ptz',
+    amountMode: 'fixed',
+    amountCents: 4_000_000,
+    years: 25,
+    annualRatePercent: 0,
+  } as const;
 
   it('deducts a fixed loan from the amount to borrow and adds both instalments', () => {
     const c = computeSimulation(sim({ loans: [bank, ptz], comparedYears: [20] }), '2026-12-11');
@@ -71,25 +103,53 @@ describe('computeSimulation — several loans', () => {
     expect(c.rows[0]!.monthlyWithoutInsurance).toBe(100_000); // only the 25-year 0 % loan: 300 000 € / 300
   });
   it('fixed loans only: one row at the longest loan term, no comparison across durations', () => {
-    const c = computeSimulation(sim({ loans: [ptz], contributionCents: 23_033_995, comparedYears: [10, 20] }), '2026-12-11');
+    const c = computeSimulation(
+      sim({ loans: [ptz], contributionCents: 23_033_995, comparedYears: [10, 20] }),
+      '2026-12-11',
+    );
     expect(c.rows).toHaveLength(1);
     expect(c.rows[0]!.years).toBe(25);
     expect(c.rows[0]!.monthlyWithoutInsurance).toBe(13_333);
   });
-  it('no loan at all: no rows', () => expect(computeSimulation(sim({ loans: [] }), '2026-12-11').rows).toEqual([]));
+  it('no loan at all: no rows', () =>
+    expect(computeSimulation(sim({ loans: [] }), '2026-12-11').rows).toEqual([]));
 });
 
 describe('debt ratio end to end', () => {
   it('uses the monthly payment including insurance and existing debt', () => {
-    const bank = { id: '22222222-2222-4222-8222-222222222222', kind: 'bank', amountMode: 'remaining', years: 20, annualRatePercent: 3.5, insuranceRatePercent: 0.3 } as const;
-    const ptz = { id: '33333333-3333-4333-8333-333333333333', kind: 'ptz', amountMode: 'fixed', amountCents: 4_000_000, years: 25, annualRatePercent: 0 } as const;
+    const bank = {
+      id: '22222222-2222-4222-8222-222222222222',
+      kind: 'bank',
+      amountMode: 'remaining',
+      years: 20,
+      annualRatePercent: 3.5,
+      insuranceRatePercent: 0.3,
+    } as const;
+    const ptz = {
+      id: '33333333-3333-4333-8333-333333333333',
+      kind: 'ptz',
+      amountMode: 'fixed',
+      amountCents: 4_000_000,
+      years: 25,
+      annualRatePercent: 0,
+    } as const;
     const row = computeSimulation(sim({ loans: [bank, ptz], comparedYears: [20] }), '2026-12-11').rows[0]!;
     expect(row.monthlyWithInsurance).toBe(134_530);
-    const ratio = debtRatioPercent({ newMonthlyPayments: row.monthlyWithInsurance, existingMonthlyDebt: cents(10_000), netMonthlyIncome: cents(500_000) });
+    const ratio = debtRatioPercent({
+      newMonthlyPayments: row.monthlyWithInsurance,
+      existingMonthlyDebt: cents(10_000),
+      netMonthlyIncome: cents(500_000),
+    });
     expect(ratio).toBe(28.91);
     expect(alerts(ratio, 20, { maxDebtRatioPercent: 35, maxYears: 25 })).toEqual([]);
-    const low = debtRatioPercent({ newMonthlyPayments: row.monthlyWithInsurance, existingMonthlyDebt: cents(10_000), netMonthlyIncome: cents(380_000) });
+    const low = debtRatioPercent({
+      newMonthlyPayments: row.monthlyWithInsurance,
+      existingMonthlyDebt: cents(10_000),
+      netMonthlyIncome: cents(380_000),
+    });
     expect(low).toBe(38.03);
-    expect(alerts(low, 20, { maxDebtRatioPercent: 35, maxYears: 25 })).toEqual([{ code: 'debt_ratio', value: 38.03, limit: 35 }]);
+    expect(alerts(low, 20, { maxDebtRatioPercent: 35, maxYears: 25 })).toEqual([
+      { code: 'debt_ratio', value: 38.03, limit: 35 },
+    ]);
   });
 });

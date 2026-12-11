@@ -28,16 +28,21 @@ export interface Computation {
 export function computeSimulation(sim: SimulationInput, date: string, firstTimeBuyer = false): Computation {
   const price = cents(sim.priceCents);
   const known = sim.communeInsee && price > 0;
-  const fees = sim.acquisition === 'existing' && known
-    ? existingDwellingFees({ priceCents: price, insee: sim.communeInsee!, firstTimeBuyer, date })
-    : sim.acquisition === 'new' && price > 0
-      ? newDwellingFees({ priceCents: price, date })
-      : null; // land + construction: not modelled yet
+  const fees =
+    sim.acquisition === 'existing' && known
+      ? existingDwellingFees({ priceCents: price, insee: sim.communeInsee!, firstTimeBuyer, date })
+      : sim.acquisition === 'new' && price > 0
+        ? newDwellingFees({ priceCents: price, date })
+        : null; // land + construction: not modelled yet
   const feesTotal = fees?.total ?? cents(0);
   const fixed = sim.loans.filter((l) => l.amountMode === 'fixed').map((l) => cents(l.amountCents ?? 0));
   const plan = buildPlan({
-    price, works: cents(sim.worksCents), additionalCosts: feesTotal, financingCosts: cents(0),
-    contribution: cents(sim.contributionCents), fixedResources: fixed,
+    price,
+    works: cents(sim.worksCents),
+    additionalCosts: feesTotal,
+    financingCosts: cents(0),
+    contribution: cents(sim.contributionCents),
+    fixedResources: fixed,
   });
   const projectCostComplete = (fees !== null && !fees.partial) || price === 0;
 
@@ -51,14 +56,32 @@ export function computeSimulation(sim: SimulationInput, date: string, firstTimeB
       for (const l of sim.loans) {
         const isRemaining = l.amountMode === 'remaining' && !remainingUsed;
         if (l.amountMode === 'remaining') remainingUsed = true;
-        const principal = l.amountMode === 'fixed' ? cents(l.amountCents ?? 0) : isRemaining ? plan.remainingToFinance : cents(0);
+        const principal =
+          l.amountMode === 'fixed'
+            ? cents(l.amountCents ?? 0)
+            : isRemaining
+              ? plan.remainingToFinance
+              : cents(0);
         if (principal <= 0) continue;
         const months = (isRemaining && y > 0 ? y : l.years) * 12;
-        parts.push({ principal, a: amortize({ principal, months, annualRatePercent: l.annualRatePercent, insuranceRatePercent: l.insuranceRatePercent ?? 0 }) });
+        parts.push({
+          principal,
+          a: amortize({
+            principal,
+            months,
+            annualRatePercent: l.annualRatePercent,
+            insuranceRatePercent: l.insuranceRatePercent ?? 0,
+          }),
+        });
       }
       if (parts.length === 0) continue;
       const longest = Math.max(...parts.map((p) => p.a.schedule.length));
-      const outflows = Array.from({ length: longest }, (_, k) => parts.reduce((s, p) => s + (p.a.schedule[k] ? p.a.schedule[k]!.payment + p.a.schedule[k]!.insurance : 0), 0));
+      const outflows = Array.from({ length: longest }, (_, k) =>
+        parts.reduce(
+          (s, p) => s + (p.a.schedule[k] ? p.a.schedule[k]!.payment + p.a.schedule[k]!.insurance : 0),
+          0,
+        ),
+      );
       const borrowed = sum(parts.map((p) => p.principal));
       const interest = sum(parts.map((p) => p.a.totalInterest));
       const insurance = sum(parts.map((p) => p.a.totalInsurance));
@@ -66,7 +89,9 @@ export function computeSimulation(sim: SimulationInput, date: string, firstTimeB
         years: y || Math.max(...sim.loans.map((l) => l.years)),
         monthlyWithoutInsurance: sum(parts.map((p) => p.a.monthlyPayment)),
         monthlyWithInsurance: cents(outflows[0] ?? 0),
-        totalInterest: interest, totalInsurance: insurance, creditCost: cents(interest + insurance),
+        totalInterest: interest,
+        totalInsurance: insurance,
+        creditCost: cents(interest + insurance),
         taegPercent: taeg(borrowed, outflows),
       });
     }

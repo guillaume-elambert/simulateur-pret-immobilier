@@ -11,7 +11,10 @@ export function taeg(net: Cents, outflows: readonly number[]): number | null {
     const v = new D(1).div(new D(1).plus(i));
     let f = new D(1);
     let acc = new D(0);
-    for (const p of outflows) { f = f.mul(v); acc = acc.plus(f.mul(p)); }
+    for (const p of outflows) {
+      f = f.mul(v);
+      acc = acc.plus(f.mul(p));
+    }
     return acc;
   };
   let lo = new D(0);
@@ -19,7 +22,8 @@ export function taeg(net: Cents, outflows: readonly number[]): number | null {
   if (pv(lo).lt(net)) return null; // payments never repay what was received
   for (let k = 0; k < 70; k++) {
     const mid = lo.plus(hi).div(2);
-    if (pv(mid).gt(net)) lo = mid; else hi = mid;
+    if (pv(mid).gt(net)) lo = mid;
+    else hi = mid;
   }
   return new D(1).plus(lo.plus(hi).div(2)).pow(12).minus(1).mul(100).toDecimalPlaces(4).toNumber();
 }
