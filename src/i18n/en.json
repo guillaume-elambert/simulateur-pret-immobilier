@@ -136,7 +136,16 @@
     "rge": "Works carried out by RGE-qualified companies",
     "ecoGlobal": "Global-renovation conditions met (audit, 2-class gain)",
     "includeEco": "Include the eco-PTZ in the financing plan",
-    "includeEcoHelp": "Only taken into account if eligible. These works are then removed from the cost used for the PTZ."
+    "includeEcoHelp": "Only taken into account if eligible. These works are then removed from the cost used for the PTZ.",
+    "mprTitle": "MaPrimeRénov' (large-scale renovation)",
+    "mprIncome": "Household reference tax income, year N-1 (€)",
+    "mprWorks": "Eligible works excl. VAT (€)",
+    "dpeBefore": "EPC class before works",
+    "insulationPosts": "Insulation posts done (walls, floors, roof, windows)",
+    "over15Years": "Dwelling built more than 15 years ago",
+    "fossil": "Fossil heating or hot water kept after works",
+    "includeMpr": "Count the grant in my plan (cash advance)",
+    "includeMprHelp": "The grant is paid after the works: it is not deducted from the loan but shown as cash to advance."
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -199,7 +208,8 @@
     "eligible": "Eligible",
     "notEligible": "Not eligible",
     "notYet": "Evaluation coming (milestone M3)",
-    "duringDeferral": "{{amount}} during the deferral"
+    "duringDeferral": "{{amount}} during the deferral",
+    "cashAdvance": "Grant paid after works, to advance: {{amount}} (not deducted from the loan)."
   },
   "wizard": {
     "title": "Where to store your simulations?",
@@ -253,7 +263,8 @@
     "name": {
       "ptz": "PTZ",
       "al_pret_accession": "Action Logement home-purchase loan",
-      "eco_ptz": "Eco-PTZ"
+      "eco_ptz": "Eco-PTZ",
+      "maprimerenov_ampleur": "MaPrimeRénov' large-scale renovation"
     },
     "ptz": {
       "usage": "The PTZ is reserved for main homes.",
@@ -309,6 +320,39 @@
       "step_amount": "Amount = lowest of the works cost ({{works}} €) and the category ceiling ({{ceiling}} €): {{amount}} €.",
       "step_loan": "0 % loan over {{years}} years, no income condition.",
       "step_ptz_cost": "Works financed by the eco-PTZ are excluded from the PTZ operation cost."
+    },
+    "mpr": {
+      "usage": "MaPrimeRénov' is for a main residence only.",
+      "not_existing": "It finances the renovation of an existing dwelling.",
+      "too_recent": "The dwelling must be over {{years}} years old.",
+      "need_age": "Tell us whether the dwelling is over 15 years old.",
+      "rge": "Works must be carried out by RGE-qualified companies.",
+      "need_rge": "Tell us whether the works are carried out by RGE-qualified companies.",
+      "dpe_before": "The dwelling must be rated E, F or G before works.",
+      "need_dpe_before": "Enter the EPC class before works.",
+      "need_dpe_after": "Enter the EPC class targeted after works.",
+      "gain": "Works must gain at least {{min}} EPC classes.",
+      "posts": "At least {{min}} insulation posts are required.",
+      "need_posts": "Enter the number of insulation posts done.",
+      "fossil": "A house can no longer keep fossil heating or hot water since 2026-09-01.",
+      "need_fossil": "Tell us whether fossil heating or hot water is kept.",
+      "need_works": "Enter the works amount excl. VAT.",
+      "need_occupants": "Enter the number of people in the household.",
+      "need_income": "Enter the reference tax income for year N-1.",
+      "need_department": "Pick the commune to know the scale (Île-de-France or not).",
+      "rule_not_in_force": "The scale is not encoded for {{date}}.",
+      "step_colour": "Income {{rfr}} € ($t(aid.mpr.zone, {\"context\": \"{{zone}}\"})): category $t(aid.mpr.colour, {\"context\": \"{{colour}}\"}).",
+      "step_amount": "Expense retained {{expense}} € (works {{works}} € excl. VAT, ceiling {{ceiling}} € for {{gain}} classes gained) × {{rate}} % = {{amount}} €.",
+      "step_after_works": "Paid in one go after the final claim: the works must be advanced.",
+      "step_2027": "2027 rules not confirmed: the budget is voted, the rules are not.",
+      "colour_blue": "Blue (very low income)",
+      "colour_yellow": "Yellow (low income)",
+      "colour_purple": "Purple (middle income)",
+      "colour_pink": "Pink (higher income)",
+      "zone_idf": "Île-de-France",
+      "zone_outsideIdf": "outside Île-de-France",
+      "colour": "",
+      "zone": ""
     }
   }
 }

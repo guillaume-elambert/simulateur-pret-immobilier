@@ -136,7 +136,16 @@
     "rge": "Travaux réalisés par des entreprises RGE",
     "ecoGlobal": "Conditions de la rénovation globale remplies (audit, gain de 2 classes)",
     "includeEco": "Inclure l'éco-PTZ dans le plan de financement",
-    "includeEcoHelp": "Pris en compte seulement s'il est éligible. Ces travaux sont alors retirés du coût retenu pour le PTZ."
+    "includeEcoHelp": "Pris en compte seulement s'il est éligible. Ces travaux sont alors retirés du coût retenu pour le PTZ.",
+    "mprTitle": "MaPrimeRénov' (rénovation d'ampleur)",
+    "mprIncome": "Revenu fiscal de référence N-1 du foyer (€)",
+    "mprWorks": "Travaux éligibles HT (€)",
+    "dpeBefore": "Classe DPE avant travaux",
+    "insulationPosts": "Postes d'isolation traités (murs, planchers bas, toiture, fenêtres)",
+    "over15Years": "Logement construit il y a plus de 15 ans",
+    "fossil": "Chauffage ou eau chaude fossile conservé après travaux",
+    "includeMpr": "Compter la prime dans mon plan (avance de trésorerie)",
+    "includeMprHelp": "La prime est versée après les travaux : elle n'est pas déduite de l'emprunt mais signalée comme somme à avancer."
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -199,7 +208,8 @@
     "eligible": "Éligible",
     "notEligible": "Non éligible",
     "notYet": "Évaluation à venir (jalon M3)",
-    "duringDeferral": "{{amount}} pendant le différé"
+    "duringDeferral": "{{amount}} pendant le différé",
+    "cashAdvance": "Aide versée après travaux à avancer : {{amount}} (non déduite de l'emprunt)."
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",
@@ -253,7 +263,8 @@
     "name": {
       "ptz": "PTZ",
       "al_pret_accession": "Prêt accession Action Logement",
-      "eco_ptz": "Éco-PTZ"
+      "eco_ptz": "Éco-PTZ",
+      "maprimerenov_ampleur": "MaPrimeRénov' rénovation d'ampleur"
     },
     "ptz": {
       "usage": "Le PTZ est réservé à la résidence principale.",
@@ -309,6 +320,39 @@
       "step_amount": "Montant = plus petit du coût des travaux ({{works}} €) et du plafond de la catégorie ({{ceiling}} €) : {{amount}} €.",
       "step_loan": "Prêt à 0 % sur {{years}} ans, sans condition de ressources.",
       "step_ptz_cost": "Les travaux financés par l'éco-PTZ sont exclus du coût d'opération du PTZ."
+    },
+    "mpr": {
+      "usage": "MaPrimeRénov' est réservée à la résidence principale.",
+      "not_existing": "Elle finance la rénovation d'un logement existant.",
+      "too_recent": "Le logement doit avoir plus de {{years}} ans.",
+      "need_age": "Indiquez si le logement a plus de 15 ans.",
+      "rge": "Les travaux doivent être réalisés par des entreprises RGE.",
+      "need_rge": "Indiquez si les travaux sont réalisés par des entreprises RGE.",
+      "dpe_before": "Le logement doit être classé E, F ou G avant travaux.",
+      "need_dpe_before": "Indiquez la classe DPE avant travaux.",
+      "need_dpe_after": "Indiquez la classe DPE visée après travaux.",
+      "gain": "Les travaux doivent faire gagner au moins {{min}} classes DPE.",
+      "posts": "Il faut traiter au moins {{min}} postes d'isolation.",
+      "need_posts": "Indiquez le nombre de postes d'isolation traités.",
+      "fossil": "Une maison individuelle ne peut plus garder de chauffage ou d'eau chaude fossile depuis le 01/09/2026.",
+      "need_fossil": "Indiquez si un chauffage ou une eau chaude fossile est conservé.",
+      "need_works": "Indiquez le montant des travaux HT.",
+      "need_occupants": "Indiquez le nombre de personnes du foyer.",
+      "need_income": "Indiquez le revenu fiscal de référence N-1.",
+      "need_department": "Choisissez la commune pour connaître le barème (Île-de-France ou non).",
+      "rule_not_in_force": "Le barème n'est pas encodé pour la date {{date}}.",
+      "step_colour": "Revenu {{rfr}} € ($t(aid.mpr.zone, {\"context\": \"{{zone}}\"})) : catégorie $t(aid.mpr.colour, {\"context\": \"{{colour}}\"}).",
+      "step_amount": "Dépense retenue {{expense}} € (travaux {{works}} € HT, plafond {{ceiling}} € pour {{gain}} classes gagnées) × {{rate}} % = {{amount}} €.",
+      "step_after_works": "Versée en une fois après la demande de solde : les travaux sont à avancer.",
+      "step_2027": "Règles 2027 non confirmées : le budget est voté, pas les règles.",
+      "colour_blue": "Bleu (très modeste)",
+      "colour_yellow": "Jaune (modeste)",
+      "colour_purple": "Violet (intermédiaire)",
+      "colour_pink": "Rose (supérieur)",
+      "zone_idf": "Île-de-France",
+      "zone_outsideIdf": "hors Île-de-France",
+      "colour": "",
+      "zone": ""
     }
   }
 }

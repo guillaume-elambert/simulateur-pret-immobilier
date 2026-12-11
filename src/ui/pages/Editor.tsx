@@ -415,6 +415,68 @@ export function Editor({ id }: { id: string }) {
             selected={data.selectedAids}
             onChange={(next) => update({ selectedAids: next })}
           />
+          <h4>{t('editor.mprTitle')}</h4>
+          <Euro
+            label={t('editor.mprIncome')}
+            cents={data.referenceIncomeN1Cents ?? 0}
+            onChange={(c) => update({ referenceIncomeN1Cents: c || undefined })}
+          />
+          <Euro
+            label={t('editor.mprWorks')}
+            cents={data.mprWorksHtCents ?? 0}
+            onChange={(c) => update({ mprWorksHtCents: c || undefined })}
+          />
+          <label className="field">
+            <span>{t('editor.dpeBefore')}</span>
+            <select
+              value={data.dpeBeforeWorks ?? ''}
+              onChange={(e) =>
+                update({ dpeBeforeWorks: (e.target.value || undefined) as SimulationInput['dpeBeforeWorks'] })
+              }
+            >
+              <option value="">{t('editor.unknown')}</option>
+              {['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>{t('editor.insulationPosts')}</span>
+            <select
+              value={data.insulationPosts ?? ''}
+              onChange={(e) =>
+                update({ insulationPosts: e.target.value === '' ? undefined : Number(e.target.value) })
+              }
+            >
+              <option value="">{t('editor.unknown')}</option>
+              {[0, 1, 2, 3, 4].map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Tri
+            label={t('editor.over15Years')}
+            value={data.dwellingOver15Years}
+            onChange={(v) => update({ dwellingOver15Years: v })}
+          />
+          {data.propertyType === 'house' && (
+            <Tri
+              label={t('editor.fossil')}
+              value={data.fossilHeatingAfterWorks}
+              onChange={(v) => update({ fossilHeatingAfterWorks: v })}
+            />
+          )}
+          <AidToggle
+            id="maprimerenov_ampleur"
+            label={t('editor.includeMpr')}
+            help={t('editor.includeMprHelp')}
+            selected={data.selectedAids}
+            onChange={(next) => update({ selectedAids: next })}
+          />
           <h4>{t('editor.loans')}</h4>
           {data.loans.map((l, i) => (
             <div key={l.id} className="card inner">

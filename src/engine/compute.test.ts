@@ -433,3 +433,83 @@ describe('eco-PTZ in the plan and its effect on the PTZ cost', () => {
     ).toBe(true);
   });
 });
+
+describe("MaPrimeRénov' in the plan and eco-PTZ cap", () => {
+  const bank = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 20,
+    annualRatePercent: 3.5,
+    insuranceRatePercent: 0,
+  } as const;
+  const mprSim = (over: Partial<SimulationInput> = {}) =>
+    sim({
+      acquisition: 'existing',
+      propertyType: 'apartment',
+      communeInsee: '33063',
+      priceCents: 15_000_000,
+      worksCents: 5_000_000,
+      contributionCents: 0,
+      loans: [bank],
+      comparedYears: [20],
+      occupants: 1,
+      referenceIncomeN1Cents: 1_736_300,
+      dwellingOver15Years: true,
+      dpeBeforeWorks: 'F',
+      dpeAfterWorks: 'D',
+      insulationPosts: 2,
+      rgeContractors: true,
+      mprWorksHtCents: 4_000_000,
+      ...over,
+    });
+  const mprOf = (c: ReturnType<typeof computeSimulation>) =>
+    c.aids.find((a) => a.id === 'maprimerenov_ampleur')!;
+
+  it('computes the grant (blue, 40 000 € HT capped at 30 000 € x 80 % = 24 000 €) without touching the loan', () => {
+    const off = computeSimulation(mprSim(), '2026-12-11', { zone: 'B1' });
+    const on = computeSimulation(mprSim({ selectedAids: ['maprimerenov_ampleur'] }), '2026-12-11', {
+      zone: 'B1',
+    });
+    expect(mprOf(off).amount).toBe(2_400_000);
+    expect(off.cashAdvance).toBe(0);
+    expect(on.cashAdvance).toBe(2_400_000); // paid after works: cash to advance
+    expect(on.plan.remainingToFinance).toBe(off.plan.remainingToFinance); // never deducted from the loan
+    expect(on.rows[0]!.monthlyWithoutInsurance).toBe(off.rows[0]!.monthlyWithoutInsurance);
+  });
+  it('adds nothing to the cash advance when the grant is not eligible or only evaluated', () => {
+    expect(
+      computeSimulation(
+        mprSim({ selectedAids: ['maprimerenov_ampleur'], rgeContractors: false }),
+        '2026-12-11',
+        { zone: 'B1' },
+      ).cashAdvance,
+    ).toBe(0);
+    expect(
+      computeSimulation(
+        mprSim({ selectedAids: ['maprimerenov_ampleur'], referenceIncomeN1Cents: undefined }),
+        '2026-12-11',
+        { zone: 'B1' },
+      ).cashAdvance,
+    ).toBe(0);
+  });
+  it('caps the eco-PTZ at the works of the project (25 000 € entered, 10 000 € of works -> 10 000 €)', () => {
+    const c = computeSimulation(
+      sim({
+        acquisition: 'existing',
+        communeInsee: undefined,
+        worksCents: 1_000_000,
+        loans: [bank],
+        comparedYears: [20],
+        dwellingOver2Years: true,
+        rgeContractors: true,
+        ecoWorksCategory: 'two',
+        ecoWorksCents: 2_500_000,
+        selectedAids: ['eco_ptz'],
+      }),
+      '2026-12-11',
+      {},
+    );
+    expect(c.aids.find((a) => a.id === 'eco_ptz')!.amount).toBe(1_000_000);
+  });
+});

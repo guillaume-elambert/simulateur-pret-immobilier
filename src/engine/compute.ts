@@ -9,6 +9,8 @@ import type { AidResult } from '../rules/aid';
 import { evaluatePtz } from '../rules/ptz';
 import { evaluateActionLogementAccession } from '../rules/actionLogement';
 import { evaluateEcoPtz } from '../rules/ecoPtz';
+import { evaluateMprAmpleur } from '../rules/maprimerenov';
+import { departmentOf } from '../rules/fees';
 import type { Zone } from '../geo/search';
 import { taeg } from './taeg';
 
@@ -36,6 +38,8 @@ export interface Computation {
   plan: Plan;
   rows: DurationRow[];
   aids: AidResult[];
+  /** Grants paid after the works that the user chose: cash to advance (never deducted from the amount to borrow). */
+  cashAdvance: Cents;
 }
 
 /** Pure: everything derived from inputs + rules + reference date (ADR-016). Nothing here is ever persisted. */
@@ -61,7 +65,9 @@ export function computeSimulation(
     usage: sim.usage,
     acquisition: sim.acquisition,
     category: sim.ecoWorksCategory,
-    worksCents: sim.ecoWorksCents === undefined ? undefined : cents(sim.ecoWorksCents),
+    // The eco-PTZ cannot finance more works than the project contains.
+    worksCents:
+      sim.ecoWorksCents === undefined ? undefined : cents(Math.min(sim.ecoWorksCents, sim.worksCents)),
     dwellingOver2Years: sim.dwellingOver2Years,
     rgeContractors: sim.rgeContractors,
     globalConditionsMet: sim.ecoGlobalConditionsMet,
@@ -111,7 +117,30 @@ export function computeSimulation(
       : chosen('al_pret_accession') && manualAl
         ? { ...al, reasons: [...al.reasons, { code: 'al.manual_loan_present' }] }
         : al;
-  const aids = [ptz, alResult, eco];
+  const mpr = evaluateMprAmpleur({
+    usage: sim.usage,
+    acquisition: sim.acquisition,
+    propertyType: sim.propertyType,
+    department: sim.communeInsee ? departmentOf(sim.communeInsee) : undefined,
+    occupants: sim.occupants,
+    referenceIncomeN1Cents:
+      sim.referenceIncomeN1Cents === undefined ? undefined : cents(sim.referenceIncomeN1Cents),
+    dwellingOver15Years: sim.dwellingOver15Years,
+    dpeBeforeWorks: sim.dpeBeforeWorks,
+    dpeAfterWorks: sim.dpeAfterWorks,
+    insulationPosts: sim.insulationPosts,
+    rgeContractors: sim.rgeContractors,
+    fossilHeatingAfterWorks: sim.fossilHeatingAfterWorks,
+    worksHtCents: sim.mprWorksHtCents === undefined ? undefined : cents(sim.mprWorksHtCents),
+    date,
+  });
+  const aids = [ptz, alResult, eco, mpr];
+  // SPEC 5.3: a grant paid after the works is a cash advance, not a deduction from the loan.
+  const cashAdvance = sum(
+    aids
+      .filter((a) => chosen(a.id) && a.eligible === true && a.amount && !a.loan && a.paidAt === 'after_works')
+      .map((a) => a.amount!),
+  );
   // Chosen, eligible aids enter the plan as fixed loans (ids that are not UUIDs mark synthetic loans).
   const aidKind: Record<string, SimulationInput['loans'][number]['kind']> = {
     ptz: 'ptz',
@@ -212,7 +241,7 @@ export function computeSimulation(
       });
     }
   }
-  return { fees, projectCostComplete, plan, rows, aids };
+  return { fees, projectCostComplete, plan, rows, aids, cashAdvance };
 }
 
 function household(sim: SimulationInput, monthly: Cents, years: number, date: string) {

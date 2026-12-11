@@ -1,0 +1,91 @@
+{
+  "id": "maprimerenov_ampleur",
+  "kind": "grant",
+  "label": {
+    "fr": "MaPrimeRénov' rénovation d'ampleur (parcours accompagné)",
+    "en": "MaPrimeRénov' large-scale renovation"
+  },
+  "versions": [
+    {
+      "validFrom": "2026-02-23",
+      "validTo": null,
+      "verifiedAt": "2026-12-11",
+      "confidence": "official",
+      "sources": [
+        {
+          "title": "Service-Public F35083 : MaPrimeRénov' (vérifié le 01/09/2026)",
+          "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F35083",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "France Rénov' : MaPrimeRénov' rénovation d'ampleur",
+          "url": "https://france-renov.gouv.fr/aides/maprimerenov-renovation-ampleur",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "France Rénov' : barème des ressources",
+          "url": "https://france-renov.gouv.fr/bareme",
+          "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "Ministère : réouverture du guichet MaPrimeRénov' (23/02/2026)",
+          "url": "https://www.ecologie.gouv.fr/actualites/reouverture-du-guichet-maprimerenov",
+          "retrievedAt": "2026-12-11"
+        }
+      ],
+      "notes": [
+        "Barème de ressources : seuils d'une personne recoupés entre Service-Public et France Rénov' (la page barème n'a livré que ceux-ci) ; les autres tailles de foyer viennent de la seule page Service-Public : à recouper.",
+        "Dossier ouvert depuis le 2026-02-23 (guichet fermé du 2026-01-01 au 2026-02-22). Règles 2027 non confirmées : le budget 2027 est voté, pas les règles.",
+        "Le coefficient DPE de l'électricité passe de 1,9 à 1,7 le 2027-01-01 : peut faire sortir un logement des classes E, F, G.",
+        "Revenu retenu : RFR de l'année N-1 (2025 pour une demande en 2026), différent du N-2 utilisé par le PTZ.",
+        "Non appliqués : plafond du total des aides en % du TTC (100/90/80/50 %), prise en charge de Mon Accompagnateur Rénov' (100/80/40/20 %, 2 000 € max), pourcentage d'avance (non donné pour l'ampleur), étape 2 facultative, bonus.",
+        "Prime versée en une fois après la demande de solde (délai d'instruction environ 6 mois, secondary) : avance de trésorerie à prévoir.",
+        "Depuis le 2026-09-01, une maison individuelle ne peut plus garder ni installer de chauffage ou d'eau chaude fossile.",
+        "Le parcours MaPrimeRénov' par geste n'est pas modélisé : fermeture des dossiers 2027 rapportée par la presse seulement (secondary).",
+        "Composition de l'Île-de-France (départements 75, 77, 78, 91, 92, 93, 94, 95) : fait géographique, non issu d'un texte lu pour ce calcul."
+      ],
+      "parameters": {
+        "ratesPercent": {
+          "blue": 80,
+          "yellow": 60,
+          "purple": 45,
+          "pink": 10
+        },
+        "expenseCeilingsHtCents": {
+          "gain2": 3000000,
+          "gain3plus": 4000000
+        },
+        "minAgeYears": 15,
+        "eligibleDpeBefore": ["E", "F", "G"],
+        "minClassGain": 2,
+        "minInsulationPosts": 2,
+        "idfDepartments": ["75", "77", "78", "91", "92", "93", "94", "95"],
+        "incomeCeilingsCents": {
+          "outsideIdf": {
+            "blue": [1736300, 2539300, 3054000, 3567600, 4083500],
+            "yellow": [2225900, 3255300, 3914800, 4573500, 5234800],
+            "purple": [3118500, 4584200, 5519600, 6455000, 7390700]
+          },
+          "idf": {
+            "blue": [2403100, 3527000, 4235700, 4945500, 5658000],
+            "yellow": [2925300, 4293300, 5156400, 6020800, 6887700],
+            "purple": [4085100, 6005100, 7184600, 8456200, 9681700]
+          }
+        },
+        "extraPersonCents": {
+          "outsideIdf": {
+            "blue": 515100,
+            "yellow": 659800,
+            "purple": 935700
+          },
+          "idf": {
+            "blue": 711600,
+            "yellow": 866300,
+            "purple": 1225700
+          }
+        }
+      },
+      "paidAt": "after_works"
+    }
+  ]
+}

@@ -60,6 +60,13 @@ export const SimulationInputSchema = z
     dwellingOver2Years: z.boolean().optional(),
     rgeContractors: z.boolean().optional(),
     ecoGlobalConditionsMet: z.boolean().optional(),
+    /** MaPrimeRénov' (large-scale renovation) inputs. */
+    referenceIncomeN1Cents: cents.optional(),
+    dwellingOver15Years: z.boolean().optional(),
+    dpeBeforeWorks: z.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G']).optional(),
+    insulationPosts: z.number().int().min(0).max(4).optional(),
+    fossilHeatingAfterWorks: z.boolean().optional(),
+    mprWorksHtCents: cents.optional(),
     /** Number of people who will live in the home (PTZ ceilings, family coefficient). */
     occupants: z.number().int().min(1).max(12).optional(),
     /** Sum of the RFR (year N-2) of every occupant. */

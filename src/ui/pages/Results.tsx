@@ -61,6 +61,9 @@ export function Results({ id }: { id: string }) {
             {t('results.remainingToFinance')} : {eur(c.plan.remainingToFinance)}
             {c.plan.surplus > 0 && ` · ${t('results.surplus')} : ${eur(c.plan.surplus)}`}
           </p>
+          {c.cashAdvance > 0 && (
+            <p className="muted">{t('results.cashAdvance', { amount: eur(c.cashAdvance) })}</p>
+          )}
         </div>
         <div className="card">
           <h3>{t('results.credit')}</h3>
@@ -191,23 +194,14 @@ export function Results({ id }: { id: string }) {
                   </p>
                 </details>
               </td>
-              <td>↻ {t('results.loan')}</td>
+              <td>
+                {a.id.startsWith('maprimerenov') ? `✓ ${t('results.grant')}` : `↻ ${t('results.loan')}`}
+              </td>
               <td className="num">{a.amount === null ? tbc : eur(a.amount)}</td>
               <td>
                 {a.eligible === true && <span className="badge sage">{t('results.eligible')}</span>}
                 {a.eligible === false && <span className="badge">{t('results.notEligible')}</span>}
                 {a.eligible === null && <span className="badge amber">{t('results.tbcStatus')}</span>}
-              </td>
-            </tr>
-          ))}
-          {["MaPrimeRénov'"].map((n) => (
-            <tr key={n}>
-              <td>{n}</td>
-              <td>{n === "MaPrimeRénov'" ? `✓ ${t('results.grant')}` : `↻ ${t('results.loan')}`}</td>
-              <td>{tbc}</td>
-              <td>
-                <span className="badge amber">{t('results.tbcStatus')}</span>{' '}
-                <span className="muted">{t('results.notYet')}</span>
               </td>
             </tr>
           ))}
