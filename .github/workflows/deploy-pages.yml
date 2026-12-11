@@ -1,7 +1,18 @@
 name: deploy-pages
-# Manual trigger until GitHub Pages is enabled (build_type=workflow) and the custom domain is set.
-# Once enabled, add `push: { branches: [main] }` below.
+# Deploys on every push to main that changes something the site is built from, or on demand.
+# Docs-only or tooling-only commits do not redeploy (the `ci` workflow still checks every push).
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'vite.config.ts'
+      - 'tsconfig.json'
+      - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 permissions:
   contents: read
