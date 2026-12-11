@@ -186,8 +186,7 @@
     "taeg": "TAEG",
     "debt": "Endettement",
     "comparison": "Comparaison par durée",
-    "chart": "Répartition du remboursement",
-    "chartSoon": "Graphique disponible avec le moteur financier.",
+    "chart": "Graphiques",
     "recap": "Données saisies",
     "sources": "Sources et date de chaque aide affichées avec le moteur d'aides (jalon M3).",
     "projectPartial": "Partiel : frais non calculés (bien neuf, construction, commune non renseignée ou barème hors validité).",
@@ -398,5 +397,20 @@
       "step_amount": "Capital dont les intérêts sur la durée choisie égalent ce total : {{uncapped}} €, plafond {{ceiling}} € : {{amount}} €.",
       "step_loan": "Prêt à {{rate}} % sur {{years}} ans : {{monthly}} € par mois hors assurance."
     }
+  },
+  "chart": {
+    "planTitle": "Emplois et ressources",
+    "uses": "À financer",
+    "resources": "Ressources",
+    "price": "Prix du bien",
+    "works": "Travaux",
+    "fees": "Frais d'acquisition",
+    "contribution": "Apport",
+    "fixed": "Prêts et aides à montant fixé",
+    "remaining": "Reste à emprunter",
+    "monthlyTitle": "Mensualité maximale selon la durée",
+    "costTitle": "Coût du crédit selon la durée",
+    "years": "{{n}} ans",
+    "limit": "Limite : {{limit}} % du revenu"
   }
 }

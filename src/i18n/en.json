@@ -186,8 +186,7 @@
     "taeg": "APR",
     "debt": "Debt ratio",
     "comparison": "Comparison by term",
-    "chart": "Repayment breakdown",
-    "chartSoon": "Chart available with the financial engine.",
+    "chart": "Charts",
     "recap": "Entered data",
     "sources": "Sources and date of each aid are shown with the aid engine (milestone M3).",
     "projectPartial": "Partial: fees not computed (new build, construction, no municipality, or rules out of validity).",
@@ -398,5 +397,20 @@
       "step_amount": "Capital whose interest over the chosen duration equals this total: {{uncapped}} €, ceiling {{ceiling}} €: {{amount}} €.",
       "step_loan": "{{rate}} % loan over {{years}} years: {{monthly}} € a month excluding insurance."
     }
+  },
+  "chart": {
+    "planTitle": "Uses and resources",
+    "uses": "To finance",
+    "resources": "Resources",
+    "price": "Property price",
+    "works": "Works",
+    "fees": "Acquisition costs",
+    "contribution": "Contribution",
+    "fixed": "Fixed-amount loans and aids",
+    "remaining": "Remaining to borrow",
+    "monthlyTitle": "Peak monthly payment by duration",
+    "costTitle": "Credit cost by duration",
+    "years": "{{n}} years",
+    "limit": "Limit: {{limit}} % of income"
   }
 }

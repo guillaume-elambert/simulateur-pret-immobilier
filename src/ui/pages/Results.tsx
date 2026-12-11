@@ -7,6 +7,9 @@ import { href } from '../router';
 import { formatEuros } from '../money';
 import { useCommunes } from '../../geo/snapshot';
 import { zoneLabel } from '../CommunePicker';
+import { hcsfLimits } from '../../rules/hcsf';
+import { BarChart } from '../charts/BarChart';
+import { StackedBars } from '../charts/StackedBars';
 
 export function Results({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
@@ -33,6 +36,17 @@ export function Results({ id }: { id: string }) {
   const pct = (v: number | null) =>
     v === null ? tbc : `${new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(v)} %`;
   const last = c.rows[c.rows.length - 1];
+  // Monthly burden the bank would accept at the HCSF debt-ratio limit (same basis as the debt ratio column).
+  const limits = hcsfLimits(iso, data.acquisition !== 'existing');
+  const income = data.netMonthlyIncomeCents ?? 0;
+  const limitCents =
+    limits && income > 0
+      ? Math.round((income * limits.maxDebtRatioPercent) / 100) - (data.existingMonthlyDebtCents ?? 0)
+      : 0;
+  const monthlyLimit =
+    limitCents > 0
+      ? { value: limitCents, label: t('chart.limit', { limit: limits!.maxDebtRatioPercent }) }
+      : null;
 
   return (
     <section>
@@ -238,11 +252,11 @@ export function Results({ id }: { id: string }) {
                   {r.peakMonthlyWithInsurance !== r.monthlyWithInsurance && (
                     <div className="muted">
                       {t('results.duringDeferral', { amount: eur(r.monthlyWithInsurance) })}
-                      {r.postWorksMonthly > 0 && (
-                        <span className="muted block">
-                          {t('results.afterWorks', { amount: eur(r.postWorksMonthly) })}
-                        </span>
-                      )}
+                    </div>
+                  )}
+                  {r.postWorksMonthly > 0 && (
+                    <div className="muted">
+                      {t('results.afterWorks', { amount: eur(r.postWorksMonthly) })}
                     </div>
                   )}
                 </td>
@@ -272,8 +286,70 @@ export function Results({ id }: { id: string }) {
       <p className="muted">{t('results.taegNote')}</p>
 
       <h3>{t('results.chart')}</h3>
-      <div className="card">
-        <p className="muted">{t('results.chartSoon')}</p>
+      <div className="charts-grid">
+        <div className="card">
+          <h4>{t('chart.planTitle')}</h4>
+          <StackedBars
+            title={t('chart.planTitle')}
+            format={eur}
+            rows={[
+              {
+                label: t('chart.uses'),
+                segments: [
+                  {
+                    tone: 0,
+                    label: t('chart.price'),
+                    value: c.plan.projectCost - (c.fees?.total ?? 0) - data.worksCents,
+                  },
+                  { tone: 3, label: t('chart.works'), value: data.worksCents },
+                  { tone: 4, label: t('chart.fees'), value: c.fees?.total ?? 0 },
+                ],
+              },
+              {
+                label: t('chart.resources'),
+                segments: [
+                  { tone: 1, label: t('chart.contribution'), value: data.contributionCents },
+                  {
+                    tone: 4,
+                    label: t('chart.fixed'),
+                    value: Math.max(
+                      0,
+                      c.plan.financingNeed +
+                        c.plan.surplus -
+                        c.plan.remainingToFinance -
+                        data.contributionCents,
+                    ),
+                  },
+                  { tone: 2, label: t('chart.remaining'), value: c.plan.remainingToFinance },
+                ],
+              },
+            ]}
+          />
+        </div>
+        {c.rows.length > 0 && (
+          <div className="card">
+            <h4>{t('chart.monthlyTitle')}</h4>
+            <BarChart
+              title={t('chart.monthlyTitle')}
+              format={eur}
+              bars={c.rows.map((r) => ({
+                label: t('chart.years', { n: r.years }),
+                value: r.peakMonthlyWithInsurance + r.postWorksMonthly,
+              }))}
+              reference={monthlyLimit}
+            />
+          </div>
+        )}
+        {c.rows.length > 0 && (
+          <div className="card">
+            <h4>{t('chart.costTitle')}</h4>
+            <BarChart
+              title={t('chart.costTitle')}
+              format={eur}
+              bars={c.rows.map((r) => ({ label: t('chart.years', { n: r.years }), value: r.creditCost }))}
+            />
+          </div>
+        )}
       </div>
     </section>
   );

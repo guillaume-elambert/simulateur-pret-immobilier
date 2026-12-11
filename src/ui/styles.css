@@ -7,6 +7,7 @@
   --sage: #6b8f71;
   --border: #e8ddd0;
   --amber: #c98a1b;
+  --blue: #4f7596;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -19,6 +20,7 @@
     --sage: #8fb296;
     --border: #43342c;
     --amber: #e0a93f;
+    --blue: #86abc9;
   }
 }
 :root[data-theme='dark'] {
@@ -30,6 +32,7 @@
   --sage: #8fb296;
   --border: #43342c;
   --amber: #e0a93f;
+  --blue: #86abc9;
   color-scheme: dark;
 }
 :root[data-theme='light'] {
@@ -351,4 +354,92 @@ td {
 }
 .selected {
   margin: 0.25rem 0;
+}
+
+/* Charts (ADR-004): plain SVG, colours from theme variables. */
+.chart {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+}
+.chart-figure {
+  margin: 0;
+}
+.chart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.chart-axis {
+  fill: var(--muted);
+  font-size: 13px;
+}
+.chart-value {
+  fill: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.chart-ref {
+  stroke: var(--amber);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+.chart-ref-label {
+  fill: var(--amber);
+  font-size: 13px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.seg-0 {
+  fill: var(--primary);
+  background: var(--primary);
+}
+.seg-1 {
+  fill: var(--sage);
+  background: var(--sage);
+}
+.seg-2 {
+  fill: var(--amber);
+  background: var(--amber);
+}
+.seg-3 {
+  fill: var(--muted);
+  background: var(--muted);
+}
+.seg-4 {
+  fill: var(--blue);
+  background: var(--blue);
+}
+.chart-legends {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+.swatch {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+.charts-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
 }
