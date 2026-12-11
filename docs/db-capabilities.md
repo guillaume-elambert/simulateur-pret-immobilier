@@ -61,5 +61,9 @@ Chaque téléchargement est annoncé (nom, source, taille) avant exécution, pla
 6. **Contenu mixte** depuis une page https : `localhost`, `127.0.0.1`, IP LAN, Chrome/Firefox/Safari.
 7. **Supabase** : non testé en local ; CI GitHub Actions (`supabase/setup-cli` épinglé + `supabase start`) en M1/M5, ou projet cloud Free si l'utilisateur en crée un.
 
-## 5. Résultats M0b
-*(à compléter après les essais)*
+## 5. Résultats M0b (2026-12-11, partiels)
+Binaires officiels vérifiés par SHA-256 (PocketBase 0.40.6 darwin_arm64 ; sqld 0.24.32 aarch64-apple-darwin), instances locales sur 127.0.0.1, navigateur = volet intégré de l'app (Chromium 156).
+- **PocketBase ✔** : préflight reflète les en-têtes demandés ; règle `x_key` : mauvaise clé = liste 200 vide, create 400, view/update 404 ; **`PATCH` unitaire NON atomique** (200 tours × 8 écritures : 154 tours avec ≥ 2 succès) ; **`POST /api/batch` : exactement 1 succès sur 200 tours** ; `UNIQUE(docId,rev)` seul : 1 succès sur 200 ; **SSE ✔** : événements reçus uniquement avec `options.headers` portant la bonne clé.
+- **sqld ✔** : JWT EdDSA OK (401 sans jeton), DDL idempotent depuis le client OK, **CAS `UPDATE … RETURNING` : exactement 1 succès sur 200 tours**, jeton `ro` refusé en écriture (403), jeton `rw` peut `DROP` (risque confirmé). Préflight : `allow-headers: *` ; **depuis Chromium 156, `Authorization` passe avec ce joker** (contrôle : CORS bien appliqué). Firefox et Safari **non testés**.
+- **Contenu mixte ✘/inconclu** : depuis une page https, tous les `fetch` vers `127.0.0.1`/`localhost` échouent en < 2 ms dans le volet intégré (sans CSP ni message), sans doute blocage LNA de ce navigateur embarqué ; à rejouer dans Chrome/Firefox/Safari réels.
+- **Non fait** : `/beta/listen` sqld, IP LAN, Supabase.
