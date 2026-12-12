@@ -346,7 +346,10 @@
     "bestFirst": "Recommandée",
     "bestFits": "Dans les limites",
     "altLabel": "Alternatives pour {{n}} ans",
-    "altHint": "Les trois meilleures façons de financer cette durée avec vos prêts : un prêt seul ou deux prêts combinés jusqu'à la limite de mensualité. Les mensualités, prêts et graphiques de la page suivent l'alternative choisie."
+    "altHint": "Les trois meilleures façons de financer cette durée avec vos prêts : un prêt seul ou deux prêts combinés jusqu'à la limite de mensualité. Les mensualités, prêts et graphiques de la page suivent l'alternative choisie.",
+    "aidLeftOut": "Non retenue dans cette sous-simulation : le plan est plus avantageux sans elle.",
+    "loanAids": "Aides : {{aids}}",
+    "noLoanAids": "Sans prêt aidé"
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",

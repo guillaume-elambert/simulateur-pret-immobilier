@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SimulationInput } from '../../domain/simulation';
-import { computeAlternatives, computeSimulation } from '../../engine/compute';
+import { computeAlternatives, computeSimulation, selectedAidsFor } from '../../engine/compute';
 import { debtRatioPercent, rankRows } from '../../engine/ratios';
 import { cents } from '../../engine/cents';
 import { alMaxYears } from '../../rules/actionLogement';
@@ -32,6 +32,8 @@ import {
   DataTable,
   Note,
 } from '../kit';
+
+const altKey = (a: { loanIds: string[]; aids: string[] }) => `${a.loanIds.join(',')}|${a.aids.join(',')}`;
 
 export function Results({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
@@ -72,21 +74,33 @@ export function Results({ id }: { id: string }) {
   const commune = data.communeInsee ? communes?.index.byCode.get(data.communeInsee) : undefined;
   const zoneCtx = { zone: commune?.zone ?? null };
   const c0 = computeSimulation(data, iso, zoneCtx);
-  // Duration shown (picked, else the most advisable one) and the three best ways to finance it (ADR-023).
+  // Duration shown (picked, else the most advisable one) and the three best ways to finance it (ADR-023, ADR-024).
   const years0 = (c0.rows.find((r) => r.years === shownYears) ?? rankRows(c0.rows)[0])?.years;
+  const row0 = c0.rows.find((r) => r.years === years0);
   const alts = years0 === undefined ? [] : computeAlternatives(data, iso, zoneCtx, years0);
-  const altSel = alts.find((a) => a.loanIds.join(',') === variantKey) ?? alts[0];
+  const altSel = alts.find((a) => altKey(a) === variantKey) ?? alts[0];
+  const autoAids = data.selectedAids === undefined;
+  // The sub-simulation shown: the chosen alternative, else the shown duration with the aids chosen for it.
+  const simShown: SimulationInput = altSel
+    ? altSel.sim
+    : autoAids && row0
+      ? { ...data, selectedAids: selectedAidsFor(c0, row0.aids) }
+      : data;
   const variantCtx =
     altSel && years0 !== undefined
       ? { ...zoneCtx, variant: { years: years0, loanIds: altSel.loanIds } }
       : zoneCtx;
-  const c = altSel ? computeSimulation(data, iso, variantCtx) : c0;
+  const c = simShown === data ? c0 : computeSimulation(simShown, iso, variantCtx);
+  // Every compared duration keeps the aids chosen for it; the shown one is the sub-simulation above.
+  const allRows = c0.rows.map((r) =>
+    r.years === years0 ? (c.rows.find((x) => x.years === years0) ?? r) : r,
+  );
   // The same simulation with the smoothing flipped: lets the user switch it here and compare both plans.
   const smoothOn = data.smoothDeferral === true;
   const smoothable = c.smoothable;
   const alt =
     smoothable && compareSmooth
-      ? computeSimulation({ ...data, smoothDeferral: !smoothOn }, iso, variantCtx)
+      ? computeSimulation({ ...simShown, smoothDeferral: !smoothOn }, iso, variantCtx)
       : c;
   const withSmooth = smoothOn ? c : alt;
   const withoutSmooth = smoothOn ? alt : c;
@@ -124,16 +138,40 @@ export function Results({ id }: { id: string }) {
       : null;
 
   // No compared term fits under the payment limit: say it loudly. The plan still finances 100 % of the need.
-  const closest = c.rows.length > 0 ? c.rows.reduce((a, b) => (b.shortfall < a.shortfall ? b : a)) : null;
+  const closest = allRows.length > 0 ? allRows.reduce((a, b) => (b.shortfall < a.shortfall ? b : a)) : null;
   const fullFinancingGap =
     closest && closest.shortfall > 0 && c.paymentLimit ? { row: closest, limit: c.paymentLimit } : null;
   const g = c.financingCosts.guarantee;
-  const optimal = c.rows.find((r) => r.alerts.length === 0) ?? null;
-  const ranked = rankRows(c.rows);
+  const optimal = allRows.find((r) => r.alerts.length === 0) ?? null;
+  const ranked = rankRows(allRows);
   const kind = (id: string) => (id.startsWith('maprimerenov') ? t('results.grant') : t('results.loan'));
   // Loan breakdown: the compared duration the user picked, else the best one, else the middle one.
-  const shown = c.rows.find((r) => r.years === years0) ?? ranked[0];
-  const alertBadge = (a: (typeof c.rows)[number]['alerts'][number]) => (
+  const shown = allRows.find((r) => r.years === years0) ?? ranked[0];
+  // Duration picked automatically for PEL / Action Logement, when that aid is part of the shown sub-simulation.
+  const autoYearsOf = (
+    id: string,
+    flag: boolean | undefined,
+    found: number | undefined,
+    pinned: number | undefined,
+  ) => (flag && (shown?.aids.includes(id) ?? false) ? (found ?? pinned ?? null) : null);
+  const pelAutoYears = autoYearsOf(
+    'pel_loan',
+    data.pelYearsAuto,
+    c.pelAuto?.years ?? c0.pelAuto?.years,
+    altSel?.sim.pelYears,
+  );
+  const alAutoYears = autoYearsOf(
+    'al_pret_accession',
+    data.alYearsAuto,
+    c.alAuto?.years ?? c0.alAuto?.years,
+    altSel?.sim.alYears,
+  );
+  const aidsLine = (ids: string[]) =>
+    ids.length === 0
+      ? t('results.noLoanAids')
+      : t('results.loanAids', { aids: ids.map((id) => t(`aid.name.${id}`)).join(' + ') });
+  const loanAid = (a: (typeof c.aids)[number]) => a.loan !== undefined || a.repaidAfterWorks !== undefined;
+  const alertBadge = (a: (typeof allRows)[number]['alerts'][number]) => (
     <Badge key={a.code} tone="amber" icon="alert">
       {a.code === 'debt_ratio'
         ? t('results.alertDebt', { limit: a.limit })
@@ -351,9 +389,9 @@ export function Results({ id }: { id: string }) {
                       placeholder={String(alMaxYears(iso) ?? 25)}
                       onChange={(v) => save({ alYearsAuto: v.auto, alYears: v.years })}
                     />
-                    {c.alAuto && (
+                    {alAutoYears !== null && (
                       <Note as="div">
-                        {t('results.pelAutoNote', { years: t('chart.years', { n: c.alAuto.years }) })}
+                        {t('results.pelAutoNote', { years: t('chart.years', { n: alAutoYears }) })}
                       </Note>
                     )}
                   </>
@@ -368,9 +406,9 @@ export function Results({ id }: { id: string }) {
                       max={pelYearsRange(iso)?.max ?? 15}
                       onChange={(v) => save({ pelYearsAuto: v.auto, pelYears: v.years })}
                     />
-                    {c.pelAuto && (
+                    {pelAutoYears !== null && (
                       <Note as="div">
-                        {t('results.pelAutoNote', { years: t('chart.years', { n: c.pelAuto.years }) })}
+                        {t('results.pelAutoNote', { years: t('chart.years', { n: pelAutoYears }) })}
                       </Note>
                     )}
                   </>
@@ -378,13 +416,19 @@ export function Results({ id }: { id: string }) {
                 {a.eligible === true && (
                   <Switch
                     label={t('results.inPlan')}
-                    checked={data.selectedAids === undefined || data.selectedAids.includes(a.id)}
+                    checked={
+                      data.selectedAids === undefined
+                        ? !loanAid(a) || (shown?.aids.includes(a.id) ?? false)
+                        : data.selectedAids.includes(a.id)
+                    }
                     onChange={(on) => {
-                      const current =
-                        data.selectedAids ?? c.aids.filter((x) => x.eligible === true).map((x) => x.id);
+                      const current = data.selectedAids ?? selectedAidsFor(c, shown?.aids ?? []);
                       saveAids(on ? [...new Set([...current, a.id])] : current.filter((x) => x !== a.id));
                     }}
                   />
+                )}
+                {autoAids && a.eligible === true && loanAid(a) && !(shown?.aids.includes(a.id) ?? false) && (
+                  <Note as="div">{t('results.aidLeftOut')}</Note>
                 )}
               </td>
               <td>
@@ -444,7 +488,7 @@ export function Results({ id }: { id: string }) {
       <Note>{t('results.sources')}</Note>
 
       <SectionTitle>{t('results.comparison')}</SectionTitle>
-      {c.rows.length === 0 ? (
+      {allRows.length === 0 ? (
         <Note>{t('results.noLoanRows')}</Note>
       ) : (
         <DataTable>
@@ -460,10 +504,11 @@ export function Results({ id }: { id: string }) {
             </tr>
           </thead>
           <tbody>
-            {c.rows.map((r) => (
+            {allRows.map((r) => (
               <tr key={r.years} className={shown === r ? 'highlight' : undefined}>
                 <td>
                   <strong>{t('chart.years', { n: r.years })}</strong>
+                  <Note as="div">{aidsLine(r.aids)}</Note>
                   {optimal === r && (
                     <>
                       {' '}
@@ -538,11 +583,11 @@ export function Results({ id }: { id: string }) {
       {shown && shown.loans.length > 0 && (
         <div className="results-loans">
           <SectionTitle>{t('results.loansTitle')}</SectionTitle>
-          {c.rows.length > 1 && (
+          {allRows.length > 1 && (
             <ToggleGroup
               label={t('results.loansDuration')}
               value={String(shown.years)}
-              options={c.rows.map((r) => ({
+              options={allRows.map((r) => ({
                 value: String(r.years),
                 label: t('chart.years', { n: r.years }),
               }))}
@@ -556,13 +601,13 @@ export function Results({ id }: { id: string }) {
             <OptionCards
               label={t('results.altLabel', { n: shown.years })}
               hint={t('results.altHint')}
-              value={(altSel ?? alts[0]!).loanIds.join(',')}
+              value={altKey(altSel ?? alts[0]!)}
               onChange={setVariantKey}
               options={alts.map((a, i) => {
                 const principal = a.row.loans.reduce((acc, l) => acc + l.principal, 0);
                 const used = a.row.loans.filter((l) => a.loanIds.includes(l.id));
                 return {
-                  value: a.loanIds.join(','),
+                  value: altKey(a),
                   title: used.map((l) => loanLabel(l)).join(' + '),
                   lines: [
                     ...(used.length > 1
@@ -571,6 +616,7 @@ export function Results({ id }: { id: string }) {
                             `${eur(l.principal)} (${pct(principal > 0 ? (l.principal / principal) * 100 : 0)}) · ${loanLabelBase(l)}`,
                         )
                       : []),
+                    aidsLine(a.aids),
                     t('results.bestMonthly', {
                       amount: eur(a.row.peakMonthlyWithInsurance + a.row.postWorksMonthly),
                     }),
@@ -598,7 +644,7 @@ export function Results({ id }: { id: string }) {
               })}
             />
           )}
-          {c.rows.length > 1 &&
+          {allRows.length > 1 &&
             (() => {
               const l = shown.loans.find((x) => x.id === c.comparedLoanId);
               // Nothing is substituted when the shown duration is the one typed for that loan.
@@ -777,12 +823,12 @@ export function Results({ id }: { id: string }) {
             ]}
           />
         </Card>
-        {c.rows.length > 0 && (
+        {allRows.length > 0 && (
           <Card title={t('chart.monthlyTitle')}>
             <BarChart
               title={t('chart.monthlyTitle')}
               format={eur}
-              bars={c.rows.map((r) => ({
+              bars={allRows.map((r) => ({
                 label: t('chart.years', { n: r.years }),
                 value: r.peakMonthlyWithInsurance + r.postWorksMonthly,
                 lines:
@@ -794,12 +840,12 @@ export function Results({ id }: { id: string }) {
             />
           </Card>
         )}
-        {c.rows.length > 0 && (
+        {allRows.length > 0 && (
           <Card title={t('chart.costTitle')}>
             <BarChart
               title={t('chart.costTitle')}
               format={eur}
-              bars={c.rows.map((r) => ({
+              bars={allRows.map((r) => ({
                 label: t('chart.years', { n: r.years }),
                 value: r.creditCost,
                 lines: [

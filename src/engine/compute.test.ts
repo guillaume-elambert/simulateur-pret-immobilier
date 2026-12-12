@@ -1398,3 +1398,68 @@ describe('alternatives for one compared duration (ADR-023)', () => {
   it('is empty with a single loan to size', () =>
     expect(computeAlternatives(sim(), '2026-12-11', {}, 20)).toEqual([]));
 });
+
+describe('automatic choice of the loan aids per compared duration (ADR-024)', () => {
+  const L = (id: string, years: number, rate: number) => ({
+    id,
+    kind: 'bank' as const,
+    amountMode: 'remaining' as const,
+    years,
+    annualRatePercent: rate,
+    insuranceRatePercent: 0.3,
+  });
+  const build = () =>
+    sim({
+      id: '44444444-4444-4444-8444-444444444444',
+      communeInsee: '78464',
+      acquisition: 'build',
+      propertyType: 'apartment',
+      priceCents: 35_000_000,
+      worksCents: 0,
+      contributionCents: 10_000_000,
+      netMonthlyIncomeCents: 400_000,
+      firstTimeBuyer: true,
+      privateEmployer10Plus: true,
+      noPropertyLast10Years: true,
+      occupants: 2,
+      referenceIncomeCents: 3_109_600,
+      applicationFeeCents: 200_000,
+      brokerFeeCents: 300_000,
+      pelOpenedOn: '2012-02-16',
+      pelRightsCents: 602_100,
+      pelYears: 15,
+      pelPlanTermReached: true,
+      targetMonthly: { kind: 'ratio', percent: 35 },
+      comparedYears: [15, 20, 25],
+      loans: [
+        L('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 20, 4.05),
+        L('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 25, 4.05),
+      ],
+    });
+  const ctx = { zone: 'B2' as const };
+  const date = '2026-12-12';
+  const score = (r: { shortfall: number; creditCost: number }) => [r.shortfall, r.creditCost];
+  it('every duration is at least as good as with all the aids, or with none of them', () => {
+    const auto = computeSimulation(build(), date, ctx);
+    const all = computeSimulation(
+      { ...build(), selectedAids: ['ptz', 'al_pret_accession', 'pel_loan'] },
+      date,
+      ctx,
+    );
+    const none = computeSimulation({ ...build(), selectedAids: [] }, date, ctx);
+    for (const r of auto.rows) {
+      for (const other of [all, none]) {
+        const o = other.rows.find((x) => x.years === r.years);
+        if (!o) continue;
+        const [a, b] = [score(r), score(o)];
+        expect(a[0]! < b[0]! || (a[0] === b[0] && a[1]! <= b[1]!)).toBe(true);
+      }
+    }
+  });
+  it('rows say which loan aids they keep, and an explicit list is respected as is', () => {
+    const auto = computeSimulation(build(), date, ctx);
+    expect(auto.rows.every((r) => Array.isArray(r.aids))).toBe(true);
+    const manual = computeSimulation({ ...build(), selectedAids: ['ptz'] }, date, ctx);
+    expect(manual.rows.every((r) => r.aids.length === 1 && r.aids[0] === 'ptz')).toBe(true);
+  });
+});
