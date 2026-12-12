@@ -22,7 +22,7 @@ import { buildDecisions } from '../results/decisions';
 import { SECTION_IDS } from '../results/scroll';
 import { adapter } from '../store';
 import { autoInput } from '../summary';
-import { useComputation } from '../engineClient';
+import { EDIT_SETTLE_MS, useComputation } from '../engineClient';
 import { href } from '../router';
 import { formatEuros } from '../money';
 import { useCommunes } from '../../geo/snapshot';
@@ -85,7 +85,10 @@ export function Results({ id }: { id: string }) {
   const zoneCtx = { zone: commune?.zone ?? null };
   // Everything is explored once, in the background: the best sub-simulation of each duration fills the comparison
   // table and the best three of the duration shown below are selectable (ADR-025). The aids are never chosen by the user.
-  const r0Now = useComputation(data ? { sim: autoInput(data), date: iso, ctx: zoneCtx } : null);
+  const r0Now = useComputation(
+    data ? { sim: autoInput(data), date: iso, ctx: zoneCtx } : null,
+    EDIT_SETTLE_MS,
+  );
   // While a new computation runs (smoothing switched...), the previous result stays on screen instead of an empty page.
   const lastR0 = useRef<Computation | undefined>(undefined);
   if (r0Now) lastR0.current = r0Now;

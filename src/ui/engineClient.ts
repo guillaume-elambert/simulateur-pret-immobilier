@@ -1,4 +1,4 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import type { SimulationInput } from '../domain/simulation';
 import { computeSimulation, variantOf, type Computation, type Variant } from '../engine/compute';
 import type { Index, Zone } from '../geo/search';
@@ -76,16 +76,39 @@ export function compute(job: Job): Promise<Computation> {
 }
 
 /**
- * Results of several computations (null = nothing to compute): undefined while a result is not there yet. The page
- * is re-rendered as each one arrives.
+ * The one place where typing, sliders and toggles are waited for: how long the inputs of a computation must stay
+ * unchanged before it starts. Every edit, in any field, restarts the wait, so nothing is recomputed while the user
+ * is still changing values (the simulation itself is saved at once; only the recomputation waits).
  */
-export function useComputations(jobs: (Job | null)[]): (Computation | undefined)[] {
+export const EDIT_SETTLE_MS = 600;
+
+/**
+ * Results of several computations (null = nothing to compute): undefined while a result is not there yet. The page
+ * is re-rendered as each one arrives. With `settleMs`, a change of the jobs only takes effect once they have stayed
+ * the same for that long (the previous results stay on screen meanwhile); the first jobs, and jobs already
+ * computed, apply at once.
+ */
+export function useComputations(jobs: (Job | null)[], settleMs = 0): (Computation | undefined)[] {
   const [, bump] = useReducer((n: number) => n + 1, 0);
-  const keys = jobs.map((j) => (j ? keyOf(j) : null));
+  const [settled, setSettled] = useState(jobs);
+  const wantedKeys = jobs.map((j) => (j ? keyOf(j) : null));
+  const wanted = wantedKeys.join('\n');
+  useEffect(() => {
+    // Nothing on screen yet for a job (first arrival), or already computed: no reason to wait.
+    const firstArrival = jobs.some((j, i) => j !== null && settled[i] == null);
+    if (settleMs === 0 || firstArrival || wantedKeys.every((k) => k === null || cache.has(k))) {
+      setSettled(jobs);
+      return;
+    }
+    const timer = setTimeout(() => setSettled(jobs), settleMs);
+    return () => clearTimeout(timer);
+  }, [wanted]);
+  const active = settleMs === 0 ? jobs : settled;
+  const keys = active.map((j) => (j ? keyOf(j) : null));
   const sig = keys.join('\n');
   useEffect(() => {
     let live = true;
-    jobs.forEach((j, i) => {
+    active.forEach((j, i) => {
       if (j && keys[i] && !cache.has(keys[i]!))
         void compute(j)
           .then(() => live && bump())
@@ -98,8 +121,8 @@ export function useComputations(jobs: (Job | null)[]): (Computation | undefined)
   return keys.map((k) => (k ? cache.get(k) : undefined));
 }
 
-export function useComputation(job: Job | null): Computation | undefined {
-  return useComputations([job])[0];
+export function useComputation(job: Job | null, settleMs = 0): Computation | undefined {
+  return useComputations([job], settleMs)[0];
 }
 
 /**
@@ -115,7 +138,10 @@ export function useSummaries(
   const zoneOf = (d: SimulationInput) => ({
     zone: (d.communeInsee ? index?.byCode.get(d.communeInsee)?.zone : undefined) ?? null,
   });
-  const base = useComputations(datas.map((d) => (d ? { sim: autoInput(d), date, ctx: zoneOf(d) } : null)));
+  const base = useComputations(
+    datas.map((d) => (d ? { sim: autoInput(d), date, ctx: zoneOf(d) } : null)),
+    EDIT_SETTLE_MS,
+  );
   const detail = useComputations(
     datas.map((d, i) => {
       const c = base[i];
