@@ -333,6 +333,7 @@ export function Editor({ id }: { id: string }) {
             <LoansFields loans={data.loans} onChange={(loans) => update({ loans })} />
             <SubTitle>{t('editor.bankDeferralTitle')}</SubTitle>
             <BankDeferralFields
+              compact
               value={data.bankDeferral}
               onChange={(bankDeferral) => update({ bankDeferral })}
             />

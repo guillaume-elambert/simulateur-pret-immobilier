@@ -66,7 +66,7 @@ export interface DurationRow {
     /** Months before moving in: the charges are paid next to the payments during them. */
     months: number;
     /** Deferral of the standard loans (null: none). */
-    kind: 'partial' | 'total' | null;
+    kind: 'partial' | 'total' | 'mixed' | null;
     deferralMonths: number;
     /** Aid loans given the deferral by presumption (the rules do not fix one): to be flagged as uncertain. */
     assumedDeferralAids: string[];
@@ -88,6 +88,12 @@ export interface LoanPart {
   ratePercent: number;
   /** Highest regular monthly payment of this loan, insurance included. */
   monthly: Cents;
+  /** Deferral applied to this loan (null: none) and who set it: the rules (PTZ), the user for this loan, the project, or the loan's own input. */
+  deferral: {
+    kind: 'partial' | 'total';
+    months: number;
+    source: 'rules' | 'item' | 'project' | 'loan';
+  } | null;
 }
 export interface FinancingCosts {
   guarantee: {
@@ -352,15 +358,33 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
   const bd = sim.bankDeferral;
   const bdLoanIds = new Set<string>();
   const bdAidIds = new Set<string>();
+  // Deferral given by the project or by the user to an item (not the ones of the loan itself nor of the rules).
+  const bdApplied = new Map<string, { kind: 'partial' | 'total'; months: number }>();
+  const deferralSource = new Map<string, 'rules' | 'item' | 'project' | 'loan'>();
   const loans: SimulationInput['loans'] = [...sim.loans, ...aidLoans].map((l) => {
-    if (!bd?.kind || !bd.months || l.deferral) return l;
-    if (optionalDeferralIds.has(l.id)) {
-      bdAidIds.add(l.id);
-      return { ...l, deferral: { kind: bd.kind, months: Math.min(bd.months, l.years * 12 - 1) } };
+    const settable = optionalDeferralIds.has(l.id) || l.kind === 'bank';
+    const item = settable ? bd?.items?.[l.id] : undefined;
+    const give = (kind: 'partial' | 'total', months: number, source: 'item' | 'project') => {
+      const applied = { kind, months: Math.min(months, l.years * 12 - 1) };
+      (optionalDeferralIds.has(l.id) ? bdAidIds : bdLoanIds).add(l.id);
+      bdApplied.set(l.id, applied);
+      deferralSource.set(l.id, source);
+      return { ...l, deferral: applied };
+    };
+    if (item) {
+      if (item.kind === 'none') {
+        const { deferral: _own, ...rest } = l;
+        void _own;
+        return rest;
+      }
+      return give(item.kind, item.months ?? bd?.months ?? bd?.delayMonths ?? 12, 'item');
     }
-    if (l.kind !== 'bank') return l;
-    bdLoanIds.add(l.id);
-    return { ...l, deferral: { kind: bd.kind, months: Math.min(bd.months, l.years * 12 - 1) } };
+    if (l.deferral) {
+      deferralSource.set(l.id, l.id.startsWith('aid:') && !optionalDeferralIds.has(l.id) ? 'rules' : 'loan');
+      return l;
+    }
+    if (!bd?.kind || !bd.months || !settable) return l;
+    return give(bd.kind, bd.months, 'project');
   });
   const fixed = loans.filter((l) => l.amountMode === 'fixed').map((l) => cents(l.amountCents ?? 0));
   // Financing costs depend on the bank capital, which depends on the remaining to finance, which depends on the
@@ -405,7 +429,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
   // A deferred loan makes the payment rise when it starts to be repaid: for such plans the desired payment and the
   // legal maximum are respected within a tolerance (relative, set by the user), smoothed or not.
   // The deferral window of the standard loans, and the current charges paid during it (rent...).
-  const bdMonths = bd?.months && (bdLoanIds.size > 0 || bdAidIds.size > 0) ? bd.months : 0;
+  const bdMonths = Math.max(0, ...[...bdApplied.values()].map((v) => v.months));
   // Months before the user moves in (the current charges are paid next to the payments); at least the deferral.
   const delayMonths = bd ? Math.max(bd.delayMonths ?? 0, bdMonths) : 0;
   const chargesCounted = bd && bd.countCharges !== false ? (bd.currentChargesCents ?? 0) : 0;
@@ -798,11 +822,14 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
         }
       }
       const windowMonthly = delayMonths > 0 ? Math.max(0, ...regular.slice(0, delayMonths)) : 0;
+      const appliedKinds = new Set([...bdApplied.values()].map((v) => v.kind));
+      const windowKind: 'partial' | 'total' | 'mixed' | null =
+        appliedKinds.size === 0 ? null : appliedKinds.size > 1 ? 'mixed' : [...appliedKinds][0]!;
       const windowInfo: DurationRow['deferralWindow'] =
         bd && delayMonths > 0
           ? {
               months: delayMonths,
-              kind: bdMonths > 0 ? (bd.kind ?? null) : null,
+              kind: windowKind,
               deferralMonths: bdMonths,
               assumedDeferralAids: [...bdAidIds],
               monthly: cents(windowMonthly),
@@ -862,6 +889,14 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
           years: p.years,
           ratePercent: p.ratePercent,
           monthly: cents(Math.max(0, ...regularFlow([p]))),
+          deferral:
+            p.terms.deferral && p.terms.deferral.kind !== 'none'
+              ? {
+                  kind: p.terms.deferral.kind,
+                  months: p.terms.deferral.months,
+                  source: deferralSource.get(p.id) ?? 'loan',
+                }
+              : null,
         })),
         // Monthly payment (insurance included) of every loan at the start of each year: shows when a loan ends.
         timeline: Array.from({ length: Math.ceil(longest / 12) }, (_, yr) =>
@@ -1148,7 +1183,10 @@ function searchPlan(
   };
   const pool = new Map<number, Map<string, Cand>>();
   const sig = (c: Cand) =>
-    JSON.stringify([c.row.loans.map((l) => [l.id, l.principal, l.years]), c.row.aids, c.bd?.kind ?? null]);
+    JSON.stringify([
+      c.row.loans.map((l) => [l.id, l.principal, l.years, l.deferral?.kind ?? null, l.deferral?.months ?? 0]),
+      c.row.aids,
+    ]);
   const add = (c: Cand) => {
     const m = pool.get(c.row.years) ?? new Map<string, Cand>();
     pool.set(c.row.years, m);

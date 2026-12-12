@@ -190,6 +190,34 @@ export function Section({
   );
 }
 
+/** A titled card that folds away: for the detail a page keeps one click away. `summary` is the one-line gist shown when it is closed. */
+export function Disclosure({
+  id,
+  title,
+  summary,
+  defaultOpen,
+  children,
+}: {
+  id?: string;
+  title: ReactNode;
+  summary?: ReactNode;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details id={id} className="card disclosure" open={defaultOpen}>
+      <summary>
+        <span className="disclosure-head">
+          <span className="disclosure-title">{title}</span>
+          {summary && <span className="note">{summary}</span>}
+        </span>
+        <Icon name="chevronDown" />
+      </summary>
+      <div className="disclosure-body">{children}</div>
+    </details>
+  );
+}
+
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn'; children: ReactNode }) {
   return (
     <div className={cx('notice', tone)} role={tone === 'warn' ? 'alert' : 'note'}>

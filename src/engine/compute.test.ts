@@ -318,6 +318,45 @@ describe('Action Logement in the financing plan', () => {
     expect(alLoan.principal).toBe(3_000_000);
     expect(withDeferral.timeline[0]![withDeferral.loans.indexOf(alLoan)]).toBe(2_500);
   });
+  it('fine tuning per item: an item setting beats the project deferral, "none" forbids it, kinds can be mixed', () => {
+    const bankId = bank.id;
+    const run = (bankDeferral: NonNullable<SimulationInput['bankDeferral']>) =>
+      computeSimulation(alSim({ selectedAids: ['al_pret_accession'], bankDeferral }), '2026-12-11', {
+        zone: 'B1',
+      }).rows[0]!;
+    const byId = (r: ReturnType<typeof run>, id: string) => r.loans.find((l) => l.id === id)!;
+    // Project deferral: partial 12 months on the bank loan and on the Action Logement loan.
+    const project = run({ delayMonths: 12, kind: 'partial', months: 12 });
+    expect(byId(project, bankId).deferral).toEqual({ kind: 'partial', months: 12, source: 'project' });
+    expect(project.deferralWindow!.kind).toBe('partial');
+    // "none" on the bank loan: only the Action Logement loan stays deferred.
+    const noBank = run({
+      delayMonths: 12,
+      kind: 'partial',
+      months: 12,
+      items: { [bankId]: { kind: 'none' } },
+    });
+    expect(byId(noBank, bankId).deferral).toBeNull();
+    expect(byId(noBank, 'aid:al_pret_accession').deferral?.source).toBe('project');
+    // Per-item kinds and lengths: bank total over 6 months, Action Logement partial over 12 months -> mixed.
+    const mixed = run({
+      delayMonths: 12,
+      items: {
+        [bankId]: { kind: 'total', months: 6 },
+        'aid:al_pret_accession': { kind: 'partial', months: 12 },
+      },
+    });
+    expect(byId(mixed, bankId).deferral).toEqual({ kind: 'total', months: 6, source: 'item' });
+    expect(byId(mixed, 'aid:al_pret_accession').deferral).toEqual({
+      kind: 'partial',
+      months: 12,
+      source: 'item',
+    });
+    expect(mixed.deferralWindow!.kind).toBe('mixed');
+    expect(mixed.deferralWindow!.deferralMonths).toBe(12);
+    // No setting at all: nothing is deferred.
+    expect(run({ delayMonths: 12 }).loans.every((l) => l.deferral === null)).toBe(true);
+  });
   it('evaluates and, when chosen, adds a 30 000 € loan at 1 % over 25 years', () => {
     const off = computeSimulation(alSim({ selectedAids: [] }), '2026-12-11', { zone: 'B1' });
     const on = computeSimulation(alSim({ selectedAids: ['al_pret_accession'] }), '2026-12-11', {

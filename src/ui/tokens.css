@@ -54,6 +54,8 @@
 
 /* Charte graphique : échelles communes (voir docs/charte-graphique.md). Aucune valeur de rem/px en dur ailleurs. */
 :root {
+  /* Gabarit */
+  --topbar-h: 3.5rem;
   /* Espacements */
   --space-1: 0.25rem;
   --space-2: 0.5rem;

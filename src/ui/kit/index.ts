@@ -23,6 +23,7 @@ export {
   Stat,
   Loading,
   Section,
+  Disclosure,
   Notice,
   Stepper,
   KeyValueTable,

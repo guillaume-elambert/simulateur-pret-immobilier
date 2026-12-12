@@ -129,6 +129,22 @@ export const SimulationInputSchema = z
         countCharges: z.boolean().optional(),
         kind: z.enum(['partial', 'total']).optional(),
         months: z.number().int().min(1).max(36).optional(),
+        /**
+         * Fine tuning per financing item (ADR-030), keyed by the id of a typed bank loan or of an aid loan
+         * (`aid:al_pret_accession`): `none` forbids any deferral, `partial` / `total` sets it. Beats the loan's own
+         * deferral and the project one; the deferral the rules impose (PTZ) cannot be overridden.
+         */
+        items: z
+          .record(
+            z.string(),
+            z
+              .object({
+                kind: z.enum(['none', 'partial', 'total']),
+                months: z.number().int().min(1).max(36).optional(),
+              })
+              .strict(),
+          )
+          .optional(),
       })
       .strict()
       .optional(),

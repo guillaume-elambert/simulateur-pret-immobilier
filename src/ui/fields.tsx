@@ -560,9 +560,12 @@ export function ToleranceField({
 export function BankDeferralFields({
   value,
   onChange,
+  compact,
 }: {
   value: SimulationInput['bankDeferral'];
   onChange: (v: SimulationInput['bankDeferral']) => void;
+  /** Editor: only the window before the move-in; the deferral of each loan and aid is set on the results page. */
+  compact?: boolean;
 }) {
   const { t } = useTranslation();
   const on = value !== undefined;
@@ -603,29 +606,32 @@ export function BankDeferralFields({
             onChange={(v) => onChange({ ...d, countCharges: v ? undefined : false })}
           />
           <Hint wide>{t('editor.countChargesHint')}</Hint>
-          <AutoToggle
-            label={t('editor.bankDeferralMonths')}
-            hint={t('editor.bankDeferralAutoHint')}
-            auto={!manual}
-            onChange={(auto) => {
-              const rest = { ...d };
-              delete rest.kind;
-              delete rest.months;
-              onChange(auto ? rest : { ...rest, kind: 'partial', months: Math.min(36, delay) });
-            }}
-          >
-            <input
-              type="number"
-              inputMode="numeric"
-              aria-label={t('editor.bankDeferralMonths')}
-              min={1}
-              max={36}
-              value={d.months ?? delay}
-              onChange={(e) => onChange({ ...d, months: clamp(Number(e.target.value), delay) })}
-            />
-            <span className="input-suffix">{t('editor.months')}</span>
-          </AutoToggle>
-          {manual && (
+          {compact && <Hint wide>{t('editor.deferralOnResults')}</Hint>}
+          {!compact && (
+            <AutoToggle
+              label={t('editor.bankDeferralMonths')}
+              hint={t('editor.bankDeferralAutoHint')}
+              auto={!manual}
+              onChange={(auto) => {
+                const rest = { ...d };
+                delete rest.kind;
+                delete rest.months;
+                onChange(auto ? rest : { ...rest, kind: 'partial', months: Math.min(36, delay) });
+              }}
+            >
+              <input
+                type="number"
+                inputMode="numeric"
+                aria-label={t('editor.bankDeferralMonths')}
+                min={1}
+                max={36}
+                value={d.months ?? delay}
+                onChange={(e) => onChange({ ...d, months: clamp(Number(e.target.value), delay) })}
+              />
+              <span className="input-suffix">{t('editor.months')}</span>
+            </AutoToggle>
+          )}
+          {!compact && manual && (
             <ToggleGroup
               label={t('editor.bankDeferralKind')}
               hint={t('editor.bankDeferralKindHint')}

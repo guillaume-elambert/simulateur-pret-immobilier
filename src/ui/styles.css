@@ -1236,3 +1236,240 @@ input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* Folding detail blocks (results page): same summary row as the editor sections, without the number. */
+.disclosure {
+  padding: 0;
+}
+.disclosure summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  cursor: pointer;
+  list-style: none;
+}
+.disclosure summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure summary .icon:last-child {
+  margin-left: auto;
+  flex: none;
+  transition: transform 0.15s;
+}
+.disclosure[open] summary .icon:last-child {
+  transform: rotate(180deg);
+}
+.disclosure-head {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.disclosure-title {
+  font-weight: 600;
+  font-size: var(--text-lg);
+}
+.disclosure-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: 0 var(--space-5) var(--space-5);
+}
+.disclosure-body .card.flush {
+  box-shadow: none;
+}
+
+/* Results page: one flow of blocks, a verdict first, the reasons next, the detail folded at the end. */
+.results-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+.results-flow > [id],
+.disclosure {
+  scroll-margin-top: calc(var(--topbar-h) + var(--space-8));
+}
+.results-flow > div > .section-title:first-child,
+.results-flow > div > h2:first-child {
+  margin-top: 0;
+}
+.results-nav {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 4;
+  display: flex;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-2) 0;
+  overflow-x: auto;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.results-nav-link {
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.results-nav-link:hover {
+  color: var(--fg);
+}
+.results-nav-link[aria-current='true'] {
+  background: var(--input);
+  color: var(--fg);
+  font-weight: 600;
+}
+.verdict {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  border-left: 4px solid var(--sage);
+}
+.verdict.over {
+  border-left-color: var(--amber);
+}
+.verdict-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.verdict-line {
+  margin: 0;
+  font-size: var(--text-2xl);
+  line-height: 1.2;
+}
+.verdict-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--space-4) var(--space-6);
+  margin-top: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.verdict-stats .stat-value {
+  font-size: var(--text-xl);
+}
+
+/* Decisions: a rail of marks (filled = kept, hollow = left out, triangle = watch, i = information). */
+.decisions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.decision {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--space-5) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+.decision + .decision {
+  border-top: 1px solid var(--border);
+}
+.decision-mark {
+  display: grid;
+  place-items: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  border: 2px solid var(--sage);
+  border-radius: 50%;
+  background: var(--sage);
+  color: var(--surface);
+}
+.decision.left .decision-mark {
+  background: transparent;
+  border-color: var(--muted);
+}
+.decision.warn .decision-mark {
+  background: var(--amber);
+  border-color: var(--amber);
+}
+.decision.info .decision-mark {
+  background: transparent;
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.decision-body {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.decision-link {
+  align-self: start;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Deferrals card: one row per item that can be deferred. */
+.deferral-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.deferral-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+}
+.deferral-row + .deferral-row {
+  border-top: 1px solid var(--border);
+}
+.deferral-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.deferral-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.deferral-control .field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.deferral-sub {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-md);
+}
+@media print {
+  .results-nav {
+    display: none;
+  }
+  .disclosure:not([open]) .disclosure-body {
+    display: grid;
+  }
+}
+
+@media (min-width: 52rem) {
+  .deferral-row {
+    grid-template-columns: minmax(12rem, 1fr) auto minmax(12rem, 1fr);
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+  }
+  .deferral-row > .note:last-child {
+    text-align: right;
+  }
+}

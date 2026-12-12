@@ -17,7 +17,7 @@ Règle : aucune valeur en `rem` ou `px` pour un espacement, une taille de texte 
 ## Composants du kit (`src/ui/kit`)
 
 - Pages : `PageHeader` (fil d'Ariane sur toutes les pages sauf l'accueil, titre, sous-titre, actions), `SectionTitle` (h2), `Section` (bloc repliable de l'éditeur), `Stepper`.
-- Surfaces : `Card` (`title`, `note`, `flush`, `subtle`), `EmptyState`, `Notice`, `Badge`, `Stat`.
+- Surfaces : `Card` (`title`, `note`, `flush`, `subtle`), `Disclosure` (carte repliable avec résumé d'une ligne, pour le détail), `EmptyState`, `Notice`, `Badge`, `Stat`.
 - Tableaux : `DataTable` (carte + défilement + `.table`), `KeyValueTable` / `KeyValueCard` (libellé, détail, montant).
 - Textes : `Note` (texte secondaire), `Hint` (aide d'un champ, `wide` pour toute la ligne), `SubTitle` (intertitre de formulaire).
 - Mise en page : `Stack` (rythme vertical standard), classes `row`, `between`, `wrap`, `grid cards`, `form-grid`.
@@ -31,3 +31,6 @@ Règles d'usage
 5. Une valeur que le simulateur peut choisir seul se règle avec `AutoToggle` (« Auto » / « Non » + saisie dans la pastille), pas avec Oui/Non et un champ grisé.
 6. Rythme vertical : dans une carte titrée et dans une ligne d'aide, les blocs sont séparés par `--space-2` ou `--space-3` (règles en fin de `styles.css`) ; ne pas ajouter de marges ponctuelles dans les pages.
 7. Toute chaîne vient de `src/i18n` (FR + EN).
+
+## Page de résultats (ADR 030)
+Ordre de lecture : plan retenu, décisions expliquées, différés réglables, durées, détail du plan, puis blocs repliés (`Disclosure`). Les marques d'état d'une décision encodent l'information (pleine = retenu, creuse = écarté, triangle = à surveiller, i = information), jamais la décoration. Les liens internes de la page sont des boutons qui font défiler (le hash appartient au routeur) ; les blocs `grid` d'une page étroite déclarent `grid-template-columns: minmax(0, 1fr)` pour ne pas dépasser l'écran.

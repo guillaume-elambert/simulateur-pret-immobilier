@@ -213,3 +213,9 @@ Autant de formats que raisonnable : **PDF** (synthèse imprimable avec sources e
 - Les valeurs communes (accueil) servent de départ à toute nouvelle simulation ; l'éditeur les réapplique sur demande.
 - Les résultats montrent la répartition des prêts et la mensualité année après année (fin d'un prêt visible).
 
+
+## Page de résultats : décisions et différés par prêt (ADR-030)
+
+- La page se lit dans cet ordre : **plan retenu** (durée, mensualité au plus haut, limites respectées ou non, composition, endettement, différé), **décisions prises** (durée retenue et écartées, aides retenues / écartées avec leur raison, durées automatiques, répartition, différé, lissage, tolérance, chacune avec un lien « Modifier »), **différés**, **durées** (tableau, sélecteur, alternatives), **détail du plan**, puis des blocs repliés (aides, frais, graphiques, données saisies).
+- Un seul encart « Différés » liste chaque aide qui peut être différée (PTZ : imposé par les règles, non modifiable ; prêt accession Action Logement : présumé, non vérifié) et chaque prêt bancaire saisi. Réglage par ligne : Auto, Aucun, Partiel ou Total, avec une durée en mois ; la ligne dit ce que le plan affiché retient et pourquoi.
+- Le réglage par ligne l'emporte sur le différé du prêt et sur le réglage commun du projet (fenêtre avant emménagement, mode automatique ou manuel). Le simulateur recalcule le plan à chaque changement.
