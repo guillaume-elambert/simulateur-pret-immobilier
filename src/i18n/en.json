@@ -230,11 +230,8 @@
     "tolerance": "Tolerance on the limits",
     "toleranceHint": "For plans with a deferred loan (smoothed or not), widens the desired payment you entered and the legal maximum (35 % debt ratio, i.e. €1,400 for an income of €4,000). Maximum 3 %.",
     "bankDeferralTitle": "Loans starting before the move-in",
-    "bankDeferralKind": "Deferral type",
-    "bankDeferralKindHint": "Partial: you pay interest and insurance. Total: you pay insurance only, interest is added to the capital.",
     "deferralPartial": "Partial",
     "deferralTotal": "Total",
-    "bankDeferralMonths": "Deferral of the bank loans",
     "months": "months",
     "currentCharges": "Current charges before the move-in",
     "currentChargesHint": "Rent and other charges you still pay during the deferral, per month.",
@@ -244,13 +241,14 @@
     "earlyStartHint": "Off-plan purchase, build, works: you already repay while still paying for your current home. The simulator counts your current charges and picks, by itself, the deferrals (compatible aids and bank loans) that cost the least while staying under the debt-ratio cap. Specific to this project, not part of the common values. Indicative: banks' rules vary (unverified).",
     "delayMonths": "Months before the move-in",
     "delayMonthsHint": "During these months your current charges add to the payments. Up to 36 months.",
-    "bankDeferralAutoHint": "Auto: the simulator compares no deferral, a partial and a total one over the months before the move-in. Manual: you set the length and the type. The PTZ deferral is set by its income bracket.",
+    "bankDeferralAutoHint": "For each loan you have not set by hand, the simulator compares no deferral, a partial and a total deferral over the time before the move-in. The PTZ deferral is set by its income bracket.",
     "customYears": "Custom",
     "customYear": "Custom term",
     "customYearRange": "Between 1 and {{max}} years.",
     "customYearTaken": "This term already has its own button.",
     "removeCustomYear": "Remove the custom term",
-    "deferralOnResults": "The simulator picks the deferral of each loan and aid by itself. You can set them one by one on the results page."
+    "deferralOnResults": "The simulator picks the deferral of each loan and aid by itself. You can set them one by one on the results page.",
+    "bankDeferralBackToAuto": "A common deferral ({{text}}) is saved: go back to automatic choice"
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -689,7 +687,7 @@
     "byLoan": "entered with the loan",
     "byAuto": "automatic choice",
     "byProject": "common setting",
-    "windowTitle": "Before the move-in and common setting",
+    "windowTitle": "Before the move-in",
     "smoothTitle": "Smoothing and tolerance",
     "mixed": "Mixed"
   }

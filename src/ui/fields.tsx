@@ -607,41 +607,20 @@ export function BankDeferralFields({
           />
           <Hint wide>{t('editor.countChargesHint')}</Hint>
           {compact && <Hint wide>{t('editor.deferralOnResults')}</Hint>}
-          {!compact && (
-            <AutoToggle
-              label={t('editor.bankDeferralMonths')}
-              hint={t('editor.bankDeferralAutoHint')}
-              auto={!manual}
-              onChange={(auto) => {
+          <Hint wide>{t('editor.bankDeferralAutoHint')}</Hint>
+          {manual && (
+            <Button
+              onClick={() => {
                 const rest = { ...d };
                 delete rest.kind;
                 delete rest.months;
-                onChange(auto ? rest : { ...rest, kind: 'partial', months: Math.min(36, delay) });
+                onChange(rest);
               }}
             >
-              <input
-                type="number"
-                inputMode="numeric"
-                aria-label={t('editor.bankDeferralMonths')}
-                min={1}
-                max={36}
-                value={d.months ?? delay}
-                onChange={(e) => onChange({ ...d, months: clamp(Number(e.target.value), delay) })}
-              />
-              <span className="input-suffix">{t('editor.months')}</span>
-            </AutoToggle>
-          )}
-          {!compact && manual && (
-            <ToggleGroup
-              label={t('editor.bankDeferralKind')}
-              hint={t('editor.bankDeferralKindHint')}
-              value={d.kind!}
-              options={[
-                { value: 'partial', label: t('editor.deferralPartial') },
-                { value: 'total', label: t('editor.deferralTotal') },
-              ]}
-              onChange={(v) => onChange({ ...d, kind: v as 'partial' | 'total' })}
-            />
+              {t('editor.bankDeferralBackToAuto', {
+                text: `${t(d.kind === 'partial' ? 'editor.deferralPartial' : 'editor.deferralTotal')} · ${d.months} ${t('editor.months')}`,
+              })}
+            </Button>
           )}
         </>
       )}

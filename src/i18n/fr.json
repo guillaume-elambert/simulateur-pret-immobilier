@@ -230,11 +230,8 @@
     "tolerance": "Tolérance sur les limites",
     "toleranceHint": "Élargit, pour les plans avec un prêt différé (avec ou sans lissage), la mensualité souhaitée que vous avez saisie et le maximum légal (35 % d'endettement, soit 1 400 € pour un revenu de 4 000 €). Maximum 3 %.",
     "bankDeferralTitle": "Début des prêts avant l'emménagement",
-    "bankDeferralKind": "Type de différé",
-    "bankDeferralKindHint": "Partiel : vous payez les intérêts et l'assurance. Total : vous ne payez que l'assurance, les intérêts s'ajoutent au capital.",
     "deferralPartial": "Partiel",
     "deferralTotal": "Total",
-    "bankDeferralMonths": "Différé des prêts bancaires",
     "months": "mois",
     "currentCharges": "Charges actuelles avant l'emménagement",
     "currentChargesHint": "Loyer et autres charges que vous payez encore pendant le différé, par mois.",
@@ -244,13 +241,14 @@
     "earlyStartHint": "Achat sur plan, construction, travaux : vous remboursez déjà alors que vous payez encore votre logement actuel. Le simulateur tient compte de vos charges actuelles et choisit lui-même les différés (aides compatibles et prêts bancaires) qui coûtent le moins cher en restant sous le plafond d'endettement. Propre à ce projet, non repris dans les valeurs communes. Indicatif : les règles des banques varient (non vérifié).",
     "delayMonths": "Mois avant l'emménagement",
     "delayMonthsHint": "Pendant ces mois, vos charges actuelles s'ajoutent aux mensualités. Jusqu'à 36 mois.",
-    "bankDeferralAutoHint": "Auto : le simulateur compare l'absence de différé, un différé partiel et un différé total sur la durée avant l'emménagement. Manuel : vous fixez la durée et le type. Le différé du PTZ est fixé par sa tranche de revenus.",
+    "bankDeferralAutoHint": "Pour chaque prêt non réglé à la main, le simulateur compare l'absence de différé, un différé partiel et un différé total sur la durée avant l'emménagement. Le différé du PTZ est fixé par sa tranche de revenus.",
     "customYears": "Personnalisé",
     "customYear": "Durée personnalisée",
     "customYearRange": "Entre 1 et {{max}} ans.",
     "customYearTaken": "Cette durée a déjà son bouton.",
     "removeCustomYear": "Retirer la durée personnalisée",
-    "deferralOnResults": "Le simulateur choisit seul le différé de chaque prêt et de chaque aide. Vous pouvez le régler un par un sur la page des résultats."
+    "deferralOnResults": "Le simulateur choisit seul le différé de chaque prêt et de chaque aide. Vous pouvez le régler un par un sur la page des résultats.",
+    "bankDeferralBackToAuto": "Un différé commun ({{text}}) est enregistré : revenir au choix automatique"
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -689,7 +687,7 @@
     "byLoan": "saisi avec le prêt",
     "byAuto": "choix automatique",
     "byProject": "réglage commun",
-    "windowTitle": "Avant l'emménagement et réglage commun",
+    "windowTitle": "Avant l'emménagement",
     "smoothTitle": "Lissage et tolérance",
     "mixed": "Mixte"
   }
