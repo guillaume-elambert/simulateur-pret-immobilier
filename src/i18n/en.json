@@ -62,7 +62,8 @@
     "overYears": "over {{n}} years",
     "noLoan": "no loan",
     "computedOn": "Computed on {{date}}",
-    "zoneTbc": "Zone to be confirmed"
+    "zoneTbc": "Zone to be confirmed",
+    "computing": "Computing…"
   },
   "editor": {
     "back": "Back",
@@ -281,7 +282,6 @@
     "alertDebt": "Debt ratio > {{limit}} %",
     "alertYears": "Term > {{limit}} years",
     "remainingIncome": "Remaining income:",
-    "inPlan": "Included in the plan",
     "why": "Why and how",
     "eligible": "Eligible",
     "notEligible": "Not eligible",
@@ -310,9 +310,7 @@
     "resources": "Fixed-amount loans and aids",
     "creditSub": "Over {{n}} years (interest, insurance, guarantee, application fee)",
     "optimal": "Optimal",
-    "aidsAuto": "Applicable aids are picked automatically. Switch off the ones you do not want to count.",
-    "aidsManual": "Selection changed manually.",
-    "aidsReset": "Back to automatic selection",
+    "aidsAuto": "Indicative amounts. The simulator tries every combination of aids (PTZ, Action Logement, PEL…) for each duration and keeps only the most advantageous ones: the aids kept are shown in the comparison table and for each sub-simulation.",
     "alertUsury": "Indicative effective rate of {{rate}} % (fees included), above the usury ceiling of {{limit}} %",
     "usuryNote": "Indicative usury alert: effective rate of the bank loans only (aid loans are not part of it), with insurance, guarantee, application fee and brokerage, so higher than the APR above; compared with the quarterly ceiling (Banque de France).",
     "loansTitle": "Loan split and monthly payments",
@@ -347,7 +345,7 @@
     "bestFits": "Within limits",
     "altLabel": "Alternatives for {{n}} years",
     "altHint": "The three best ways to finance this duration with your loans: one loan alone, or two loans combined up to the payment limit. The payments, loans and charts on the page follow the chosen alternative.",
-    "aidLeftOut": "Left out of this sub-simulation: the plan is better without it.",
+    "aidLeftOut": "Left out of the sub-simulation shown: the plan is better without it.",
     "loanAids": "Aids: {{aids}}",
     "noLoanAids": "No aided loan"
   },

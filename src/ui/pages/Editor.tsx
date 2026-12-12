@@ -6,7 +6,8 @@ import { adapter } from '../store';
 import { href } from '../router';
 import { CommunePicker } from '../CommunePicker';
 import { formatEuros } from '../money';
-import { computeFor, headlineRow, resourcesTotal } from '../summary';
+import { headlineRow, resourcesTotal } from '../summary';
+import { useSummaries } from '../engineClient';
 import { Warnings } from '../Warnings';
 import {
   AlYearsField,
@@ -132,6 +133,7 @@ export function Editor({ id }: { id: string }) {
 
   // Automatic durations run dozens of plans: the summary follows the typing without blocking it.
   const deferred = useDeferredValue(data);
+  const [summary] = useSummaries([deferred ?? data], communes?.index);
   if (data === undefined) return <Note>{t('home.loading')}</Note>;
   if (data === null)
     return (
@@ -145,8 +147,8 @@ export function Editor({ id }: { id: string }) {
   const years = data.comparedYears ?? YEARS;
   const inseeOk = !data.communeInsee || /^[0-9][0-9AB][0-9]{3}$/.test(data.communeInsee);
   // Live summary: everything is recomputed from the inputs with today's date (ADR-016).
-  const c = computeFor(deferred ?? data, communes?.index);
-  const row = headlineRow(c.rows);
+  const c = summary;
+  const row = c ? headlineRow(c.rows) : undefined;
   const aligned = !!shared && matchesDefaults(data, shared.data);
   const today = new Intl.DateTimeFormat(i18n.language).format(new Date());
 
@@ -446,55 +448,61 @@ export function Editor({ id }: { id: string }) {
       <aside className="sticky stack" aria-label={t('editor.recap')}>
         <Card className="summary">
           <p className="kicker">{t('editor.recap')}</p>
-          <KeyValueTable
-            rows={[
-              {
-                label: t('editor.projectCost'),
-                value: (
-                  <>
-                    {eur(c.plan.projectCost)}
-                    {!c.projectCostComplete && (
+          {c ? (
+            <>
+              <KeyValueTable
+                rows={[
+                  {
+                    label: t('editor.projectCost'),
+                    value: (
                       <>
-                        {' '}
-                        <Badge tone="amber">{t('editor.partial')}</Badge>
+                        {eur(c.plan.projectCost)}
+                        {!c.projectCostComplete && (
+                          <>
+                            {' '}
+                            <Badge tone="amber">{t('editor.partial')}</Badge>
+                          </>
+                        )}
                       </>
-                    )}
+                    ),
+                  },
+                  { label: t('chart.contribution'), value: `− ${eur(c.plan.contribution)}` },
+                  { label: t('editor.aidsAndSupport'), value: `− ${eur(resourcesTotal(c))}` },
+                ]}
+              />
+              {c.financingCosts.total > 0 && (
+                <Hint>{t('editor.includesFinCosts', { amount: eur(c.financingCosts.total) })}</Hint>
+              )}
+              <div className="row between">
+                <span className="kicker">{t('editor.toFinance')}</span>
+                <strong className="big num">{eur(c.plan.remainingToFinance)}</strong>
+              </div>
+              <div className="summary-month">
+                {row ? (
+                  <>
+                    <p className="kicker">{t('editor.monthlyEstimate', { n: row.years })}</p>
+                    <p>
+                      <strong className="big num">{eur(row.peakMonthlyWithInsurance)}</strong>{' '}
+                      <Note as="span">{t('editor.perMonth')}</Note>
+                    </p>
+                    <Hint>{t('editor.insuranceIncluded')}</Hint>
                   </>
-                ),
-              },
-              { label: t('chart.contribution'), value: `− ${eur(c.plan.contribution)}` },
-              { label: t('editor.aidsAndSupport'), value: `− ${eur(resourcesTotal(c))}` },
-            ]}
-          />
-          {c.financingCosts.total > 0 && (
-            <Hint>{t('editor.includesFinCosts', { amount: eur(c.financingCosts.total) })}</Hint>
-          )}
-          <div className="row between">
-            <span className="kicker">{t('editor.toFinance')}</span>
-            <strong className="big num">{eur(c.plan.remainingToFinance)}</strong>
-          </div>
-          <div className="summary-month">
-            {row ? (
-              <>
-                <p className="kicker">{t('editor.monthlyEstimate', { n: row.years })}</p>
+                ) : (
+                  <Hint>{t('editor.noLoanYet')}</Hint>
+                )}
+              </div>
+              {c.uncoveredNeed > 0 && (
                 <p>
-                  <strong className="big num">{eur(row.peakMonthlyWithInsurance)}</strong>{' '}
-                  <Note as="span">{t('editor.perMonth')}</Note>
+                  <Badge tone="amber" icon="alert">
+                    {t('results.uncovered', { amount: eur(c.uncoveredNeed) })}
+                  </Badge>
                 </p>
-                <Hint>{t('editor.insuranceIncluded')}</Hint>
-              </>
-            ) : (
-              <Hint>{t('editor.noLoanYet')}</Hint>
-            )}
-          </div>
-          {c.uncoveredNeed > 0 && (
-            <p>
-              <Badge tone="amber" icon="alert">
-                {t('results.uncovered', { amount: eur(c.uncoveredNeed) })}
-              </Badge>
-            </p>
+              )}
+              <Warnings codes={c.warnings} />
+            </>
+          ) : (
+            <Hint>{t('home.computing')}</Hint>
           )}
-          <Warnings codes={c.warnings} />
           <Button variant="primary" block href={href.results(id)}>
             {t('editor.fullAnalysis')}
           </Button>

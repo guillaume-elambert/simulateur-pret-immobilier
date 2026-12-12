@@ -5,7 +5,8 @@ import { href } from '../router';
 import { formatEuros } from '../money';
 import { useCommunes } from '../../geo/snapshot';
 import { zoneLabel } from '../CommunePicker';
-import { computeFor, headlineRow } from '../summary';
+import { headlineRow } from '../summary';
+import { useSummaries } from '../engineClient';
 import { Badge, Button, Card, EmptyState, Icon, Menu, Note, PageHeader, Stat, toneOf } from '../kit';
 import { DefaultsPanel } from '../DefaultsPanel';
 import type { StoredSimulation } from '../../domain/simulation';
@@ -38,6 +39,7 @@ export function Home() {
     await duplicateSimulation(s, t('home.copy'));
     reload();
   };
+  const summaries = useSummaries(items?.map((s) => s.data) ?? [], communes?.index);
   const eur = (v: number) => formatEuros(v, i18n.language);
   const today = new Intl.DateTimeFormat(i18n.language).format(new Date());
 
@@ -75,9 +77,9 @@ export function Home() {
         />
       )}
       <ul className="grid cards">
-        {items?.map((s) => {
-          const c = computeFor(s.data, communes?.index);
-          const row = headlineRow(c.rows);
+        {items?.map((s, i) => {
+          const c = summaries[i];
+          const row = c ? headlineRow(c.rows) : undefined;
           return (
             <Card as="li" key={s.id} className="sim-card">
               <div className="row between">
@@ -104,13 +106,15 @@ export function Home() {
               </div>
               <div className="row wrap">{tags(s.data, communes?.index, t)}</div>
               <div className="sim-metrics">
-                <Stat compact label={t('home.projectCost')} value={eur(c.plan.projectCost)} />
-                <Stat compact label={t('home.borrowed')} value={eur(c.plan.remainingToFinance)} />
+                <Stat compact label={t('home.projectCost')} value={c ? eur(c.plan.projectCost) : '…'} />
+                <Stat compact label={t('home.borrowed')} value={c ? eur(c.plan.remainingToFinance) : '…'} />
                 <Stat
                   compact
                   label={t('home.monthly')}
                   value={row ? eur(row.peakMonthlyWithInsurance) : '—'}
-                  sub={row ? t('home.overYears', { n: row.years }) : t('home.noLoan')}
+                  sub={
+                    !c ? t('home.computing') : row ? t('home.overYears', { n: row.years }) : t('home.noLoan')
+                  }
                 />
               </div>
               <div className="row between">

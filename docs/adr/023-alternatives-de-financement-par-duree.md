@@ -1,6 +1,6 @@
 # ADR 023 — Alternatives de financement pour une durée comparée
 
-Statut : accepté
+Statut : remplacé par l'ADR 025
 
 ## Contexte
 Pour une durée comparée donnée, avec plusieurs prêts « reste à emprunter » saisis (par exemple 15 ans à 3,51 %, 20 ans et 25 ans à 4,05 %), le moteur choisit seul la répartition du montant à emprunter : le coût total le plus bas sous la mensualité souhaitée (ADR-018). Quand la limite ne peut pas être tenue, ce choix peut être loin d'un plan viable et l'utilisateur ne voit pas les autres possibilités.

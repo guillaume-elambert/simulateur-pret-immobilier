@@ -19,6 +19,7 @@ import { taeg } from './taeg';
 import { resolveTarget } from './target';
 import { lifetimeCostFactor, monthlyFactor, splitRemaining, type SplitOutcome } from './allocation';
 import { usuryLimitPercent } from '../rules/usury';
+import { compareRows, isViable } from './ratios';
 
 export interface DurationRow {
   years: number;
@@ -97,6 +98,8 @@ export interface Computation {
   comparedLoanId: string | null;
   /** Loan aids used by `plan`, `aids` and `financingCosts` (rows may use others when chosen automatically per duration). */
   aidIds: string[];
+  /** Per compared duration, the best sub-simulations (at most three, best first); `rows` holds the first of each. */
+  options: Record<number, Option[]>;
   /** Duration chosen for the PEL loan when it is picked automatically (the best plan over the allowed durations). */
   pelAuto: { years: number } | null;
   /** Same for the Action Logement loan duration. */
@@ -760,6 +763,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
     uncoveredNeed: solved.split.uncovered,
     comparedLoanId: varyId,
     aidIds: usedAids,
+    options: {},
     pelAuto: null,
     alAuto: null,
     smoothable: smoothMonths > 0 && smoothLimit !== null && variable.some((l) => l.kind === 'bank'),
@@ -926,13 +930,40 @@ export function selectedAidsFor(c: Computation, loanAidIds: readonly string[]): 
 }
 const powerset = <T>(xs: readonly T[]): T[][] =>
   xs.reduce<T[][]>((acc, x) => [...acc, ...acc.map((s) => [...s, x])], [[]]);
-const rowScore = (r: DurationRow): [number, number] => [r.shortfall, r.creditCost];
-const better = (a: [number, number], b: [number, number]) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
 
 /**
- * Pure entry point (ADR-024). Without an explicit list of aids, every sub-simulation (each compared duration) uses the
- * combination of loan aids that finances best: the one that leaves the least capital over the payment limit, then
- * costs the least. A PEL that would only raise the payment is left out, for instance. An explicit list overrides it.
+ * One sub-simulation of a compared duration (ADR-025): which loan aids are kept, how long the automatic PEL / Action
+ * Logement loans last and how the amount to borrow is shared between the typed loans.
+ */
+export interface Option {
+  /** Typed loans that receive the amount to borrow (one alone, or two mixed up to the payment limit); empty = unrestricted. */
+  loanIds: string[];
+  /** Loan aids kept (ptz, pel_loan...). */
+  aids: string[];
+  /** The simulation that describes it: explicit aids, automatic durations pinned. Compute it with `variantOf(option)`. */
+  sim: SimulationInput;
+  row: DurationRow;
+  /** Respects the payment limit and every alert limit. */
+  viable: boolean;
+}
+/** Context that makes the engine share the amount the way the option does. */
+export const variantOf = (o: Option, years: number): Variant | undefined =>
+  o.loanIds.length > 0 ? { years, loanIds: o.loanIds } : undefined;
+
+/** Values tried for an automatic duration: both ends and about every fourth year in between. */
+const durationGrid = (min: number, max: number): number[] => {
+  const out = new Set<number>([min, max]);
+  for (let y = min; y <= max; y += 4) out.add(y);
+  return [...out].sort((a, b) => b - a);
+};
+
+/**
+ * Pure entry point (ADR-025). Without an explicit list of aids, every compared duration is explored once and
+ * completely: every combination of loan aids (PTZ, Action Logement, PEL...), several durations of the automatic PEL
+ * and Action Logement loans, and the amount to borrow placed on one typed loan or on two of them mixed up to the
+ * payment limit. The three best sub-simulations of each duration are kept (viable ones first, the cheapest credit
+ * first, then the ones closest to the limits); the best one is the row of the comparison table. An explicit list of
+ * aids (a sub-simulation being described) is computed as it is.
  */
 function searchPlan(
   sim: SimulationInput,
@@ -940,41 +971,140 @@ function searchPlan(
   fullCtx: ComputeCtx = {},
 ): { c: Computation; sim: SimulationInput } {
   if (sim.selectedAids !== undefined) return searchFixed(sim, date, fullCtx);
-  const { variant, ...ctx } = fullCtx;
-  const pelRange = pelYearsRange(date);
-  const withYears =
-    sim.pelYearsAuto && sim.pelYears === undefined && pelRange ? { ...sim, pelYears: pelRange.max } : sim;
-  const all = computeOnce(withYears, date, ctx);
+  const { variant: _unused, ...ctx } = fullCtx;
+  void _unused;
+  const pelRange = sim.pelYearsAuto ? pelYearsRange(date) : null;
+  const alMax = sim.alYearsAuto ? alMaxYears(date) : null;
+  // Automatic durations start from the longest allowed (it also tells whether the aid applies at all).
+  const start: SimulationInput = {
+    ...sim,
+    ...(pelRange ? { pelYears: pelRange.max } : {}),
+    ...(alMax ? { alYears: alMax } : {}),
+  };
+  const all = computeOnce(start, date, ctx);
   const optional = optionalAids(all, sim);
-  if (optional.length === 0) return searchFixed(sim, date, fullCtx);
-  // Stage 1: every combination, with the durations as typed (or the longest allowed for the automatic ones).
-  const evals = powerset(optional).map((S) => {
-    const s = { ...withYears, selectedAids: selectedAidsFor(all, S) };
-    return { s, c: S.length === optional.length ? all : computeOnce(s, date, ctx) };
+  const loanIds = start.loans.filter((l) => l.amountMode === 'remaining').map((l) => l.id);
+  const loanSubsets: string[][] =
+    loanIds.length >= 2
+      ? [...loanIds.map((a) => [a]), ...loanIds.flatMap((a, i) => loanIds.slice(i + 1).map((b) => [a, b]))]
+      : [];
+  const compared = sim.comparedYears;
+  type Cand = { sets: string[]; pel: number | null; al: number | null; loanIds: string[]; row: DurationRow };
+  const pool = new Map<number, Map<string, Cand>>();
+  const sig = (c: Cand) => JSON.stringify([c.row.loans.map((l) => [l.id, l.principal, l.years]), c.row.aids]);
+  const add = (c: Cand) => {
+    const m = pool.get(c.row.years) ?? new Map<string, Cand>();
+    pool.set(c.row.years, m);
+    if (!m.has(sig(c))) m.set(sig(c), c);
+  };
+  const pin = (S: string[], pel: number | null, al: number | null): SimulationInput => ({
+    ...start,
+    selectedAids: selectedAidsFor(all, S),
+    pelYearsAuto: false,
+    alYearsAuto: false,
+    ...(pel !== null && S.includes('pel_loan') ? { pelYears: pel } : {}),
+    ...(al !== null && S.includes('al_pret_accession') ? { alYears: al } : {}),
   });
-  const winner = new Map<number, number>();
-  for (const r of all.rows) {
-    let best = -1;
-    evals.forEach((e, i) => {
-      const row = e.c.rows.find((x) => x.years === r.years);
-      if (!row) return;
-      const cur = best < 0 ? null : evals[best]!.c.rows.find((x) => x.years === r.years)!;
-      if (cur === null || better(rowScore(row), rowScore(cur))) best = i;
-    });
-    winner.set(r.years, best);
+  const defaultPel = pelRange ? pelRange.max : null;
+  const defaultAl = alMax ?? null;
+  const one = (
+    S: string[],
+    pel: number | null,
+    al: number | null,
+    y: number,
+    only?: string[],
+  ): Cand | null => {
+    const c = computeOnce(
+      { ...pin(S, pel, al), comparedYears: [y] },
+      date,
+      only && only.length > 0 ? { ...ctx, variant: { years: y, loanIds: only } } : ctx,
+    );
+    const row = c.rows.find((r) => r.years === y);
+    return row ? { sets: S, pel, al, loanIds: only ?? [], row } : null;
+  };
+  // Stage 1: each combination of aids at the default durations, every compared duration at once.
+  for (const S of powerset(optional)) {
+    const c = computeOnce(
+      { ...pin(S, defaultPel, defaultAl), ...(compared ? { comparedYears: compared } : {}) },
+      date,
+      ctx,
+    );
+    for (const row of c.rows) add({ sets: S, pel: defaultPel, al: defaultAl, loanIds: [], row });
   }
-  // Stage 2: the automatic PEL / Action Logement durations are searched for each combination that won somewhere.
-  const finals = new Map<number, { c: Computation; sim: SimulationInput }>();
-  for (const i of new Set(winner.values())) finals.set(i, searchFixed(evals[i]!.s, date, ctx));
-  const rows = all.rows.map((r) => {
-    const f = finals.get(winner.get(r.years)!)!;
-    return f.c.rows.find((x) => x.years === r.years) ?? r;
+  const ranked = (y: number) => [...(pool.get(y)?.values() ?? [])].sort((a, b) => compareRows(a.row, b.row));
+  // Stage 2: for the best combination of each duration, vary the automatic PEL then Action Logement durations.
+  for (const y of [...pool.keys()]) {
+    const seen = new Set<string>();
+    for (const base of ranked(y)) {
+      const key = base.sets.join();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (seen.size > 1) break;
+      let pel = base.pel;
+      let best = base;
+      if (pelRange && base.sets.includes('pel_loan'))
+        for (const p of durationGrid(pelRange.min, pelRange.max)) {
+          const c = one(base.sets, p, base.al, y);
+          if (!c) continue;
+          add(c);
+          if (compareRows(c.row, best.row) < 0) {
+            best = c;
+            pel = p;
+          }
+        }
+      if (alMax && base.sets.includes('al_pret_accession'))
+        for (const a of durationGrid(1, alMax)) {
+          const c = one(base.sets, pel, a, y);
+          if (c) add(c);
+        }
+    }
+  }
+  // Stage 3: for the best plan of each duration, share the amount to borrow between the typed loans differently.
+  // (Without a payment limit the typed loans share the amount equally, as the user entered them.)
+  if (loanSubsets.length > 0 && all.paymentLimit !== null)
+    for (const y of [...pool.keys()])
+      for (const base of ranked(y).slice(0, 1))
+        for (const only of loanSubsets) {
+          const c = one(base.sets, base.pel, base.al, y, only);
+          if (c) add(c);
+        }
+  const toOption = (c: Cand): Option => {
+    const pinned = pin(c.sets, c.pel, c.al);
+    const s2 = { ...pinned };
+    if (compared) s2.comparedYears = compared;
+    else delete s2.comparedYears;
+    return { loanIds: c.loanIds, aids: c.row.aids, sim: s2, row: c.row, viable: isViable(c.row) };
+  };
+  const options: Record<number, Option[]> = {};
+  for (const y of pool.keys()) options[y] = ranked(y).slice(0, 3).map(toOption);
+  const years = Object.keys(options)
+    .map(Number)
+    .sort((a, b) => a - b);
+  const rows = years.map((y) => options[y]![0]!.row);
+  if (rows.length === 0) return { c: all, sim: start };
+  const leadRow = [...rows].sort(compareRows)[0]!;
+  const lead = options[leadRow.years]![0]!;
+  const base = computeOnce(lead.sim, date, {
+    ...ctx,
+    ...(variantOf(lead, leadRow.years) ? { variant: variantOf(lead, leadRow.years)! } : {}),
   });
-  const lead = rows.reduce((b, r) => (better(rowScore(r), rowScore(b)) ? r : b), rows[0]!);
-  const primary = finals.get(winner.get(lead.years)!)!;
-  const merged = { ...primary.c, rows };
-  if (variant) return { c: computeOnce(primary.sim, date, fullCtx), sim: primary.sim };
-  return { c: merged, sim: primary.sim };
+  const inPlan = (id: string) => lead.aids.includes(id);
+  return {
+    c: {
+      ...base,
+      rows,
+      options,
+      pelAuto:
+        pelRange && inPlan('pel_loan') && lead.sim.pelYears !== undefined
+          ? { years: lead.sim.pelYears }
+          : null,
+      alAuto:
+        alMax && inPlan('al_pret_accession') && lead.sim.alYears !== undefined
+          ? { years: lead.sim.alYears }
+          : null,
+    },
+    sim: lead.sim,
+  };
 }
 
 // The result only depends on the arguments, and the pages ask for the same plan many times per render (cards, summary,
@@ -988,113 +1118,4 @@ export function computeSimulation(sim: SimulationInput, date: string, ctx: Compu
   memo.set(key, c);
   if (memo.size > 32) memo.delete(memo.keys().next().value as string);
   return c;
-}
-
-/** One way to finance a compared duration: which loan aids are kept and how the amount to borrow is shared. */
-export interface Alternative {
-  /** Typed loans that receive the amount to borrow (one alone, or two mixed up to the payment limit); empty = unrestricted. */
-  loanIds: string[];
-  /** Loan aids kept (ptz, pel_loan...). */
-  aids: string[];
-  /** The simulation to compute to show this alternative: explicit aids, automatic durations pinned. */
-  sim: SimulationInput;
-  row: DurationRow;
-  /** Respects the payment limit and every alert limit. */
-  viable: boolean;
-}
-
-const altMemo = new Map<string, Alternative[]>();
-
-const violationOf = (r: DurationRow) =>
-  r.alerts.reduce((s, a) => s + Math.max(0, (a.value - a.limit) / a.limit), 0);
-const isViable = (r: DurationRow) => r.alerts.length === 0 && r.shortfall === 0;
-/** Viable plans first (cheapest credit first), then those closest to the limits. */
-const compareRows = (a: DurationRow, b: DurationRow) =>
-  isViable(a) !== isViable(b)
-    ? isViable(a)
-      ? -1
-      : 1
-    : isViable(a)
-      ? a.creditCost - b.creditCost
-      : a.shortfall - b.shortfall || violationOf(a) - violationOf(b) || a.creditCost - b.creditCost;
-
-/**
- * The three best ways to finance a compared duration (ADR-023, ADR-024): every combination of loan aids (PTZ, Action
- * Logement, PEL...) and, for each, the amount to borrow on one typed loan alone or on two of them mixed up to the
- * payment limit. Viable plans first (cheapest credit first), then the ones that come closest to the limits. With an
- * explicit list of aids (the user's override) only the way the amount is shared varies.
- */
-export function computeAlternatives(
-  sim: SimulationInput,
-  date: string,
-  ctx: { zone?: Zone | null },
-  years: number,
-): Alternative[] {
-  const key = JSON.stringify([sim, date, ctx.zone ?? null, years]);
-  const hit = altMemo.get(key);
-  if (hit) return hit;
-  const auto = sim.selectedAids === undefined;
-  const resolved = searchPlan(sim, date, ctx).sim;
-  const core: SimulationInput = { ...resolved, pelYearsAuto: false, alYearsAuto: false };
-  if (auto) delete core.selectedAids;
-  const only = (s: SimulationInput) => ({ ...s, comparedYears: [years] });
-  const all = computeOnce(only(core), date, ctx);
-  const optional = auto ? optionalAids(all, sim) : [];
-  const ids = core.loans.filter((l) => l.amountMode === 'remaining').map((l) => l.id);
-  const loanSubsets: string[][] =
-    ids.length >= 2
-      ? [...ids.map((a) => [a]), ...ids.flatMap((a, i) => ids.slice(i + 1).map((b) => [a, b]))]
-      : [[]];
-  type Cand = { loanIds: string[]; sim: SimulationInput; row: DurationRow };
-  // Stage 1: each combination of aids with the engine's own split; only the best few are expanded.
-  const aidSets = auto ? powerset(optional) : [null];
-  const stage1: Cand[] = [];
-  const seenAid = new Set<string>();
-  for (const S of aidSets) {
-    const s = S === null ? core : { ...core, selectedAids: selectedAidsFor(all, S) };
-    const c = S !== null && S.length === optional.length ? all : computeOnce(only(s), date, ctx);
-    const row = c.rows.find((r) => r.years === years);
-    if (!row) continue;
-    const sig = JSON.stringify(row.loans.map((l) => [l.id, l.principal]));
-    if (seenAid.has(sig)) continue;
-    seenAid.add(sig);
-    stage1.push({ loanIds: [], sim: s, row });
-  }
-  stage1.sort((a, b) => compareRows(a.row, b.row));
-  const out: Cand[] = [];
-  const seen = new Set<string>();
-  const push = (cand: Cand) => {
-    const sig = JSON.stringify(cand.row.loans.map((l) => [l.id, l.principal]));
-    if (seen.has(sig)) return;
-    seen.add(sig);
-    out.push(cand);
-  };
-  for (const c of stage1) push(c);
-  if (ids.length >= 2) {
-    for (const base of stage1.slice(0, 2)) {
-      for (const loanIds of loanSubsets) {
-        const c = computeOnce(only(base.sim), date, { ...ctx, variant: { years, loanIds } });
-        const row = c.rows.find((r) => r.years === years);
-        if (row) push({ loanIds, sim: base.sim, row });
-      }
-    }
-  }
-  out.sort((a, b) => compareRows(a.row, b.row));
-  const top: Alternative[] = out.slice(0, 3).map((c) => ({
-    loanIds: c.loanIds,
-    aids: c.row.aids,
-    sim:
-      sim.comparedYears === undefined ? omitCompared(c.sim) : { ...c.sim, comparedYears: sim.comparedYears },
-    row: c.row,
-    viable: isViable(c.row),
-  }));
-  if (top.length < 2) top.length = 0; // a single possibility is not an alternative
-  altMemo.set(key, top);
-  if (altMemo.size > 32) altMemo.delete(altMemo.keys().next().value as string);
-  return top;
-}
-function omitCompared(s: SimulationInput): SimulationInput {
-  const copy = { ...s };
-  delete copy.comparedYears;
-  return copy;
 }

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SimulationInput } from '../../domain/simulation';
-import { computeSimulation } from '../../engine/compute';
 import { useCommunes } from '../../geo/snapshot';
 import { zoneLabel } from '../CommunePicker';
 import { formatEuros } from '../money';
 import { href } from '../router';
 import { adapter } from '../store';
+import { useSummaries } from '../engineClient';
 import { Badge, DataTable, Note, PageHeader, SelectField } from '../kit';
 
 /** Side-by-side comparison. Everything is recomputed from inputs with today's date (ADR-016). */
@@ -21,6 +21,7 @@ export function Compare({ ids }: { ids: string[] }) {
     );
   }, [ids.join(',')]);
 
+  const results = useSummaries(sims ?? [], communes?.index);
   if (ids.length < 2)
     return (
       <p>
@@ -29,16 +30,8 @@ export function Compare({ ids }: { ids: string[] }) {
     );
   if (!sims) return <Note>{t('home.loading')}</Note>;
 
-  const iso = new Date().toISOString().slice(0, 10);
   const eur = (v: number) => formatEuros(v, i18n.language);
   const tbc = <Badge tone="amber">{t('tbc')}</Badge>;
-  const results = sims.map((s) =>
-    s
-      ? computeSimulation(s, iso, {
-          zone: s.communeInsee ? (communes?.index.byCode.get(s.communeInsee)?.zone ?? null) : null,
-        })
-      : null,
-  );
   const options = [...new Set(sims.flatMap((s) => s?.comparedYears ?? [10, 15, 20, 25, 30]))].sort(
     (a, b) => a - b,
   );

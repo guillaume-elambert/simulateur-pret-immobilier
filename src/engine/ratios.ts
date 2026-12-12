@@ -48,16 +48,19 @@ export function violation(alerts: readonly Alert[]): number {
   return alerts.reduce((sum, a) => sum + Math.max(0, (a.value - a.limit) / a.limit), 0);
 }
 
+type Rankable = { alerts: readonly Alert[]; shortfall: number; creditCost: number };
+/** Respects the payment limit and every alert limit. */
+export const isViable = (r: Rankable): boolean => r.alerts.length === 0 && r.shortfall === 0;
+
 /**
- * Compared durations from the most to the least advisable: viable ones first (shortest, so cheapest, first), then the
- * ones closest to the limits (smallest relative excess of the debt ratio and of the maximum term), the cheaper credit
- * breaking ties. Pure; the input is not modified.
+ * Sort order of comparable plans (negative: `a` first). Viable plans first, the one that costs the least over the life of
+ * the credit first; then the ones that come closest to the limits: smallest relative excess of the alerts (debt ratio, maximum term), least
+ * capital over the payment limit, then the cheaper credit.
  */
-export function rankRows<T extends { years: number; creditCost: number; alerts: readonly Alert[] }>(
-  rows: readonly T[],
-): T[] {
-  return rows
-    .map((r) => ({ r, v: violation(r.alerts) }))
-    .sort((a, b) => a.v - b.v || (a.v === 0 ? 0 : a.r.creditCost - b.r.creditCost) || a.r.years - b.r.years)
-    .map((x) => x.r);
+export function compareRows(a: Rankable, b: Rankable): number {
+  if (isViable(a) !== isViable(b)) return isViable(a) ? -1 : 1;
+  if (isViable(a)) return a.creditCost - b.creditCost;
+  return (
+    violation(a.alerts) - violation(b.alerts) || a.shortfall - b.shortfall || a.creditCost - b.creditCost
+  );
 }

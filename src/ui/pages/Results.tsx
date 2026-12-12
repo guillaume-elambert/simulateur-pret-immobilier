@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SimulationInput } from '../../domain/simulation';
-import { computeAlternatives, computeSimulation, selectedAidsFor } from '../../engine/compute';
-import { debtRatioPercent, rankRows } from '../../engine/ratios';
+import { variantOf, type Computation, type Option } from '../../engine/compute';
+import { compareRows, debtRatioPercent } from '../../engine/ratios';
 import { cents } from '../../engine/cents';
 import { alMaxYears } from '../../rules/actionLogement';
 import { pelYearsRange } from '../../rules/pel';
 import { AutoYears } from '../fields';
 import { adapter } from '../store';
+import { autoInput } from '../summary';
+import { useComputation } from '../engineClient';
 import { href } from '../router';
 import { formatEuros } from '../money';
 import { useCommunes } from '../../geo/snapshot';
@@ -33,7 +35,8 @@ import {
   Note,
 } from '../kit';
 
-const altKey = (a: { loanIds: string[]; aids: string[] }) => `${a.loanIds.join(',')}|${a.aids.join(',')}`;
+const altKey = (a: Option) =>
+  JSON.stringify([a.loanIds, a.aids, a.sim.pelYears ?? null, a.sim.alYears ?? null, a.row.creditCost]);
 
 export function Results({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
@@ -49,7 +52,6 @@ export function Results({ id }: { id: string }) {
       setData(s && !s.deletedAt ? s.data : null);
     });
   }, [id]);
-  // Aids are picked automatically (selectedAids undefined); an explicit list is the user's override, saved as an input.
   const [compareSmooth, setCompareSmooth] = useState(false);
   const save = (patch: Partial<SimulationInput>) => {
     if (!data) return;
@@ -59,7 +61,31 @@ export function Results({ id }: { id: string }) {
       if (r.ok) rev.current = r.rev;
     });
   };
-  const saveAids = (next: string[] | undefined) => save({ selectedAids: next });
+  // Reference date = today at each opening (ADR-016); everything below is recomputed, never stored.
+  const iso = new Date().toISOString().slice(0, 10);
+  const commune = data?.communeInsee ? communes?.index.byCode.get(data.communeInsee) : undefined;
+  const zoneCtx = { zone: commune?.zone ?? null };
+  // Everything is explored once, in the background: the best sub-simulation of each duration fills the comparison
+  // table and the best three of the duration shown below are selectable (ADR-025). The aids are never chosen by the user.
+  const r0 = useComputation(data ? { sim: autoInput(data), date: iso, ctx: zoneCtx } : null);
+  const years0 = r0
+    ? (r0.rows.find((r) => r.years === shownYears) ?? [...r0.rows].sort(compareRows)[0])?.years
+    : undefined;
+  const alts = r0 && years0 !== undefined ? (r0.options[years0] ?? []) : [];
+  const altSel = alts.find((a) => altKey(a) === variantKey) ?? alts[0];
+  const variant = altSel && years0 !== undefined ? variantOf(altSel, years0) : undefined;
+  const variantCtx = variant ? { ...zoneCtx, variant } : zoneCtx;
+  // The rest of the page describes the chosen sub-simulation, computed in full.
+  const rDetail = useComputation(altSel ? { sim: altSel.sim, date: iso, ctx: variantCtx } : null);
+  const lastDetail = useRef<Computation | undefined>(undefined);
+  if (rDetail) lastDetail.current = rDetail;
+  const cDetail = altSel ? (rDetail ?? lastDetail.current) : r0;
+  // The same simulation with the smoothing flipped: lets the user switch it here and compare both plans.
+  const rAlt = useComputation(
+    compareSmooth && altSel && cDetail?.smoothable
+      ? { sim: { ...altSel.sim, smoothDeferral: data?.smoothDeferral !== true }, date: iso, ctx: variantCtx }
+      : null,
+  );
   if (data === undefined) return <Note>{t('home.loading')}</Note>;
   if (data === null)
     return (
@@ -68,40 +94,14 @@ export function Results({ id }: { id: string }) {
       </p>
     );
 
-  // Reference date = today at each opening (ADR-016); everything below is recomputed, never stored.
-  const iso = new Date().toISOString().slice(0, 10);
+  if (!r0 || !cDetail) return <Note>{t('home.computing')}</Note>;
   const today = new Intl.DateTimeFormat(i18n.language).format(new Date());
-  const commune = data.communeInsee ? communes?.index.byCode.get(data.communeInsee) : undefined;
-  const zoneCtx = { zone: commune?.zone ?? null };
-  const c0 = computeSimulation(data, iso, zoneCtx);
-  // Duration shown (picked, else the most advisable one) and the three best ways to finance it (ADR-023, ADR-024).
-  const years0 = (c0.rows.find((r) => r.years === shownYears) ?? rankRows(c0.rows)[0])?.years;
-  const row0 = c0.rows.find((r) => r.years === years0);
-  const alts = years0 === undefined ? [] : computeAlternatives(data, iso, zoneCtx, years0);
-  const altSel = alts.find((a) => altKey(a) === variantKey) ?? alts[0];
-  const autoAids = data.selectedAids === undefined;
-  // The sub-simulation shown: the chosen alternative, else the shown duration with the aids chosen for it.
-  const simShown: SimulationInput = altSel
-    ? altSel.sim
-    : autoAids && row0
-      ? { ...data, selectedAids: selectedAidsFor(c0, row0.aids) }
-      : data;
-  const variantCtx =
-    altSel && years0 !== undefined
-      ? { ...zoneCtx, variant: { years: years0, loanIds: altSel.loanIds } }
-      : zoneCtx;
-  const c = simShown === data ? c0 : computeSimulation(simShown, iso, variantCtx);
-  // Every compared duration keeps the aids chosen for it; the shown one is the sub-simulation above.
-  const allRows = c0.rows.map((r) =>
-    r.years === years0 ? (c.rows.find((x) => x.years === years0) ?? r) : r,
-  );
-  // The same simulation with the smoothing flipped: lets the user switch it here and compare both plans.
+  const c0 = r0;
+  const c = cDetail;
+  const allRows = c0.rows;
   const smoothOn = data.smoothDeferral === true;
   const smoothable = c.smoothable;
-  const alt =
-    smoothable && compareSmooth
-      ? computeSimulation({ ...simShown, smoothDeferral: !smoothOn }, iso, variantCtx)
-      : c;
+  const alt = smoothable && compareSmooth && rAlt ? rAlt : c;
   const withSmooth = smoothOn ? c : alt;
   const withoutSmooth = smoothOn ? alt : c;
   const eur = (v: number) => formatEuros(v, i18n.language);
@@ -143,10 +143,10 @@ export function Results({ id }: { id: string }) {
     closest && closest.shortfall > 0 && c.paymentLimit ? { row: closest, limit: c.paymentLimit } : null;
   const g = c.financingCosts.guarantee;
   const optimal = allRows.find((r) => r.alerts.length === 0) ?? null;
-  const ranked = rankRows(allRows);
+  const ranked = [...allRows].sort(compareRows);
   const kind = (id: string) => (id.startsWith('maprimerenov') ? t('results.grant') : t('results.loan'));
   // Loan breakdown: the compared duration the user picked, else the best one, else the middle one.
-  const shown = allRows.find((r) => r.years === years0) ?? ranked[0];
+  const shown = altSel?.row ?? allRows.find((r) => r.years === years0) ?? ranked[0];
   // Duration picked automatically for PEL / Action Logement, when that aid is part of the shown sub-simulation.
   const autoYearsOf = (
     id: string,
@@ -166,10 +166,26 @@ export function Results({ id }: { id: string }) {
     c.alAuto?.years ?? c0.alAuto?.years,
     altSel?.sim.alYears,
   );
-  const aidsLine = (ids: string[]) =>
+  const aidsLine = (ids: string[], sim?: SimulationInput) =>
     ids.length === 0
       ? t('results.noLoanAids')
-      : t('results.loanAids', { aids: ids.map((id) => t(`aid.name.${id}`)).join(' + ') });
+      : t('results.loanAids', {
+          aids: ids
+            .map((id) => {
+              // The automatic PEL / Action Logement durations are part of what distinguishes two sub-simulations.
+              const y = sim
+                ? id === 'pel_loan'
+                  ? sim.pelYears
+                  : id === 'al_pret_accession'
+                    ? sim.alYears
+                    : undefined
+                : undefined;
+              return y === undefined
+                ? t(`aid.name.${id}`)
+                : `${t(`aid.name.${id}`)} (${t('chart.years', { n: y })})`;
+            })
+            .join(' + '),
+        });
   const loanAid = (a: (typeof c.aids)[number]) => a.loan !== undefined || a.repaidAfterWorks !== undefined;
   const alertBadge = (a: (typeof allRows)[number]['alerts'][number]) => (
     <Badge key={a.code} tone="amber" icon="alert">
@@ -413,21 +429,7 @@ export function Results({ id }: { id: string }) {
                     )}
                   </>
                 )}
-                {a.eligible === true && (
-                  <Switch
-                    label={t('results.inPlan')}
-                    checked={
-                      data.selectedAids === undefined
-                        ? !loanAid(a) || (shown?.aids.includes(a.id) ?? false)
-                        : data.selectedAids.includes(a.id)
-                    }
-                    onChange={(on) => {
-                      const current = data.selectedAids ?? selectedAidsFor(c, shown?.aids ?? []);
-                      saveAids(on ? [...new Set([...current, a.id])] : current.filter((x) => x !== a.id));
-                    }}
-                  />
-                )}
-                {autoAids && a.eligible === true && loanAid(a) && !(shown?.aids.includes(a.id) ?? false) && (
+                {a.eligible === true && loanAid(a) && !(shown?.aids.includes(a.id) ?? false) && (
                   <Note as="div">{t('results.aidLeftOut')}</Note>
                 )}
               </td>
@@ -477,14 +479,7 @@ export function Results({ id }: { id: string }) {
           </tbody>
         ))}
       </DataTable>
-      <Note>
-        {data.selectedAids === undefined ? t('results.aidsAuto') : t('results.aidsManual')}{' '}
-        {data.selectedAids !== undefined && (
-          <Button variant="ghost" onClick={() => saveAids(undefined)}>
-            {t('results.aidsReset')}
-          </Button>
-        )}
-      </Note>
+      <Note>{t('results.aidsAuto')}</Note>
       <Note>{t('results.sources')}</Note>
 
       <SectionTitle>{t('results.comparison')}</SectionTitle>
@@ -616,7 +611,7 @@ export function Results({ id }: { id: string }) {
                             `${eur(l.principal)} (${pct(principal > 0 ? (l.principal / principal) * 100 : 0)}) · ${loanLabelBase(l)}`,
                         )
                       : []),
-                    aidsLine(a.aids),
+                    aidsLine(a.aids, a.sim),
                     t('results.bestMonthly', {
                       amount: eur(a.row.peakMonthlyWithInsurance + a.row.postWorksMonthly),
                     }),

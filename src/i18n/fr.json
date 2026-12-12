@@ -62,7 +62,8 @@
     "overYears": "sur {{n}} ans",
     "noLoan": "aucun prêt",
     "computedOn": "Calculé le {{date}}",
-    "zoneTbc": "Zone à confirmer"
+    "zoneTbc": "Zone à confirmer",
+    "computing": "Calcul en cours…"
   },
   "editor": {
     "back": "Retour",
@@ -281,7 +282,6 @@
     "alertDebt": "Endettement > {{limit}} %",
     "alertYears": "Durée > {{limit}} ans",
     "remainingIncome": "Reste à vivre :",
-    "inPlan": "Retenu dans le plan",
     "why": "Pourquoi et comment",
     "eligible": "Éligible",
     "notEligible": "Non éligible",
@@ -310,9 +310,7 @@
     "resources": "Aides et prêts à montant fixé",
     "creditSub": "Sur {{n}} ans (intérêts, assurance, garantie, dossier)",
     "optimal": "Optimal",
-    "aidsAuto": "Les aides applicables sont retenues automatiquement. Désactivez celles que vous ne voulez pas compter.",
-    "aidsManual": "Sélection modifiée manuellement.",
-    "aidsReset": "Revenir à la sélection automatique",
+    "aidsAuto": "Montants indicatifs. Le simulateur teste toutes les combinaisons d'aides (PTZ, Action Logement, PEL…) pour chaque durée et ne retient que les plus avantageuses : les aides retenues apparaissent dans le tableau de comparaison et pour chaque sous-simulation.",
     "alertUsury": "TEG indicatif de {{rate}} % (frais compris), au-dessus du seuil d'usure de {{limit}} %",
     "usuryNote": "Alerte d'usure indicative : TEG calculé sur les seuls prêts bancaires (les prêts aidés n'en font pas partie), avec assurance, garantie, frais de dossier et courtage, donc plus élevé que le TAEG ci-dessus ; comparé au seuil du trimestre (Banque de France).",
     "loansTitle": "Répartition des prêts et mensualités",
@@ -347,7 +345,7 @@
     "bestFits": "Dans les limites",
     "altLabel": "Alternatives pour {{n}} ans",
     "altHint": "Les trois meilleures façons de financer cette durée avec vos prêts : un prêt seul ou deux prêts combinés jusqu'à la limite de mensualité. Les mensualités, prêts et graphiques de la page suivent l'alternative choisie.",
-    "aidLeftOut": "Non retenue dans cette sous-simulation : le plan est plus avantageux sans elle.",
+    "aidLeftOut": "Non retenue dans la sous-simulation affichée : le plan est plus avantageux sans elle.",
     "loanAids": "Aides : {{aids}}",
     "noLoanAids": "Sans prêt aidé"
   },

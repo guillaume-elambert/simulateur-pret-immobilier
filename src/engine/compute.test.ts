@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SimulationInput } from '../domain/simulation';
 import { alerts, cents, debtRatioPercent } from './index';
 import { amortize } from './amortization';
-import { computeAlternatives, computeSimulation } from './compute';
+import { computeSimulation, variantOf } from './compute';
 
 const sim = (over: Partial<SimulationInput> = {}): SimulationInput => ({
   id: '11111111-1111-4111-8111-111111111111',
@@ -1352,54 +1352,7 @@ describe('automatic Action Logement duration', () => {
   });
 });
 
-describe('alternatives for one compared duration (ADR-023)', () => {
-  const loan = (id: string, years: number, rate: number) => ({
-    id,
-    kind: 'bank' as const,
-    amountMode: 'remaining' as const,
-    years,
-    annualRatePercent: rate,
-    insuranceRatePercent: 0.3,
-  });
-  const A = '11111111-1111-4111-8111-111111111111';
-  const B = '22222222-2222-4222-8222-222222222222';
-  const C = '33333333-3333-4333-8333-333333333333';
-  const base = () =>
-    sim({
-      communeInsee: undefined,
-      acquisition: 'existing',
-      priceCents: 25_000_000,
-      worksCents: 0,
-      contributionCents: 3_000_000,
-      netMonthlyIncomeCents: 400_000,
-      loans: [loan(A, 15, 3.51), loan(B, 20, 4.05), loan(C, 25, 4.05)],
-      comparedYears: [25],
-      targetMonthly: undefined,
-    });
-  it('lists at most three distinct plans, each financing the whole amount, viable ones first', () => {
-    const alts = computeAlternatives(base(), '2026-12-11', {}, 25);
-    expect(alts.length).toBeGreaterThan(1);
-    expect(alts.length).toBeLessThanOrEqual(3);
-    const need = computeSimulation(base(), '2026-12-11').plan.remainingToFinance;
-    for (const a of alts) {
-      expect(a.row.years).toBe(25);
-      expect(a.row.loans.reduce((s, l) => s + l.principal, 0)).toBe(need);
-      expect(a.row.loans.every((l) => a.loanIds.includes(l.id))).toBe(true);
-    }
-    const flags = alts.map((a) => a.viable);
-    expect(flags).toEqual([...flags].sort((x, y) => Number(y) - Number(x)));
-    expect(new Set(alts.map((a) => JSON.stringify(a.row.loans))).size).toBe(alts.length);
-  });
-  it('a variant puts the amount on the chosen loan only', () => {
-    const c = computeSimulation(base(), '2026-12-11', { variant: { years: 25, loanIds: [A] } });
-    const row = c.rows.find((r) => r.years === 25)!;
-    expect(row.loans.map((l) => l.id)).toEqual([A]);
-  });
-  it('is empty with a single loan to size', () =>
-    expect(computeAlternatives(sim(), '2026-12-11', {}, 20)).toEqual([]));
-});
-
-describe('automatic choice of the loan aids per compared duration (ADR-024)', () => {
+describe('exploration of the sub-simulations of each compared duration (ADR-025)', () => {
   const L = (id: string, years: number, rate: number) => ({
     id,
     kind: 'bank' as const,
@@ -1456,9 +1409,38 @@ describe('automatic choice of the loan aids per compared duration (ADR-024)', ()
       }
     }
   });
-  it('rows say which loan aids they keep, and an explicit list is respected as is', () => {
-    const auto = computeSimulation(build(), date, ctx);
-    expect(auto.rows.every((r) => Array.isArray(r.aids))).toBe(true);
+  it('keeps at most three distinct options per duration, best first, and the table row is the best one', () => {
+    const c = computeSimulation(build(), date, ctx);
+    for (const r of c.rows) {
+      const opts = c.options[r.years]!;
+      expect(opts.length).toBeGreaterThanOrEqual(1);
+      expect(opts.length).toBeLessThanOrEqual(3);
+      expect(opts[0]!.row).toBe(r);
+      expect(r.aids).toEqual(opts[0]!.aids);
+      for (let i = 1; i < opts.length; i++) {
+        const [a, b] = [opts[i - 1]!.row, opts[i]!.row];
+        expect(a.shortfall === 0 && a.alerts.length === 0 ? 0 : 1).toBeLessThanOrEqual(
+          b.shortfall === 0 && b.alerts.length === 0 ? 0 : 1,
+        );
+      }
+      expect(
+        new Set(opts.map((o) => JSON.stringify([o.row.loans.map((l) => [l.id, l.principal]), o.aids]))).size,
+      ).toBe(opts.length);
+    }
+  });
+  it('an option can be recomputed as it is: same row', () => {
+    const c = computeSimulation(build(), date, ctx);
+    const y = c.rows[c.rows.length - 1]!.years;
+    for (const o of c.options[y]!) {
+      const v = variantOf(o, y);
+      const d = computeSimulation(o.sim, date, v ? { ...ctx, variant: v } : ctx);
+      const row = d.rows.find((r) => r.years === y)!;
+      expect(row.creditCost).toBe(o.row.creditCost);
+      expect(row.peakMonthlyWithInsurance).toBe(o.row.peakMonthlyWithInsurance);
+      expect(row.aids).toEqual(o.aids);
+    }
+  });
+  it('an explicit list of aids is computed as it is', () => {
     const manual = computeSimulation({ ...build(), selectedAids: ['ptz'] }, date, ctx);
     expect(manual.rows.every((r) => r.aids.length === 1 && r.aids[0] === 'ptz')).toBe(true);
   });

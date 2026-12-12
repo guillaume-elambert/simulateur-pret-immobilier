@@ -1,6 +1,6 @@
 # ADR 024 — Choix automatique des aides par sous-simulation
 
-Statut : accepté
+Statut : remplacé par l'ADR 025
 
 ## Contexte
 Sans liste explicite (`selectedAids` absent), le simulateur retenait toutes les aides applicables. Or une aide n'est pas toujours avantageuse : un PEL à 4,2 % sur 15 ans alourdit la mensualité par euro emprunté plus qu'un prêt bancaire à 4,05 % sur 25 ans. Sur un cas réel, ajouter le PEL faisait passer le 25 ans de 35 % (viable) à plus de 36 % d'endettement.
