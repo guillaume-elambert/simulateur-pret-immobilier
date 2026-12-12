@@ -763,6 +763,82 @@ export function Results({ id }: { id: string }) {
                   )}
                 </Dialog>
               )}
+              <div className="grid cards">
+                <ChartCard title={t('chart.planTitle')}>
+                  <StackedBars
+                    title={t('chart.planTitle')}
+                    format={eur}
+                    rows={[
+                      {
+                        label: t('chart.uses'),
+                        segments: [
+                          {
+                            tone: 0,
+                            label: t('chart.price'),
+                            value:
+                              c.plan.projectCost -
+                              (c.fees?.total ?? 0) -
+                              data.worksCents -
+                              c.financingCosts.total,
+                          },
+                          { tone: 3, label: t('chart.works'), value: data.worksCents },
+                          { tone: 4, label: t('chart.fees'), value: c.fees?.total ?? 0 },
+                          { tone: 2, label: t('chart.finCosts'), value: c.financingCosts.total },
+                        ],
+                      },
+                      {
+                        label: t('chart.resources'),
+                        segments: [
+                          { tone: 1, label: t('chart.contribution'), value: data.contributionCents },
+                          {
+                            tone: 4,
+                            label: t('chart.fixed'),
+                            value: c.plan.fixedResources,
+                          },
+                          { tone: 2, label: t('chart.remaining'), value: c.plan.remainingToFinance },
+                        ],
+                      },
+                    ]}
+                  />
+                </ChartCard>
+                {chartRows.length > 0 && (
+                  <ChartCard title={t('chart.monthlyTitle')}>
+                    <BarChart
+                      title={t('chart.monthlyTitle')}
+                      format={eur}
+                      bars={chartRows.map((r) => ({
+                        label: t('chart.years', { n: r.years }),
+                        value: r.peakMonthlyWithInsurance + r.postWorksMonthly,
+                        lines:
+                          r.debtRatioPercent === null
+                            ? []
+                            : [t('chart.tipDebt', { ratio: pct2(r.debtRatioPercent) })],
+                      }))}
+                      reference={monthlyLimit}
+                    />
+                  </ChartCard>
+                )}
+                {chartRows.length > 0 && (
+                  <ChartCard title={t('chart.costTitle')}>
+                    <BarChart
+                      title={t('chart.costTitle')}
+                      format={eur}
+                      bars={chartRows.map((r) => ({
+                        label: t('chart.years', { n: r.years }),
+                        value: r.creditCost,
+                        lines: [
+                          t('chart.tipMonthly', {
+                            amount: eur(r.peakMonthlyWithInsurance + r.postWorksMonthly),
+                          }),
+                          ...(r.taegPercent === null
+                            ? []
+                            : [t('chart.tipTaeg', { rate: pct2(r.taegPercent) })]),
+                        ],
+                      }))}
+                    />
+                  </ChartCard>
+                )}
+              </div>
             </div>
           )}
           <Disclosure
@@ -964,88 +1040,6 @@ export function Results({ id }: { id: string }) {
             <Note>{t('results.finNote')}</Note>
           </Disclosure>
 
-          <Disclosure
-            id={SECTION_IDS.charts}
-            title={t('results.chartsTitle')}
-            summary={t('results.chartsSummary')}
-          >
-            <div className="grid cards">
-              <ChartCard title={t('chart.planTitle')}>
-                <StackedBars
-                  title={t('chart.planTitle')}
-                  format={eur}
-                  rows={[
-                    {
-                      label: t('chart.uses'),
-                      segments: [
-                        {
-                          tone: 0,
-                          label: t('chart.price'),
-                          value:
-                            c.plan.projectCost -
-                            (c.fees?.total ?? 0) -
-                            data.worksCents -
-                            c.financingCosts.total,
-                        },
-                        { tone: 3, label: t('chart.works'), value: data.worksCents },
-                        { tone: 4, label: t('chart.fees'), value: c.fees?.total ?? 0 },
-                        { tone: 2, label: t('chart.finCosts'), value: c.financingCosts.total },
-                      ],
-                    },
-                    {
-                      label: t('chart.resources'),
-                      segments: [
-                        { tone: 1, label: t('chart.contribution'), value: data.contributionCents },
-                        {
-                          tone: 4,
-                          label: t('chart.fixed'),
-                          value: c.plan.fixedResources,
-                        },
-                        { tone: 2, label: t('chart.remaining'), value: c.plan.remainingToFinance },
-                      ],
-                    },
-                  ]}
-                />
-              </ChartCard>
-              {chartRows.length > 0 && (
-                <ChartCard title={t('chart.monthlyTitle')}>
-                  <BarChart
-                    title={t('chart.monthlyTitle')}
-                    format={eur}
-                    bars={chartRows.map((r) => ({
-                      label: t('chart.years', { n: r.years }),
-                      value: r.peakMonthlyWithInsurance + r.postWorksMonthly,
-                      lines:
-                        r.debtRatioPercent === null
-                          ? []
-                          : [t('chart.tipDebt', { ratio: pct2(r.debtRatioPercent) })],
-                    }))}
-                    reference={monthlyLimit}
-                  />
-                </ChartCard>
-              )}
-              {chartRows.length > 0 && (
-                <ChartCard title={t('chart.costTitle')}>
-                  <BarChart
-                    title={t('chart.costTitle')}
-                    format={eur}
-                    bars={chartRows.map((r) => ({
-                      label: t('chart.years', { n: r.years }),
-                      value: r.creditCost,
-                      lines: [
-                        t('chart.tipMonthly', {
-                          amount: eur(r.peakMonthlyWithInsurance + r.postWorksMonthly),
-                        }),
-                        ...(r.taegPercent === null
-                          ? []
-                          : [t('chart.tipTaeg', { rate: pct2(r.taegPercent) })]),
-                      ],
-                    }))}
-                  />
-                </ChartCard>
-              )}
-            </div>
-          </Disclosure>
           <Disclosure id={SECTION_IDS.inputs} title={t('results.recap')} summary={t('results.inputsSummary')}>
             <KeyValueTable
               rows={[

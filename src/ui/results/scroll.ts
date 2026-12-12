@@ -7,7 +7,6 @@ export const SECTION_IDS = {
   detail: 'res-detail',
   aids: 'res-aids',
   costs: 'res-costs',
-  charts: 'res-charts',
   inputs: 'res-inputs',
 } as const;
 export type SectionKey = keyof typeof SECTION_IDS;

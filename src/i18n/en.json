@@ -406,8 +406,6 @@
     "costsTitle": "Costs",
     "costsSummary": "Project {{project}} · financing {{fin}}",
     "aidsSummary": "{{kept}} kept out of {{n}} · detail and sources",
-    "chartsTitle": "Charts",
-    "chartsSummary": "Uses and resources, payment and cost by term",
     "inputsSummary": "What you entered",
     "detailTitle": "Plan in detail: {{years}}",
     "durationsTitle": "Term comparison",

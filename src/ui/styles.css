@@ -1598,3 +1598,11 @@ input[type='number']::-webkit-outer-spin-button {
 .notice-stack .notice {
   margin: 0;
 }
+
+/* In the detailed plan, uses and resources take the full width; the two by-term charts share the next row. */
+.results-loans .grid.cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+}
+.results-loans .grid.cards > :first-child {
+  grid-column: 1 / -1;
+}

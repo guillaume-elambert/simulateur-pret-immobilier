@@ -406,8 +406,6 @@
     "costsTitle": "Frais",
     "costsSummary": "Projet {{project}} · financement {{fin}}",
     "aidsSummary": "{{kept}} retenue(s) sur {{n}} · détail et sources",
-    "chartsTitle": "Graphiques",
-    "chartsSummary": "Emplois et ressources, mensualité et coût selon la durée",
     "inputsSummary": "Ce que vous avez saisi",
     "detailTitle": "Plan détaillé : {{years}}",
     "durationsTitle": "Comparaison des durées",
