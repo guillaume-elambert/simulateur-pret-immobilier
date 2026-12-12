@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SimulationInput } from '../domain/simulation';
 import { alerts, cents, debtRatioPercent } from './index';
 import { amortize } from './amortization';
-import { computeSimulation, variantOf } from './compute';
+import { computeSimulation, TOLERANCE_WITHOUT_SMOOTHING, variantOf } from './compute';
 
 const sim = (over: Partial<SimulationInput> = {}): SimulationInput => ({
   id: '11111111-1111-4111-8111-111111111111',
@@ -1443,5 +1443,20 @@ describe('exploration of the sub-simulations of each compared duration (ADR-025)
   it('an explicit list of aids is computed as it is', () => {
     const manual = computeSimulation({ ...build(), selectedAids: ['ptz'] }, date, ctx);
     expect(manual.rows.every((r) => r.aids.length === 1 && r.aids[0] === 'ptz')).toBe(true);
+  });
+  it('without smoothing a deferred loan stays an option within a 1.5 % tolerance; with smoothing there is none', () => {
+    const withPtz = { ...build(), selectedAids: ['ptz'] };
+    const plain = computeSimulation({ ...withPtz, smoothDeferral: false }, date, ctx);
+    const limit = plain.paymentLimit!.cents;
+    for (const r of plain.rows)
+      if (r.shortfall === 0)
+        expect(r.peakMonthlyWithInsurance + r.postWorksMonthly).toBeLessThanOrEqual(
+          Math.floor(limit * (1 + TOLERANCE_WITHOUT_SMOOTHING)),
+        );
+    // The tolerance is real: some plan sits above the limit itself yet is not flagged.
+    const smooth = computeSimulation({ ...withPtz, smoothDeferral: true }, date, ctx);
+    for (const r of smooth.rows)
+      if (r.shortfall === 0)
+        expect(r.peakMonthlyWithInsurance + r.postWorksMonthly).toBeLessThanOrEqual(limit);
   });
 });

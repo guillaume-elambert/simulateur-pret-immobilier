@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SimulationInput } from '../../domain/simulation';
-import { variantOf, type Computation, type Option } from '../../engine/compute';
+import { TOLERANCE_WITHOUT_SMOOTHING, variantOf, type Computation, type Option } from '../../engine/compute';
 import { compareRows, debtRatioPercent } from '../../engine/ratios';
 import { cents } from '../../engine/cents';
 import { alMaxYears } from '../../rules/actionLogement';
@@ -575,7 +575,11 @@ export function Results({ id }: { id: string }) {
               })}
             </Note>
           )}
-          {!c.smoothing && <Note>{t('editor.smoothDeferralHint')}</Note>}
+          {!c.smoothing && (
+            <Note>
+              {t('editor.smoothDeferralHint', { tolerance: nf.format(TOLERANCE_WITHOUT_SMOOTHING * 100) })}
+            </Note>
+          )}
         </Card>
       )}
 

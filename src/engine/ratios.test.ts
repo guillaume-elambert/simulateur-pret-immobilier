@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareRows, type Alert } from './ratios';
+import { alerts, compareRows, type Alert } from './ratios';
 
 describe('compareRows', () => {
   const debt = (value: number): Alert => ({ code: 'debt_ratio', value, limit: 35 });
@@ -25,5 +25,14 @@ describe('compareRows', () => {
         row(20, 2, [debt(38.91)], 30_000),
       ]),
     ).toEqual([25, 30, 10, 20]);
+  });
+});
+
+describe('alerts tolerance', () => {
+  const lim = { maxDebtRatioPercent: 35, maxYears: 25 };
+  it('flags a ratio over the limit, and ignores the part inside the tolerance', () => {
+    expect(alerts(35.4, 20, lim).map((a) => a.code)).toEqual(['debt_ratio']);
+    expect(alerts(35.4, 20, { ...lim, tolerance: 0.015 })).toEqual([]);
+    expect(alerts(35.6, 20, { ...lim, tolerance: 0.015 }).map((a) => a.code)).toEqual(['debt_ratio']);
   });
 });

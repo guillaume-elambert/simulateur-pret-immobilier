@@ -21,6 +21,12 @@ import { lifetimeCostFactor, monthlyFactor, splitRemaining, type SplitOutcome } 
 import { usuryLimitPercent } from '../rules/usury';
 import { compareRows, isViable } from './ratios';
 
+/**
+ * Relative tolerance on the desired monthly payment and on the maximum debt ratio when the deferral is not smoothed
+ * (ADR-026). A product setting, not a regulatory figure.
+ */
+export const TOLERANCE_WITHOUT_SMOOTHING = 0.015;
+
 export interface DurationRow {
   years: number;
   /** Loan aids (ptz, pel_loan...) kept in this sub-simulation: chosen automatically unless the user overrides them. */
@@ -359,6 +365,10 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
       .map((l) => l.deferral?.months ?? 0),
   );
   const smoothActive = sim.smoothDeferral === true && smoothLimit !== null && smoothMonths > 0;
+  // Without smoothing a deferred loan makes the payment rise when it starts to be repaid: for such plans the desired
+  // payment and the maximum debt ratio are respected within a tolerance (relative), so that they stay options.
+  const tolerance = smoothMonths > 0 && !smoothActive ? TOLERANCE_WITHOUT_SMOOTHING : 0;
+  const splitCap = targetCents === null ? null : Math.floor(targetCents * (1 + tolerance));
   const factorsFor = (y: number) =>
     new Map(
       remainingLoans.map((l) => [
@@ -552,7 +562,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
   const tune = <T extends { split: Split }>(y: number, run: (t: number | null) => T): T => {
     let t: number | null = null;
     if (splitMode && targetCents !== null) {
-      t = targetCents - postWorksMonthly - Math.max(0, ...regularFlow(partsFor(new Map(), y)));
+      t = splitCap! - postWorksMonthly - Math.max(0, ...regularFlow(partsFor(new Map(), y)));
     }
     let res = run(t);
     if (splitMode && targetCents !== null) {
@@ -561,7 +571,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
         const flow = regularFlow(partsFor(res.split.amounts, y));
         // With smoothing the window sits at the limit by construction: what counts is the peak once it is over.
         const achieved = Math.max(0, ...(smoothActive ? flow.slice(smoothMonths) : flow)) + postWorksMonthly;
-        const delta = targetCents - achieved;
+        const delta = splitCap! - achieved;
         if (delta >= 0 && delta <= 1) break;
         t = (t ?? 0) + (delta > 1 ? delta - 1 : delta);
         res = run(t);
@@ -660,7 +670,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
       // proportional to their principal, so month by month: fixed part + s x variable part <= limit.
       let shortfall = 0;
       if (paymentLimit !== null) {
-        const room = paymentLimit.cents - postWorksMonthly;
+        const room = Math.floor(paymentLimit.cents * (1 + tolerance)) - postWorksMonthly;
         let s = 1;
         if (smoothActive) {
           // Smoothed payments are not proportional to the principal: look for the share that fits by bisection.
@@ -743,7 +753,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
           }),
         ),
         ...(() => {
-          const h = household(sim, cents(peak + postWorksMonthly), rowYears, date);
+          const h = household(sim, cents(peak + postWorksMonthly), rowYears, date, tolerance);
           return usuryRate !== null && usuryLimit !== null && usuryRate > usuryLimit
             ? { ...h, alerts: [...h.alerts, { code: 'usury' as const, value: usuryRate, limit: usuryLimit }] }
             : h;
@@ -790,7 +800,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
   };
 }
 
-function household(sim: SimulationInput, monthly: Cents, years: number, date: string) {
+function household(sim: SimulationInput, monthly: Cents, years: number, date: string, tolerance: number) {
   const income = sim.netMonthlyIncomeCents;
   const ratio =
     income && income > 0
@@ -813,7 +823,7 @@ function household(sim: SimulationInput, monthly: Cents, years: number, date: st
             otherMonthlyCharges: cents(sim.otherMonthlyChargesCents ?? 0),
           })
         : null,
-    alerts: limits ? alerts(ratio, years, limits) : [],
+    alerts: limits ? alerts(ratio, years, { ...limits, tolerance }) : [],
   };
 }
 

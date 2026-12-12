@@ -29,6 +29,8 @@ export function minimumIncome(
 export interface AlertLimits {
   maxDebtRatioPercent: number;
   maxYears: number;
+  /** Relative tolerance on the debt-ratio limit (0.015 = 1.5 %). */
+  tolerance?: number;
 }
 export type Alert =
   | { code: 'debt_ratio'; value: number; limit: number }
@@ -37,7 +39,7 @@ export type Alert =
 /** Indicative alerts, never blocking. Limits come from the rules data (HCSF), not from this file. */
 export function alerts(ratio: number | null, years: number, l: AlertLimits): Alert[] {
   const out: Alert[] = [];
-  if (ratio !== null && ratio > l.maxDebtRatioPercent)
+  if (ratio !== null && ratio > l.maxDebtRatioPercent * (1 + (l.tolerance ?? 0)))
     out.push({ code: 'debt_ratio', value: ratio, limit: l.maxDebtRatioPercent });
   if (years > l.maxYears) out.push({ code: 'duration', value: years, limit: l.maxYears });
   return out;
