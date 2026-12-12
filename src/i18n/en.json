@@ -228,7 +228,21 @@
     "zoneHint": "Auto: the official zone of the commune. “Manual”: you force the zone (manual entry).",
     "manual": "Manual",
     "tolerance": "Tolerance on the limits",
-    "toleranceHint": "For plans with a deferred loan (smoothed or not), widens the desired payment you entered and the legal maximum (35 % debt ratio, i.e. €1,400 for an income of €4,000). Maximum 3 %."
+    "toleranceHint": "For plans with a deferred loan (smoothed or not), widens the desired payment you entered and the legal maximum (35 % debt ratio, i.e. €1,400 for an income of €4,000). Maximum 3 %.",
+    "bankDeferralTitle": "Deferral of the standard loans",
+    "bankDeferral": "Defer the repayment of my bank loans",
+    "bankDeferralHint": "For an off-plan purchase or a build: the bank releases the funds as the works progress and you repay later. Specific to this project, not part of the common values. Indicative: banks' calculation rules vary (unverified).",
+    "bankDeferralKind": "Deferral type",
+    "bankDeferralKindHint": "Partial: you pay interest and insurance. Total: you pay insurance only, interest is added to the capital.",
+    "deferralPartial": "Partial",
+    "deferralTotal": "Total",
+    "bankDeferralMonths": "Length of the deferral",
+    "bankDeferralMonthsHint": "Up to 36 months (limit to check with your bank).",
+    "months": "months",
+    "currentCharges": "Current charges during the deferral",
+    "currentChargesHint": "Rent and other charges you still pay during the deferral, per month.",
+    "countCharges": "Count these charges in the debt ratio",
+    "countChargesHint": "Some banks count the rent in the 35 %, others only the credits (unverified). Untick to count the loans only."
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -350,7 +364,15 @@
     "altHint": "The three best ways to finance this duration with your loans: one loan alone, or two loans combined up to the payment limit. The payments, loans and charts on the page follow the chosen alternative.",
     "aidLeftOut": "Left out of the sub-simulation shown: the plan is better without it.",
     "loanAids": "Aids: {{aids}}",
-    "noLoanAids": "No aided loan"
+    "noLoanAids": "No aided loan",
+    "alertDeferral": "Debt ratio during the deferral: {{ratio}} % (> {{limit}} %)",
+    "deferralTitle": "During the deferral of the standard loans",
+    "deferralLength": "Length and type",
+    "deferralPayments": "Loan payments during the deferral",
+    "deferralCharges": "Current charges counted",
+    "deferralRatio": "Debt ratio during the deferral",
+    "deferralInjected": "Capital repaid early during the deferral",
+    "deferralNote": "Indicative. With smoothing, what stays under the limit during the deferral repays the loans early (any early-repayment fee is not modelled). Unverified rule: confirm with your bank."
   },
   "wizard": {
     "title": "Where to store your simulations?",

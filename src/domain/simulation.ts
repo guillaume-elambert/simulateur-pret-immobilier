@@ -116,6 +116,20 @@ export const SimulationInputSchema = z
     smoothDeferral: z.boolean().optional(),
     /** Tolerance (percent, 0 to 3) on the payment limits for plans with a deferred loan when smoothing is off. */
     tolerancePercent: z.number().min(0).max(3).optional(),
+    /**
+     * Deferral of the standard (bank) loans, per project (not a common value, ADR-027): they are repaid late (partial:
+     * interest and insurance only; total: insurance only, interest capitalised) while the current charges (rent...)
+     * are still paid. `countCharges` (default true) puts those charges under the debt-ratio limit during the deferral.
+     */
+    bankDeferral: z
+      .object({
+        kind: z.enum(['partial', 'total']),
+        months: z.number().int().min(1).max(36),
+        currentChargesCents: z.number().int().nonnegative().optional(),
+        countCharges: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
     /** Durations (years) compared in the results table. */
     comparedYears: z.array(z.number().int().min(1).max(40)).optional(),
     /** Optional pinned reference date; otherwise "today" at each opening. */

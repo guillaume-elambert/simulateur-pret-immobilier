@@ -1484,3 +1484,79 @@ describe('exploration of the sub-simulations of each compared duration (ADR-025)
     expect(JSON.stringify(over.rows)).toBe(JSON.stringify(loose.rows));
   });
 });
+
+describe('deferral of the standard loans (ADR-027)', () => {
+  const base = (over: Partial<SimulationInput> = {}) =>
+    sim({
+      comparedYears: [20],
+      netMonthlyIncomeCents: 400_000,
+      targetMonthly: { kind: 'euros', cents: 140_000 },
+      tolerancePercent: 0,
+      ...over,
+    });
+  const run = (over: Partial<SimulationInput> = {}) => computeSimulation(base(over), '2026-12-11').rows[0]!;
+
+  it('pays interest and insurance during a partial deferral, then a higher annuity over the remaining months', () => {
+    const plain = run();
+    const r = run({ bankDeferral: { kind: 'partial', months: 12 } });
+    const loan = r.loans[0]!;
+    const a = amortize({
+      principal: loan.principal,
+      months: 240,
+      annualRatePercent: 3.5,
+      insuranceRatePercent: 0.3,
+      deferral: { kind: 'partial', months: 12 },
+    });
+    expect(r.deferralWindow!.monthly).toBe(a.schedule[0]!.payment + a.schedule[0]!.insurance);
+    expect(r.deferralWindow!.monthly).toBeLessThan(r.peakMonthlyWithInsurance);
+    expect(r.totalInterest).toBeGreaterThan(plain.totalInterest);
+    expect(plain.deferralWindow).toBeNull();
+  });
+
+  it('a total deferral pays the insurance only and capitalises the interest', () => {
+    const r = run({ bankDeferral: { kind: 'total', months: 12 } });
+    const loan = r.loans[0]!;
+    const a = amortize({
+      principal: loan.principal,
+      months: 240,
+      annualRatePercent: 3.5,
+      insuranceRatePercent: 0.3,
+      deferral: { kind: 'total', months: 12 },
+    });
+    expect(r.deferralWindow!.monthly).toBe(a.schedule[0]!.insurance);
+    expect(a.schedule[12]!.balance).toBeLessThan(a.schedule[11]!.balance);
+  });
+
+  it('counts the current charges next to the deferred payments, or leaves them out on request', () => {
+    const d = { kind: 'partial', months: 12, currentChargesCents: 100_000 } as const;
+    const counted = run({ bankDeferral: d });
+    const w = counted.deferralWindow!;
+    expect(w.charges).toBe(100_000);
+    expect(w.ratioPercent).toBe(
+      debtRatioPercent({
+        newMonthlyPayments: cents(w.monthly + 100_000),
+        existingMonthlyDebt: cents(0),
+        netMonthlyIncome: cents(400_000),
+      }),
+    );
+    const left = run({ bankDeferral: { ...d, countCharges: false } });
+    expect(left.deferralWindow!.charges).toBe(0);
+    expect(left.deferralWindow!.ratioPercent!).toBeLessThan(w.ratioPercent!);
+  });
+
+  it('flags a window above the maximum debt ratio, and keeps the plan out of the viable ones', () => {
+    const r = run({ bankDeferral: { kind: 'partial', months: 12, currentChargesCents: 900_000 } });
+    expect(r.alerts.some((a) => a.code === 'deferral_ratio')).toBe(true);
+    expect(r.shortfall).toBeGreaterThan(0);
+  });
+
+  it('with smoothing, what the window leaves under the limit repays the deferred loans early', () => {
+    const d = { kind: 'partial', months: 12, currentChargesCents: 50_000 } as const;
+    const off = run({ bankDeferral: d, smoothDeferral: false });
+    const on = run({ bankDeferral: d, smoothDeferral: true });
+    expect(off.deferralWindow!.injected).toBe(0);
+    expect(on.deferralWindow!.injected).toBeGreaterThan(0);
+    expect(on.deferralWindow!.monthly + 50_000).toBeLessThanOrEqual(140_000);
+    expect(on.totalInterest).toBeLessThan(off.totalInterest);
+  });
+});

@@ -34,6 +34,7 @@ export interface AlertLimits {
 }
 export type Alert =
   | { code: 'debt_ratio'; value: number; limit: number }
+  | { code: 'deferral_ratio'; value: number; limit: number }
   | { code: 'duration'; value: number; limit: number }
   | { code: 'usury'; value: number; limit: number };
 /** Indicative alerts, never blocking. Limits come from the rules data (HCSF), not from this file. */

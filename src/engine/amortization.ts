@@ -17,6 +17,11 @@ export interface LoanTerms {
    * remaining balance over the remaining months, so it falls below the original annuity and the loan still ends on time.
    */
   boost?: readonly number[];
+  /**
+   * Voluntary capital repaid on top of the deferral instalments (cents per deferral month, insurance excluded): the
+   * surplus of a deferral, used to repay the loan early. Interest still follows the deferral kind.
+   */
+  deferralBoost?: readonly number[];
 }
 export interface Instalment {
   month: number;
@@ -53,26 +58,18 @@ export function amortize(t: LoanTerms): Amortization {
 
   for (let m = 1; m <= dMonths; m++) {
     const interest = toCents(new D(balance).mul(r));
-    if (deferral.kind === 'partial') {
-      rows.push({
-        month: m,
-        interest,
-        principal: cents(0),
-        insurance: insurance(balance),
-        payment: interest,
-        balance: cents(balance),
-      });
-    } else {
-      balance += interest;
-      rows.push({
-        month: m,
-        interest,
-        principal: cents(0),
-        insurance: insurance(balance - interest),
-        payment: cents(0),
-        balance: cents(balance),
-      });
-    }
+    const extra = Math.min(balance, Math.max(0, t.deferralBoost?.[m - 1] ?? 0));
+    const open = balance;
+    // Partial: the interest is paid. Total: it is capitalised. Either way the voluntary capital comes off the balance.
+    balance = deferral.kind === 'partial' ? balance - extra : balance + interest - extra;
+    rows.push({
+      month: m,
+      interest,
+      principal: cents(extra),
+      insurance: insurance(open),
+      payment: cents((deferral.kind === 'partial' ? interest : 0) + extra),
+      balance: cents(balance),
+    });
   }
 
   const start = balance;

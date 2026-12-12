@@ -228,7 +228,21 @@
     "zoneHint": "Auto : zone officielle de la commune. « Manuel » : vous forcez la zone (saisie manuelle).",
     "manual": "Manuel",
     "tolerance": "Tolérance sur les limites",
-    "toleranceHint": "Élargit, pour les plans avec un prêt différé (avec ou sans lissage), la mensualité souhaitée que vous avez saisie et le maximum légal (35 % d'endettement, soit 1 400 € pour un revenu de 4 000 €). Maximum 3 %."
+    "toleranceHint": "Élargit, pour les plans avec un prêt différé (avec ou sans lissage), la mensualité souhaitée que vous avez saisie et le maximum légal (35 % d'endettement, soit 1 400 € pour un revenu de 4 000 €). Maximum 3 %.",
+    "bankDeferralTitle": "Différé des prêts standards",
+    "bankDeferral": "Différer le remboursement de mes prêts bancaires",
+    "bankDeferralHint": "Pour un achat sur plan ou une construction : la banque débloque les fonds au fil des travaux et vous remboursez plus tard. Propre à ce projet, non repris dans les valeurs communes. Indicatif : les règles de calcul des banques varient (non vérifié).",
+    "bankDeferralKind": "Type de différé",
+    "bankDeferralKindHint": "Partiel : vous payez les intérêts et l'assurance. Total : vous ne payez que l'assurance, les intérêts s'ajoutent au capital.",
+    "deferralPartial": "Partiel",
+    "deferralTotal": "Total",
+    "bankDeferralMonths": "Durée du différé",
+    "bankDeferralMonthsHint": "Jusqu'à 36 mois (limite à vérifier auprès de votre banque).",
+    "months": "mois",
+    "currentCharges": "Charges actuelles pendant le différé",
+    "currentChargesHint": "Loyer et autres charges que vous payez encore pendant le différé, par mois.",
+    "countCharges": "Compter ces charges dans le calcul de l'endettement",
+    "countChargesHint": "Certaines banques retiennent le loyer dans les 35 %, d'autres seulement les crédits (non vérifié). Décochez pour ne compter que les prêts."
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -350,7 +364,15 @@
     "altHint": "Les trois meilleures façons de financer cette durée avec vos prêts : un prêt seul ou deux prêts combinés jusqu'à la limite de mensualité. Les mensualités, prêts et graphiques de la page suivent l'alternative choisie.",
     "aidLeftOut": "Non retenue dans la sous-simulation affichée : le plan est plus avantageux sans elle.",
     "loanAids": "Aides : {{aids}}",
-    "noLoanAids": "Sans prêt aidé"
+    "noLoanAids": "Sans prêt aidé",
+    "alertDeferral": "Endettement pendant le différé : {{ratio}} % (> {{limit}} %)",
+    "deferralTitle": "Pendant le différé des prêts standards",
+    "deferralLength": "Durée et type",
+    "deferralPayments": "Mensualités des prêts pendant le différé",
+    "deferralCharges": "Charges actuelles comptées",
+    "deferralRatio": "Endettement pendant le différé",
+    "deferralInjected": "Capital remboursé par anticipation pendant le différé",
+    "deferralNote": "Indicatif. Avec le lissage, ce qui reste sous la limite pendant le différé rembourse les prêts par anticipation (indemnités éventuelles non modélisées). Règle non vérifiée : à confirmer auprès de votre banque."
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",

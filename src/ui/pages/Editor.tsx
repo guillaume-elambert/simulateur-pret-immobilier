@@ -18,6 +18,7 @@ import {
   PelFields,
   TargetMonthlyFields,
   ToleranceField,
+  BankDeferralFields,
 } from '../fields';
 import { applyDefaults, matchesDefaults } from '../../domain/defaults';
 import type { StoredDefaults } from '../../domain/defaults';
@@ -337,6 +338,11 @@ export function Editor({ id }: { id: string }) {
             />
             <SubTitle>{t('editor.loans')}</SubTitle>
             <LoansFields loans={data.loans} onChange={(loans) => update({ loans })} />
+            <SubTitle>{t('editor.bankDeferralTitle')}</SubTitle>
+            <BankDeferralFields
+              value={data.bankDeferral}
+              onChange={(bankDeferral) => update({ bankDeferral })}
+            />
             <SubTitle>{t('editor.targetTitle')}</SubTitle>
             <TargetMonthlyFields value={data} onChange={(targetMonthly) => update({ targetMonthly })} />
             <TriState

@@ -25,6 +25,7 @@ import {
   Switch,
   Card,
   KeyValueCard,
+  KeyValueTable,
   SectionTitle,
   Notice,
   PageHeader,
@@ -201,9 +202,11 @@ export function Results({ id }: { id: string }) {
     <Badge key={a.code} tone="amber" icon="alert">
       {a.code === 'debt_ratio'
         ? t('results.alertDebt', { limit: a.limit })
-        : a.code === 'usury'
-          ? t('results.alertUsury', { rate: nf2.format(a.value), limit: nf2.format(a.limit) })
-          : t('results.alertYears', { limit: a.limit })}
+        : a.code === 'deferral_ratio'
+          ? t('results.alertDeferral', { ratio: nf2.format(a.value), limit: a.limit })
+          : a.code === 'usury'
+            ? t('results.alertUsury', { rate: nf2.format(a.value), limit: nf2.format(a.limit) })
+            : t('results.alertYears', { limit: a.limit })}
     </Badge>
   );
   const loanDetails = (l: { principal: number; monthly: number; years: number }) => {
@@ -584,6 +587,37 @@ export function Results({ id }: { id: string }) {
             )}
             <ToleranceField value={data.tolerancePercent} onChange={(v) => save({ tolerancePercent: v })} />
             {!c.smoothing && <Note>{t('editor.smoothDeferralHint')}</Note>}
+          </Card>
+        )}
+
+        {shown?.deferralWindow && (
+          <Card title={t('results.deferralTitle')}>
+            <KeyValueTable
+              rows={[
+                {
+                  label: t('results.deferralLength'),
+                  value: `${shown.deferralWindow.months} ${t('editor.months')} · ${t(
+                    shown.deferralWindow.kind === 'partial'
+                      ? 'editor.deferralPartial'
+                      : 'editor.deferralTotal',
+                  )}`,
+                },
+                { label: t('results.deferralPayments'), value: eur(shown.deferralWindow.monthly) },
+                { label: t('results.deferralCharges'), value: eur(shown.deferralWindow.charges) },
+                ...(shown.deferralWindow.ratioPercent === null
+                  ? []
+                  : [
+                      {
+                        label: t('results.deferralRatio'),
+                        value: `${pct2(shown.deferralWindow.ratioPercent)} %`,
+                      },
+                    ]),
+                ...(shown.deferralWindow.injected > 0
+                  ? [{ label: t('results.deferralInjected'), value: eur(shown.deferralWindow.injected) }]
+                  : []),
+              ]}
+            />
+            <Note>{t('results.deferralNote')}</Note>
           </Card>
         )}
 

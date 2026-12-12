@@ -20,6 +20,7 @@ import {
   TriState,
   Hint,
   RangeField,
+  Switch,
 } from './kit';
 import { alMaxYears } from '../rules/actionLogement';
 import { pelYearsRange } from '../rules/pel';
@@ -539,5 +540,67 @@ export function ToleranceField({
       format={(v) => `${nf.format(v)} %`}
       onCommit={onChange}
     />
+  );
+}
+
+/**
+ * Deferral of the standard loans (ADR-027), per project. The charges paid while waiting (rent...) are asked for here:
+ * they are what the payments during the deferral have to fit next to.
+ */
+export function BankDeferralFields({
+  value,
+  onChange,
+}: {
+  value: SimulationInput['bankDeferral'];
+  onChange: (v: SimulationInput['bankDeferral']) => void;
+}) {
+  const { t } = useTranslation();
+  const on = value !== undefined;
+  const d = value ?? { kind: 'partial' as const, months: 12 };
+  return (
+    <>
+      <Switch
+        label={t('editor.bankDeferral')}
+        checked={on}
+        onChange={(v) => onChange(v ? { kind: 'partial', months: 12 } : undefined)}
+      />
+      <Hint wide>{t('editor.bankDeferralHint')}</Hint>
+      {on && (
+        <>
+          <ToggleGroup
+            label={t('editor.bankDeferralKind')}
+            hint={t('editor.bankDeferralKindHint')}
+            value={d.kind}
+            options={[
+              { value: 'partial', label: t('editor.deferralPartial') },
+              { value: 'total', label: t('editor.deferralTotal') },
+            ]}
+            onChange={(v) => onChange({ ...d, kind: v as 'partial' | 'total' })}
+          />
+          <NumberField
+            label={t('editor.bankDeferralMonths')}
+            value={d.months}
+            min={1}
+            max={36}
+            step={1}
+            suffix={t('editor.months')}
+            hint={t('editor.bankDeferralMonthsHint')}
+            onChange={(v) => onChange({ ...d, months: Math.min(36, Math.max(1, Math.round(v ?? 12))) })}
+          />
+          <MoneyField
+            label={t('editor.currentCharges')}
+            cents={d.currentChargesCents ?? 0}
+            hint={t('editor.currentChargesHint')}
+            onChange={(c) => onChange({ ...d, currentChargesCents: c || undefined })}
+          />
+          <Switch
+            label={t('editor.countCharges')}
+            checked={d.countCharges !== false}
+            onChange={(v) => onChange({ ...d, countCharges: v ? undefined : false })}
+          />
+          <Hint wide>{t('editor.countChargesHint')}</Hint>
+        </>
+      )}
+    </>
   );
 }
