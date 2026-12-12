@@ -26,9 +26,12 @@ export function useChartTip() {
   const [tip, setTip] = useState<{ x: number; y: number; maxWidth: number; content: TipContent } | null>(
     null,
   );
+  // Inside a modal window (full screen) the tooltip must live in that window: the top layer hides the rest of the page.
+  const [host, setHost] = useState<HTMLElement>(document.body);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const show = useCallback((e: MouseEvent | { clientX: number; clientY: number }, content: TipContent) => {
     const width = ref.current?.getBoundingClientRect().width ?? 320;
+    setHost(ref.current?.closest<HTMLElement>('dialog') ?? document.body);
     setTip({ x: e.clientX, y: e.clientY, maxWidth: Math.min(width, 384), content });
   }, []);
   const hide = useCallback(() => {
@@ -76,7 +79,7 @@ export function useChartTip() {
           <span key={l}>{l}</span>
         ))}
       </div>,
-      document.body,
+      host,
     );
   return { ref, show, hide, node };
 }
