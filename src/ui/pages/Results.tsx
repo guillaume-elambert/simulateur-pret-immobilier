@@ -29,6 +29,7 @@ import {
   Notice,
   PageHeader,
   Stat,
+  Loading,
   ToggleGroup,
   OptionCards,
   DataTable,
@@ -98,7 +99,12 @@ export function Results({ id }: { id: string }) {
       </p>
     );
 
-  if (!r0 || !cDetail) return <Note>{t('home.computing')}</Note>;
+  if (!r0 || !cDetail) return <ResultsSkeleton title={t('results.heading')} />;
+  // A new computation runs (a value was changed): the previous figures stay as a skeleton until it arrives.
+  const busy =
+    r0Now === undefined ||
+    (altSel !== undefined && rDetail === undefined) ||
+    (compareSmooth && !!r0.smoothable && rAlt === undefined);
   const today = new Intl.DateTimeFormat(i18n.language).format(new Date());
   const c0 = r0;
   const c = cDetail;
@@ -241,651 +247,701 @@ export function Results({ id }: { id: string }) {
         }
       />
 
-      <div className="grid kpis">
-        <Card>
-          <Stat
-            label={t('results.project')}
-            value={eur(c.plan.projectCost)}
-            sub={
-              c.projectCostComplete ? (
-                t('results.projectSub')
+      <Loading active={busy}>
+        <div className="grid kpis">
+          <Card>
+            <Stat
+              label={t('results.project')}
+              value={eur(c.plan.projectCost)}
+              sub={
+                c.projectCostComplete ? (
+                  t('results.projectSub')
+                ) : (
+                  <>
+                    {tbc} {t('results.projectPartial')}
+                  </>
+                )
+              }
+            />
+          </Card>
+          <Card>
+            <Stat
+              accent
+              label={t('results.financing')}
+              value={eur(c.plan.financingNeed)}
+              sub={
+                <>
+                  {t('chart.contribution')} : {eur(c.plan.contribution)} · {t('results.resources')} :{' '}
+                  {eur(c.plan.fixedResources)} · {t('results.remainingToFinance')} :{' '}
+                  {eur(c.plan.remainingToFinance)}
+                  {c.plan.surplus > 0 && ` · ${t('results.surplus')} : ${eur(c.plan.surplus)}`}
+                </>
+              }
+            />
+            {c.uncoveredNeed > 0 && (
+              <p>
+                <Badge tone="amber" icon="alert">
+                  {t('results.uncovered', { amount: eur(c.uncoveredNeed) })}
+                </Badge>
+              </p>
+            )}
+            {c.postWorksMonthly > 0 && (
+              <Note>{t('results.worksLoanMonthly', { amount: eur(c.postWorksMonthly) })}</Note>
+            )}
+            {c.cashAdvance > 0 && <Note>{t('results.cashAdvance', { amount: eur(c.cashAdvance) })}</Note>}
+          </Card>
+          <Card>
+            <Stat
+              label={t('results.credit')}
+              value={shown ? eur(shown.creditCost) : tbc}
+              sub={shown ? t('results.creditSub', { n: shown.years }) : t('results.noLoanRows')}
+            />
+            <Note>{t('results.creditIncludes')}</Note>
+          </Card>
+        </div>
+
+        {fullFinancingGap && (
+          <Notice tone="warn">
+            <strong>{t('results.noFullFinancingTitle')}</strong>{' '}
+            {t(
+              fullFinancingGap.limit.kind === 'target'
+                ? 'results.noFullFinancingTarget'
+                : 'results.noFullFinancingMax',
+              {
+                limit: eur(fullFinancingGap.limit.cents),
+                years: fullFinancingGap.row.years,
+                amount: eur(fullFinancingGap.row.shortfall),
+              },
+            )}
+          </Notice>
+        )}
+        <Warnings codes={c.warnings} />
+
+        {c.fees && (
+          <>
+            <SectionTitle>{t(c.fees.partial ? 'results.feesTitleNew' : 'results.feesTitle')}</SectionTitle>
+            <KeyValueCard
+              rows={[
+                { label: t('results.emoluments'), value: c.fees.partial ? tbc : eur(c.fees.emolumentsHt) },
+                { label: t('results.vat'), value: c.fees.partial ? tbc : eur(c.fees.vat) },
+                { label: t('results.csi'), value: eur(c.fees.csi) },
+                { label: t('results.dmto'), value: eur(c.fees.dmto) },
+                { label: t('results.formalities'), value: c.fees.partial ? tbc : eur(c.fees.formalities) },
+                { label: t('results.total'), value: eur(c.fees.total), strong: true },
+              ]}
+            />
+
+            {c.fees.warnings.map((w) => (
+              <Notice key={w} tone="warn">
+                {w.startsWith('special_regime')
+                  ? t('results.warnSpecial')
+                  : w === 'emoluments_not_modelled'
+                    ? t('results.warnEmoluments')
+                    : w === 'csi_base_unsettled'
+                      ? t('results.warnCsi')
+                      : t('results.warnFlat')}
+              </Notice>
+            ))}
+            <Note>
+              {c.fees.confidence !== 'official' && <Badge tone="amber">{c.fees.confidence}</Badge>}{' '}
+              {t('results.sourcesFees')} :{' '}
+              {c.fees.sources.map((x, i) => (
+                <span key={x.url}>
+                  {i > 0 && ' · '}
+                  <a href={x.url} rel="noreferrer" target="_blank">
+                    {x.title.slice(0, 60)}
+                  </a>
+                </span>
+              ))}
+            </Note>
+          </>
+        )}
+
+        <SectionTitle>{t('results.finCosts')}</SectionTitle>
+        <KeyValueCard
+          rows={[
+            {
+              label: t('results.finGuarantee'),
+              detail: g.manual ? (
+                t('results.finGuaranteeManual')
+              ) : g.kind === null ? (
+                <Badge tone="amber">{t('results.finGuaranteeUnset')}</Badge>
+              ) : g.ratePercent === null ? (
+                <Badge tone="amber">{t('results.finGuaranteeTbc')}</Badge>
+              ) : g.kind === 'none' ? (
+                t('editor.guarantee.none')
               ) : (
                 <>
-                  {tbc} {t('results.projectPartial')}
+                  {t('results.finGuaranteeEstimate', {
+                    kind: t(`editor.guarantee.${g.kind}`),
+                    rate: nf.format(g.ratePercent),
+                    base: eur(g.base),
+                  })}{' '}
+                  <Badge tone="amber">{g.confidence}</Badge>
                 </>
-              )
-            }
-          />
-        </Card>
-        <Card>
-          <Stat
-            accent
-            label={t('results.financing')}
-            value={eur(c.plan.financingNeed)}
-            sub={
-              <>
-                {t('chart.contribution')} : {eur(c.plan.contribution)} · {t('results.resources')} :{' '}
-                {eur(c.plan.fixedResources)} · {t('results.remainingToFinance')} :{' '}
-                {eur(c.plan.remainingToFinance)}
-                {c.plan.surplus > 0 && ` · ${t('results.surplus')} : ${eur(c.plan.surplus)}`}
-              </>
-            }
-          />
-          {c.uncoveredNeed > 0 && (
-            <p>
-              <Badge tone="amber" icon="alert">
-                {t('results.uncovered', { amount: eur(c.uncoveredNeed) })}
-              </Badge>
-            </p>
-          )}
-          {c.postWorksMonthly > 0 && (
-            <Note>{t('results.worksLoanMonthly', { amount: eur(c.postWorksMonthly) })}</Note>
-          )}
-          {c.cashAdvance > 0 && <Note>{t('results.cashAdvance', { amount: eur(c.cashAdvance) })}</Note>}
-        </Card>
-        <Card>
-          <Stat
-            label={t('results.credit')}
-            value={shown ? eur(shown.creditCost) : tbc}
-            sub={shown ? t('results.creditSub', { n: shown.years }) : t('results.noLoanRows')}
-          />
-          <Note>{t('results.creditIncludes')}</Note>
-        </Card>
-      </div>
-
-      {fullFinancingGap && (
-        <Notice tone="warn">
-          <strong>{t('results.noFullFinancingTitle')}</strong>{' '}
-          {t(
-            fullFinancingGap.limit.kind === 'target'
-              ? 'results.noFullFinancingTarget'
-              : 'results.noFullFinancingMax',
-            {
-              limit: eur(fullFinancingGap.limit.cents),
-              years: fullFinancingGap.row.years,
-              amount: eur(fullFinancingGap.row.shortfall),
+              ),
+              value: eur(g.amount),
             },
-          )}
-        </Notice>
-      )}
-      <Warnings codes={c.warnings} />
+            { label: t('results.finApplication'), value: eur(c.financingCosts.application) },
+            { label: t('results.finBroker'), value: eur(c.financingCosts.broker) },
+            { label: t('results.finTotal'), value: eur(c.financingCosts.total), strong: true },
+          ]}
+        />
 
-      {c.fees && (
-        <>
-          <SectionTitle>{t(c.fees.partial ? 'results.feesTitleNew' : 'results.feesTitle')}</SectionTitle>
-          <KeyValueCard
-            rows={[
-              { label: t('results.emoluments'), value: c.fees.partial ? tbc : eur(c.fees.emolumentsHt) },
-              { label: t('results.vat'), value: c.fees.partial ? tbc : eur(c.fees.vat) },
-              { label: t('results.csi'), value: eur(c.fees.csi) },
-              { label: t('results.dmto'), value: eur(c.fees.dmto) },
-              { label: t('results.formalities'), value: c.fees.partial ? tbc : eur(c.fees.formalities) },
-              { label: t('results.total'), value: eur(c.fees.total), strong: true },
-            ]}
-          />
+        <Note>{t('results.finNote')}</Note>
 
-          {c.fees.warnings.map((w) => (
-            <Notice key={w} tone="warn">
-              {w.startsWith('special_regime')
-                ? t('results.warnSpecial')
-                : w === 'emoluments_not_modelled'
-                  ? t('results.warnEmoluments')
-                  : w === 'csi_base_unsettled'
-                    ? t('results.warnCsi')
-                    : t('results.warnFlat')}
-            </Notice>
-          ))}
-          <Note>
-            {c.fees.confidence !== 'official' && <Badge tone="amber">{c.fees.confidence}</Badge>}{' '}
-            {t('results.sourcesFees')} :{' '}
-            {c.fees.sources.map((x, i) => (
-              <span key={x.url}>
-                {i > 0 && ' · '}
-                <a href={x.url} rel="noreferrer" target="_blank">
-                  {x.title.slice(0, 60)}
-                </a>
-              </span>
-            ))}
-          </Note>
-        </>
-      )}
-
-      <SectionTitle>{t('results.finCosts')}</SectionTitle>
-      <KeyValueCard
-        rows={[
-          {
-            label: t('results.finGuarantee'),
-            detail: g.manual ? (
-              t('results.finGuaranteeManual')
-            ) : g.kind === null ? (
-              <Badge tone="amber">{t('results.finGuaranteeUnset')}</Badge>
-            ) : g.ratePercent === null ? (
-              <Badge tone="amber">{t('results.finGuaranteeTbc')}</Badge>
-            ) : g.kind === 'none' ? (
-              t('editor.guarantee.none')
-            ) : (
-              <>
-                {t('results.finGuaranteeEstimate', {
-                  kind: t(`editor.guarantee.${g.kind}`),
-                  rate: nf.format(g.ratePercent),
-                  base: eur(g.base),
-                })}{' '}
-                <Badge tone="amber">{g.confidence}</Badge>
-              </>
-            ),
-            value: eur(g.amount),
-          },
-          { label: t('results.finApplication'), value: eur(c.financingCosts.application) },
-          { label: t('results.finBroker'), value: eur(c.financingCosts.broker) },
-          { label: t('results.finTotal'), value: eur(c.financingCosts.total), strong: true },
-        ]}
-      />
-
-      <Note>{t('results.finNote')}</Note>
-
-      <SectionTitle>{t('results.aids')}</SectionTitle>
-      <DataTable className="aid-table">
-        <thead>
-          <tr>
-            <th>{t('results.aidName')}</th>
-            <th>{t('results.aidStatus')}</th>
-            <th className="num">{t('results.aidAmount')}</th>
-          </tr>
-        </thead>
-        {c.aids.map((a) => (
-          <tbody key={a.id}>
-            <tr>
-              <td>
-                <strong>{t(`aid.name.${a.id}`)}</strong>
-                <Note as="div">{kind(a.id)}</Note>
-                {a.id === 'al_pret_accession' && a.eligible === true && (
-                  <>
-                    <AutoYears
-                      label={t('editor.alYears')}
-                      auto={data.alYearsAuto}
-                      years={data.alYears}
-                      min={1}
-                      max={alMaxYears(iso) ?? 25}
-                      placeholder={String(alMaxYears(iso) ?? 25)}
-                      onChange={(v) => save({ alYearsAuto: v.auto, alYears: v.years })}
-                    />
-                    {alAutoYears !== null && (
-                      <Note as="div">
-                        {t('results.pelAutoNote', { years: t('chart.years', { n: alAutoYears }) })}
-                      </Note>
-                    )}
-                  </>
-                )}
-                {a.id === 'pel_loan' && a.eligible === true && (
-                  <>
-                    <AutoYears
-                      label={t('editor.pelYears')}
-                      auto={data.pelYearsAuto}
-                      years={data.pelYears}
-                      min={pelYearsRange(iso)?.min ?? 2}
-                      max={pelYearsRange(iso)?.max ?? 15}
-                      onChange={(v) => save({ pelYearsAuto: v.auto, pelYears: v.years })}
-                    />
-                    {pelAutoYears !== null && (
-                      <Note as="div">
-                        {t('results.pelAutoNote', { years: t('chart.years', { n: pelAutoYears }) })}
-                      </Note>
-                    )}
-                  </>
-                )}
-                {a.eligible === true && loanAid(a) && !(shown?.aids.includes(a.id) ?? false) && (
-                  <Note as="div">{t('results.aidLeftOut')}</Note>
-                )}
-              </td>
-              <td>
-                {a.eligible === true && (
-                  <Badge tone="sage" icon="check">
-                    {t('results.eligible')}
-                  </Badge>
-                )}
-                {a.eligible === false && <Badge>{t('results.notEligible')}</Badge>}
-                {a.eligible === null && (
-                  <Badge tone="amber" icon="alert">
-                    {t('results.tbcStatus')}
-                  </Badge>
-                )}
-              </td>
-              <td className="num">{a.amount === null ? tbc : eur(a.amount)}</td>
-            </tr>
-            <tr>
-              <td colSpan={3} className="explain-cell">
-                <details>
-                  <summary>{t('results.why')}</summary>
-                  <ul className="explain">
-                    {a.reasons.map((r, i) => (
-                      <li key={`r${i}`}>{t(`aid.${r.code}`, localized(r.params))}</li>
-                    ))}
-                    {a.steps.map((s, i) => (
-                      <li key={`s${i}`} className="muted">
-                        {t(`aid.${s.code}`, localized(s.params))}
-                      </li>
-                    ))}
-                    <li className="muted stat-sub">
-                      {t('results.sourcesFees')} ({a.confidence}) :{' '}
-                      {a.sources.map((x, i) => (
-                        <span key={x.url}>
-                          {i > 0 && ' · '}
-                          <a href={x.url} rel="noreferrer" target="_blank">
-                            {x.title.slice(0, 50)}
-                          </a>
-                        </span>
-                      ))}
-                    </li>
-                  </ul>
-                </details>
-              </td>
-            </tr>
-          </tbody>
-        ))}
-      </DataTable>
-      <Note>{t('results.aidsAuto')}</Note>
-      <Note>{t('results.sources')}</Note>
-
-      <SectionTitle>{t('results.comparison')}</SectionTitle>
-      {allRows.length === 0 ? (
-        <Note>{t('results.noLoanRows')}</Note>
-      ) : (
-        <DataTable>
+        <SectionTitle>{t('results.aids')}</SectionTitle>
+        <DataTable className="aid-table">
           <thead>
             <tr>
-              <th>{t('results.duration')}</th>
-              <th className="num">{t('results.monthly')}</th>
-              <th className="num">{t('results.withIns')}</th>
-              <th className="num">{t('results.interestCol')}</th>
-              <th className="num">{t('results.insuranceCol')}</th>
-              <th className="num">{t('results.taeg')}</th>
-              <th>{t('results.debt')}</th>
+              <th>{t('results.aidName')}</th>
+              <th>{t('results.aidStatus')}</th>
+              <th className="num">{t('results.aidAmount')}</th>
             </tr>
           </thead>
-          <tbody>
-            {allRows.map((r) => (
-              <tr key={r.years} className={shown === r ? 'highlight' : undefined}>
+          {c.aids.map((a) => (
+            <tbody key={a.id}>
+              <tr>
                 <td>
-                  <strong>{t('chart.years', { n: r.years })}</strong>
-                  <Note as="div">{aidsLine(r.aids)}</Note>
-                  {optimal === r && (
+                  <strong>{t(`aid.name.${a.id}`)}</strong>
+                  <Note as="div">{kind(a.id)}</Note>
+                  {a.id === 'al_pret_accession' && a.eligible === true && (
                     <>
-                      {' '}
-                      <Badge tone="sage">{t('results.optimal')}</Badge>
+                      <AutoYears
+                        label={t('editor.alYears')}
+                        auto={data.alYearsAuto}
+                        years={data.alYears}
+                        min={1}
+                        max={alMaxYears(iso) ?? 25}
+                        placeholder={String(alMaxYears(iso) ?? 25)}
+                        onChange={(v) => save({ alYearsAuto: v.auto, alYears: v.years })}
+                      />
+                      {alAutoYears !== null && (
+                        <Note as="div">
+                          {t('results.pelAutoNote', { years: t('chart.years', { n: alAutoYears }) })}
+                        </Note>
+                      )}
                     </>
                   )}
-                </td>
-                <td className="num">{eur(r.monthlyWithoutInsurance)}</td>
-                <td className="num">
-                  {eur(r.peakMonthlyWithInsurance)}
-                  {r.peakMonthlyWithInsurance !== r.monthlyWithInsurance && (
-                    <Note as="div">
-                      {t('results.duringDeferral', { amount: eur(r.monthlyWithInsurance) })}
-                    </Note>
+                  {a.id === 'pel_loan' && a.eligible === true && (
+                    <>
+                      <AutoYears
+                        label={t('editor.pelYears')}
+                        auto={data.pelYearsAuto}
+                        years={data.pelYears}
+                        min={pelYearsRange(iso)?.min ?? 2}
+                        max={pelYearsRange(iso)?.max ?? 15}
+                        onChange={(v) => save({ pelYearsAuto: v.auto, pelYears: v.years })}
+                      />
+                      {pelAutoYears !== null && (
+                        <Note as="div">
+                          {t('results.pelAutoNote', { years: t('chart.years', { n: pelAutoYears }) })}
+                        </Note>
+                      )}
+                    </>
                   )}
-                  {r.postWorksMonthly > 0 && (
-                    <Note as="div">{t('results.afterWorks', { amount: eur(r.postWorksMonthly) })}</Note>
+                  {a.eligible === true && loanAid(a) && !(shown?.aids.includes(a.id) ?? false) && (
+                    <Note as="div">{t('results.aidLeftOut')}</Note>
                   )}
                 </td>
-                <td className="num">{eur(r.totalInterest)}</td>
-                <td className="num">{eur(r.totalInsurance)}</td>
-                <td className="num">{pct(r.taegPercent)}</td>
                 <td>
-                  {pct(r.debtRatioPercent)}
-                  {r.alerts.map((a) => (
-                    <div key={a.code}>{alertBadge(a)}</div>
-                  ))}
-                  {r.shortfall > 0 && (
-                    <div>
-                      <Badge tone="amber" icon="alert">
-                        {t('results.rowShortfall', {
-                          amount: eur(r.shortfall),
-                          limit: eur(c.paymentLimit?.cents ?? 0),
-                        })}
-                      </Badge>
-                    </div>
+                  {a.eligible === true && (
+                    <Badge tone="sage" icon="check">
+                      {t('results.eligible')}
+                    </Badge>
                   )}
-                  {r.remainingIncome !== null && (
-                    <Note as="div">
-                      {t('results.remainingIncome')} {eur(r.remainingIncome)}
-                    </Note>
+                  {a.eligible === false && <Badge>{t('results.notEligible')}</Badge>}
+                  {a.eligible === null && (
+                    <Badge tone="amber" icon="alert">
+                      {t('results.tbcStatus')}
+                    </Badge>
                   )}
+                </td>
+                <td className="num">{a.amount === null ? tbc : eur(a.amount)}</td>
+              </tr>
+              <tr>
+                <td colSpan={3} className="explain-cell">
+                  <details>
+                    <summary>{t('results.why')}</summary>
+                    <ul className="explain">
+                      {a.reasons.map((r, i) => (
+                        <li key={`r${i}`}>{t(`aid.${r.code}`, localized(r.params))}</li>
+                      ))}
+                      {a.steps.map((s, i) => (
+                        <li key={`s${i}`} className="muted">
+                          {t(`aid.${s.code}`, localized(s.params))}
+                        </li>
+                      ))}
+                      <li className="muted stat-sub">
+                        {t('results.sourcesFees')} ({a.confidence}) :{' '}
+                        {a.sources.map((x, i) => (
+                          <span key={x.url}>
+                            {i > 0 && ' · '}
+                            <a href={x.url} rel="noreferrer" target="_blank">
+                              {x.title.slice(0, 50)}
+                            </a>
+                          </span>
+                        ))}
+                      </li>
+                    </ul>
+                  </details>
                 </td>
               </tr>
-            ))}
-          </tbody>
+            </tbody>
+          ))}
         </DataTable>
-      )}
-      <Note>{t('results.taegNote')}</Note>
-      <Note>{t('results.usuryNote')}</Note>
+        <Note>{t('results.aidsAuto')}</Note>
+        <Note>{t('results.sources')}</Note>
 
-      {smoothable && (
-        <Card className="advanced" title={t('results.smoothTitle')}>
-          <Switch
-            label={t('editor.smoothDeferral')}
-            checked={smoothOn}
-            onChange={(on) => save({ smoothDeferral: on })}
-          />
-          <Switch label={t('results.smoothCompare')} checked={compareSmooth} onChange={setCompareSmooth} />
-          {c.smoothing && (
-            <Note>
-              {t('results.smoothNote', {
-                months: c.smoothing.months,
-                amount: eur(c.paymentLimit?.cents ?? 0),
-              })}
-            </Note>
-          )}
-          <ToleranceField value={data.tolerancePercent} onChange={(v) => save({ tolerancePercent: v })} />
-          {!c.smoothing && <Note>{t('editor.smoothDeferralHint')}</Note>}
-        </Card>
-      )}
-
-      {shown && shown.loans.length > 0 && (
-        <div className="results-loans">
-          <SectionTitle>{t('results.loansTitle')}</SectionTitle>
-          {allRows.length > 1 && (
-            <ToggleGroup
-              label={t('results.loansDuration')}
-              value={String(shown.years)}
-              options={allRows.map((r) => ({
-                value: String(r.years),
-                label: t('chart.years', { n: r.years }),
-              }))}
-              onChange={(v) => {
-                setShownYears(Number(v));
-                setVariantKey(null);
-              }}
-            />
-          )}
-          {alts.length > 1 && (
-            <OptionCards
-              label={t('results.altLabel', { n: shown.years })}
-              hint={t('results.altHint')}
-              value={altKey(altSel ?? alts[0]!)}
-              onChange={setVariantKey}
-              options={alts.map((a, i) => {
-                const principal = a.row.loans.reduce((acc, l) => acc + l.principal, 0);
-                const used = a.row.loans.filter((l) => a.loanIds.includes(l.id));
-                return {
-                  value: altKey(a),
-                  title: used.map((l) => loanLabel(l)).join(' + '),
-                  lines: [
-                    ...(used.length > 1
-                      ? used.map(
-                          (l) =>
-                            `${eur(l.principal)} (${pct(principal > 0 ? (l.principal / principal) * 100 : 0)}) · ${loanLabelBase(l)}`,
-                        )
-                      : []),
-                    aidsLine(a.aids, a.sim),
-                    t('results.bestMonthly', {
-                      amount: eur(a.row.peakMonthlyWithInsurance + a.row.postWorksMonthly),
-                    }),
-                    t('results.bestRatio', {
-                      ratio: a.row.debtRatioPercent === null ? '—' : nf2.format(a.row.debtRatioPercent),
-                    }),
-                    t('results.bestCost', { amount: eur(a.row.creditCost) }),
-                  ],
-                  badges: (
-                    <>
-                      {i === 0 && <Badge tone="sage">{t('results.bestFirst')}</Badge>}
-                      {a.viable && <Badge tone="sage">{t('results.bestFits')}</Badge>}
-                      {a.row.alerts.map(alertBadge)}
-                      {a.row.shortfall > 0 && (
+        <SectionTitle>{t('results.comparison')}</SectionTitle>
+        {allRows.length === 0 ? (
+          <Note>{t('results.noLoanRows')}</Note>
+        ) : (
+          <DataTable>
+            <thead>
+              <tr>
+                <th>{t('results.duration')}</th>
+                <th className="num">{t('results.monthly')}</th>
+                <th className="num">{t('results.withIns')}</th>
+                <th className="num">{t('results.interestCol')}</th>
+                <th className="num">{t('results.insuranceCol')}</th>
+                <th className="num">{t('results.taeg')}</th>
+                <th>{t('results.debt')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {allRows.map((r) => (
+                <tr key={r.years} className={shown === r ? 'highlight' : undefined}>
+                  <td>
+                    <strong>{t('chart.years', { n: r.years })}</strong>
+                    <Note as="div">{aidsLine(r.aids)}</Note>
+                    {optimal === r && (
+                      <>
+                        {' '}
+                        <Badge tone="sage">{t('results.optimal')}</Badge>
+                      </>
+                    )}
+                  </td>
+                  <td className="num">{eur(r.monthlyWithoutInsurance)}</td>
+                  <td className="num">
+                    {eur(r.peakMonthlyWithInsurance)}
+                    {r.peakMonthlyWithInsurance !== r.monthlyWithInsurance && (
+                      <Note as="div">
+                        {t('results.duringDeferral', { amount: eur(r.monthlyWithInsurance) })}
+                      </Note>
+                    )}
+                    {r.postWorksMonthly > 0 && (
+                      <Note as="div">{t('results.afterWorks', { amount: eur(r.postWorksMonthly) })}</Note>
+                    )}
+                  </td>
+                  <td className="num">{eur(r.totalInterest)}</td>
+                  <td className="num">{eur(r.totalInsurance)}</td>
+                  <td className="num">{pct(r.taegPercent)}</td>
+                  <td>
+                    {pct(r.debtRatioPercent)}
+                    {r.alerts.map((a) => (
+                      <div key={a.code}>{alertBadge(a)}</div>
+                    ))}
+                    {r.shortfall > 0 && (
+                      <div>
                         <Badge tone="amber" icon="alert">
                           {t('results.rowShortfall', {
-                            amount: eur(a.row.shortfall),
+                            amount: eur(r.shortfall),
                             limit: eur(c.paymentLimit?.cents ?? 0),
                           })}
                         </Badge>
-                      )}
-                    </>
-                  ),
-                };
-              })}
-            />
-          )}
-          {allRows.length > 1 &&
-            (() => {
-              const l = shown.loans.find((x) => x.id === c.comparedLoanId);
-              // Nothing is substituted when the shown duration is the one typed for that loan.
-              const typed = data.loans.find((x) => x.id === c.comparedLoanId)?.years;
-              return l && typed !== undefined && typed !== l.years ? (
-                <Note>{t('results.comparedLoanNote', { loan: loanLabelBase(l) })}</Note>
-              ) : null;
-            })()}
-          <div className="results-loans-body">
-            <DataTable className="loans-table">
-              <thead>
-                <tr>
-                  <th>{t('results.loanCol')}</th>
-                  <th className="num">{t('results.principalCol')}</th>
-                  <th className="num">{t('results.shareCol')}</th>
-                  <th className="num">{t('results.monthlyCol')}</th>
-                  <th className="num">{t('results.endsCol')}</th>
+                      </div>
+                    )}
+                    {r.remainingIncome !== null && (
+                      <Note as="div">
+                        {t('results.remainingIncome')} {eur(r.remainingIncome)}
+                      </Note>
+                    )}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {shown.loans.map((l, i) => (
-                  <tr key={l.id}>
-                    <td>
-                      <span className={`swatch seg-${i % 5}`} aria-hidden="true" /> {loanLabel(l)}
-                    </td>
-                    <td className="num">{eur(l.principal)}</td>
-                    <td className="num">
-                      {pct((l.principal / shown.loans.reduce((a, x) => a + x.principal, 0)) * 100)}
-                    </td>
-                    <td className="num">{eur(l.monthly)}</td>
-                    <td className="num">{t('chart.years', { n: l.years })}</td>
+              ))}
+            </tbody>
+          </DataTable>
+        )}
+        <Note>{t('results.taegNote')}</Note>
+        <Note>{t('results.usuryNote')}</Note>
+
+        {smoothable && (
+          <Card className="advanced" title={t('results.smoothTitle')}>
+            <Switch
+              label={t('editor.smoothDeferral')}
+              checked={smoothOn}
+              onChange={(on) => save({ smoothDeferral: on })}
+            />
+            <Switch label={t('results.smoothCompare')} checked={compareSmooth} onChange={setCompareSmooth} />
+            {c.smoothing && (
+              <Note>
+                {t('results.smoothNote', {
+                  months: c.smoothing.months,
+                  amount: eur(c.paymentLimit?.cents ?? 0),
+                })}
+              </Note>
+            )}
+            <ToleranceField value={data.tolerancePercent} onChange={(v) => save({ tolerancePercent: v })} />
+            {!c.smoothing && <Note>{t('editor.smoothDeferralHint')}</Note>}
+          </Card>
+        )}
+
+        {shown && shown.loans.length > 0 && (
+          <div className="results-loans">
+            <SectionTitle>{t('results.loansTitle')}</SectionTitle>
+            {allRows.length > 1 && (
+              <ToggleGroup
+                label={t('results.loansDuration')}
+                value={String(shown.years)}
+                options={allRows.map((r) => ({
+                  value: String(r.years),
+                  label: t('chart.years', { n: r.years }),
+                }))}
+                onChange={(v) => {
+                  setShownYears(Number(v));
+                  setVariantKey(null);
+                }}
+              />
+            )}
+            {alts.length > 1 && (
+              <OptionCards
+                label={t('results.altLabel', { n: shown.years })}
+                hint={t('results.altHint')}
+                value={altKey(altSel ?? alts[0]!)}
+                onChange={setVariantKey}
+                options={alts.map((a, i) => {
+                  const principal = a.row.loans.reduce((acc, l) => acc + l.principal, 0);
+                  const used = a.row.loans.filter((l) => a.loanIds.includes(l.id));
+                  return {
+                    value: altKey(a),
+                    title: used.map((l) => loanLabel(l)).join(' + '),
+                    lines: [
+                      ...(used.length > 1
+                        ? used.map(
+                            (l) =>
+                              `${eur(l.principal)} (${pct(principal > 0 ? (l.principal / principal) * 100 : 0)}) · ${loanLabelBase(l)}`,
+                          )
+                        : []),
+                      aidsLine(a.aids, a.sim),
+                      t('results.bestMonthly', {
+                        amount: eur(a.row.peakMonthlyWithInsurance + a.row.postWorksMonthly),
+                      }),
+                      t('results.bestRatio', {
+                        ratio: a.row.debtRatioPercent === null ? '—' : nf2.format(a.row.debtRatioPercent),
+                      }),
+                      t('results.bestCost', { amount: eur(a.row.creditCost) }),
+                    ],
+                    badges: (
+                      <>
+                        {i === 0 && <Badge tone="sage">{t('results.bestFirst')}</Badge>}
+                        {a.viable && <Badge tone="sage">{t('results.bestFits')}</Badge>}
+                        {a.row.alerts.map(alertBadge)}
+                        {a.row.shortfall > 0 && (
+                          <Badge tone="amber" icon="alert">
+                            {t('results.rowShortfall', {
+                              amount: eur(a.row.shortfall),
+                              limit: eur(c.paymentLimit?.cents ?? 0),
+                            })}
+                          </Badge>
+                        )}
+                      </>
+                    ),
+                  };
+                })}
+              />
+            )}
+            {allRows.length > 1 &&
+              (() => {
+                const l = shown.loans.find((x) => x.id === c.comparedLoanId);
+                // Nothing is substituted when the shown duration is the one typed for that loan.
+                const typed = data.loans.find((x) => x.id === c.comparedLoanId)?.years;
+                return l && typed !== undefined && typed !== l.years ? (
+                  <Note>{t('results.comparedLoanNote', { loan: loanLabelBase(l) })}</Note>
+                ) : null;
+              })()}
+            <div className="results-loans-body">
+              <DataTable className="loans-table">
+                <thead>
+                  <tr>
+                    <th>{t('results.loanCol')}</th>
+                    <th className="num">{t('results.principalCol')}</th>
+                    <th className="num">{t('results.shareCol')}</th>
+                    <th className="num">{t('results.monthlyCol')}</th>
+                    <th className="num">{t('results.endsCol')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </DataTable>
-            <Card title={t('chart.splitTitle')}>
-              <StackedBars
-                title={t('chart.splitTitle')}
+                </thead>
+                <tbody>
+                  {shown.loans.map((l, i) => (
+                    <tr key={l.id}>
+                      <td>
+                        <span className={`swatch seg-${i % 5}`} aria-hidden="true" /> {loanLabel(l)}
+                      </td>
+                      <td className="num">{eur(l.principal)}</td>
+                      <td className="num">
+                        {pct((l.principal / shown.loans.reduce((a, x) => a + x.principal, 0)) * 100)}
+                      </td>
+                      <td className="num">{eur(l.monthly)}</td>
+                      <td className="num">{t('chart.years', { n: l.years })}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+              <Card title={t('chart.splitTitle')}>
+                <StackedBars
+                  title={t('chart.splitTitle')}
+                  format={eur}
+                  rows={[
+                    {
+                      label: t('chart.borrowed'),
+                      segments: shown.loans.map((l, i) => ({
+                        tone: i,
+                        label: loanLabel(l),
+                        value: l.principal,
+                        details: loanDetails(l),
+                      })),
+                    },
+                  ]}
+                />
+              </Card>
+            </div>
+            <Card title={t('chart.timelineTitle')} note={t('chart.timelineNote')}>
+              <TimelineChart
+                title={t('chart.timelineTitle')}
                 format={eur}
-                rows={[
-                  {
-                    label: t('chart.borrowed'),
-                    segments: shown.loans.map((l, i) => ({
-                      tone: i,
-                      label: loanLabel(l),
-                      value: l.principal,
-                      details: loanDetails(l),
-                    })),
-                  },
-                ]}
+                yearLabel={(n) => (n === 0 ? t('chart.yearAxis') : t('chart.yearN', { n }))}
+                series={shown.loans.map((l, i) => ({
+                  tone: i,
+                  label: loanLabel(l),
+                  details: loanDetails(l),
+                }))}
+                totalLabel={t('chart.tipTotal')}
+                ratioLine={ratioLine}
+                values={shown.timeline}
+                reference={monthlyLimit}
               />
             </Card>
-          </div>
-          <Card title={t('chart.timelineTitle')} note={t('chart.timelineNote')}>
-            <TimelineChart
-              title={t('chart.timelineTitle')}
-              format={eur}
-              yearLabel={(n) => (n === 0 ? t('chart.yearAxis') : t('chart.yearN', { n }))}
-              series={shown.loans.map((l, i) => ({
-                tone: i,
-                label: loanLabel(l),
-                details: loanDetails(l),
-              }))}
-              totalLabel={t('chart.tipTotal')}
-              ratioLine={ratioLine}
-              values={shown.timeline}
-              reference={monthlyLimit}
-            />
-          </Card>
-          {smoothable &&
-            compareSmooth &&
-            (() => {
-              const pick = (x: typeof c) => x.rows.find((r) => r.years === shown.years) ?? x.rows[0];
-              const off = pick(withoutSmooth);
-              const on = pick(withSmooth);
-              if (!off || !on) return null;
-              const total = (r: typeof off) =>
-                Math.max(...r.timeline.map((y) => y.reduce((a, b) => a + Math.max(0, b), 0)), 0);
-              const scaleMax = Math.max(total(off), total(on));
-              const variants = [
-                { key: 'without', row: off, title: t('results.smoothWithout') },
-                { key: 'with', row: on, title: t('results.smoothWith') },
-              ];
-              const delta = (a: number, b: number) => {
-                const d = b - a;
-                return d === 0 ? '=' : `${d > 0 ? '+' : '−'}${eur(Math.abs(d))}`;
-              };
-              return (
-                <>
-                  <h3>{t('results.smoothCompareTitle', { years: t('chart.years', { n: shown.years }) })}</h3>
-                  <div className="results-loans-body">
-                    {variants.map((v) => (
-                      <Card key={v.key} title={v.title}>
-                        <TimelineChart
-                          title={v.title}
-                          format={eur}
-                          yearLabel={(n) => (n === 0 ? t('chart.yearAxis') : t('chart.yearN', { n }))}
-                          series={v.row.loans.map((l, i) => ({
-                            tone: i,
-                            label: loanLabel(l),
-                            details: loanDetails(l),
-                          }))}
-                          totalLabel={t('chart.tipTotal')}
-                          ratioLine={ratioLine}
-                          values={v.row.timeline}
-                          reference={monthlyLimit}
-                          scaleMax={scaleMax}
-                        />
-                      </Card>
-                    ))}
-                  </div>
-                  <DataTable>
-                    <thead>
-                      <tr>
-                        <th />
-                        <th className="num">{t('results.smoothWithout')}</th>
-                        <th className="num">{t('results.smoothWith')}</th>
-                        <th className="num">{t('results.smoothDelta')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {[
-                        ['results.smoothPeak', off.peakMonthlyWithInsurance, on.peakMonthlyWithInsurance],
-                        ['results.smoothInterest', off.totalInterest, on.totalInterest],
-                        ['results.smoothCost', off.creditCost, on.creditCost],
-                        ['results.smoothShortfall', off.shortfall, on.shortfall],
-                      ].map(([k, a, b]) => (
-                        <tr key={k as string}>
-                          <td>{t(k as string)}</td>
-                          <td className="num">{eur(a as number)}</td>
-                          <td className="num">{eur(b as number)}</td>
-                          <td className="num">{delta(a as number, b as number)}</td>
-                        </tr>
+            {smoothable &&
+              compareSmooth &&
+              (() => {
+                const pick = (x: typeof c) => x.rows.find((r) => r.years === shown.years) ?? x.rows[0];
+                const off = pick(withoutSmooth);
+                const on = pick(withSmooth);
+                if (!off || !on) return null;
+                const total = (r: typeof off) =>
+                  Math.max(...r.timeline.map((y) => y.reduce((a, b) => a + Math.max(0, b), 0)), 0);
+                const scaleMax = Math.max(total(off), total(on));
+                const variants = [
+                  { key: 'without', row: off, title: t('results.smoothWithout') },
+                  { key: 'with', row: on, title: t('results.smoothWith') },
+                ];
+                const delta = (a: number, b: number) => {
+                  const d = b - a;
+                  return d === 0 ? '=' : `${d > 0 ? '+' : '−'}${eur(Math.abs(d))}`;
+                };
+                return (
+                  <>
+                    <h3>
+                      {t('results.smoothCompareTitle', { years: t('chart.years', { n: shown.years }) })}
+                    </h3>
+                    <div className="results-loans-body">
+                      {variants.map((v) => (
+                        <Card key={v.key} title={v.title}>
+                          <TimelineChart
+                            title={v.title}
+                            format={eur}
+                            yearLabel={(n) => (n === 0 ? t('chart.yearAxis') : t('chart.yearN', { n }))}
+                            series={v.row.loans.map((l, i) => ({
+                              tone: i,
+                              label: loanLabel(l),
+                              details: loanDetails(l),
+                            }))}
+                            totalLabel={t('chart.tipTotal')}
+                            ratioLine={ratioLine}
+                            values={v.row.timeline}
+                            reference={monthlyLimit}
+                            scaleMax={scaleMax}
+                          />
+                        </Card>
                       ))}
-                    </tbody>
-                  </DataTable>
-                </>
-              );
-            })()}
-        </div>
-      )}
-
-      <SectionTitle>{t('results.chart')}</SectionTitle>
-      <div className="grid cards">
-        <Card title={t('chart.planTitle')}>
-          <StackedBars
-            title={t('chart.planTitle')}
-            format={eur}
-            rows={[
-              {
-                label: t('chart.uses'),
-                segments: [
-                  {
-                    tone: 0,
-                    label: t('chart.price'),
-                    value:
-                      c.plan.projectCost - (c.fees?.total ?? 0) - data.worksCents - c.financingCosts.total,
-                  },
-                  { tone: 3, label: t('chart.works'), value: data.worksCents },
-                  { tone: 4, label: t('chart.fees'), value: c.fees?.total ?? 0 },
-                  { tone: 2, label: t('chart.finCosts'), value: c.financingCosts.total },
-                ],
-              },
-              {
-                label: t('chart.resources'),
-                segments: [
-                  { tone: 1, label: t('chart.contribution'), value: data.contributionCents },
-                  {
-                    tone: 4,
-                    label: t('chart.fixed'),
-                    value: c.plan.fixedResources,
-                  },
-                  { tone: 2, label: t('chart.remaining'), value: c.plan.remainingToFinance },
-                ],
-              },
-            ]}
-          />
-        </Card>
-        {allRows.length > 0 && (
-          <Card title={t('chart.monthlyTitle')}>
-            <BarChart
-              title={t('chart.monthlyTitle')}
-              format={eur}
-              bars={allRows.map((r) => ({
-                label: t('chart.years', { n: r.years }),
-                value: r.peakMonthlyWithInsurance + r.postWorksMonthly,
-                lines:
-                  r.debtRatioPercent === null
-                    ? []
-                    : [t('chart.tipDebt', { ratio: pct2(r.debtRatioPercent) })],
-              }))}
-              reference={monthlyLimit}
-            />
-          </Card>
+                    </div>
+                    <DataTable>
+                      <thead>
+                        <tr>
+                          <th />
+                          <th className="num">{t('results.smoothWithout')}</th>
+                          <th className="num">{t('results.smoothWith')}</th>
+                          <th className="num">{t('results.smoothDelta')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ['results.smoothPeak', off.peakMonthlyWithInsurance, on.peakMonthlyWithInsurance],
+                          ['results.smoothInterest', off.totalInterest, on.totalInterest],
+                          ['results.smoothCost', off.creditCost, on.creditCost],
+                          ['results.smoothShortfall', off.shortfall, on.shortfall],
+                        ].map(([k, a, b]) => (
+                          <tr key={k as string}>
+                            <td>{t(k as string)}</td>
+                            <td className="num">{eur(a as number)}</td>
+                            <td className="num">{eur(b as number)}</td>
+                            <td className="num">{delta(a as number, b as number)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </DataTable>
+                  </>
+                );
+              })()}
+          </div>
         )}
-        {allRows.length > 0 && (
-          <Card title={t('chart.costTitle')}>
-            <BarChart
-              title={t('chart.costTitle')}
-              format={eur}
-              bars={allRows.map((r) => ({
-                label: t('chart.years', { n: r.years }),
-                value: r.creditCost,
-                lines: [
-                  t('chart.tipMonthly', { amount: eur(r.peakMonthlyWithInsurance + r.postWorksMonthly) }),
-                  ...(r.taegPercent === null ? [] : [t('chart.tipTaeg', { rate: pct2(r.taegPercent) })]),
-                ],
-              }))}
-            />
-          </Card>
-        )}
-      </div>
 
-      <SectionTitle>{t('results.recap')}</SectionTitle>
-      <KeyValueCard
-        rows={[
-          {
-            label: t('editor.s2'),
-            value: commune ? `${commune.name} (${commune.postalCodes[0]})` : (data.communeInsee ?? '—'),
-          },
-          { label: t('editor.zoneOfficial'), value: commune?.zone ? zoneLabel(commune.zone) : tbc },
-          ...(data.zoneOverride
-            ? [
+        <SectionTitle>{t('results.chart')}</SectionTitle>
+        <div className="grid cards">
+          <Card title={t('chart.planTitle')}>
+            <StackedBars
+              title={t('chart.planTitle')}
+              format={eur}
+              rows={[
                 {
-                  label: t('editor.zoneManual'),
-                  value: (
-                    <>
-                      {zoneLabel(data.zoneOverride)}{' '}
-                      {commune?.zone && commune.zone !== data.zoneOverride && (
-                        <Badge tone="amber">≠ {zoneLabel(commune.zone)}</Badge>
-                      )}
-                    </>
-                  ),
+                  label: t('chart.uses'),
+                  segments: [
+                    {
+                      tone: 0,
+                      label: t('chart.price'),
+                      value:
+                        c.plan.projectCost - (c.fees?.total ?? 0) - data.worksCents - c.financingCosts.total,
+                    },
+                    { tone: 3, label: t('chart.works'), value: data.worksCents },
+                    { tone: 4, label: t('chart.fees'), value: c.fees?.total ?? 0 },
+                    { tone: 2, label: t('chart.finCosts'), value: c.financingCosts.total },
+                  ],
                 },
-              ]
-            : []),
-          { label: t('editor.price'), value: eur(data.priceCents) },
-          { label: t('editor.works'), value: eur(data.worksCents) },
-          { label: t('editor.contribution'), value: eur(data.contributionCents) },
-        ]}
-      />
+                {
+                  label: t('chart.resources'),
+                  segments: [
+                    { tone: 1, label: t('chart.contribution'), value: data.contributionCents },
+                    {
+                      tone: 4,
+                      label: t('chart.fixed'),
+                      value: c.plan.fixedResources,
+                    },
+                    { tone: 2, label: t('chart.remaining'), value: c.plan.remainingToFinance },
+                  ],
+                },
+              ]}
+            />
+          </Card>
+          {allRows.length > 0 && (
+            <Card title={t('chart.monthlyTitle')}>
+              <BarChart
+                title={t('chart.monthlyTitle')}
+                format={eur}
+                bars={allRows.map((r) => ({
+                  label: t('chart.years', { n: r.years }),
+                  value: r.peakMonthlyWithInsurance + r.postWorksMonthly,
+                  lines:
+                    r.debtRatioPercent === null
+                      ? []
+                      : [t('chart.tipDebt', { ratio: pct2(r.debtRatioPercent) })],
+                }))}
+                reference={monthlyLimit}
+              />
+            </Card>
+          )}
+          {allRows.length > 0 && (
+            <Card title={t('chart.costTitle')}>
+              <BarChart
+                title={t('chart.costTitle')}
+                format={eur}
+                bars={allRows.map((r) => ({
+                  label: t('chart.years', { n: r.years }),
+                  value: r.creditCost,
+                  lines: [
+                    t('chart.tipMonthly', { amount: eur(r.peakMonthlyWithInsurance + r.postWorksMonthly) }),
+                    ...(r.taegPercent === null ? [] : [t('chart.tipTaeg', { rate: pct2(r.taegPercent) })]),
+                  ],
+                }))}
+              />
+            </Card>
+          )}
+        </div>
+
+        <SectionTitle>{t('results.recap')}</SectionTitle>
+        <KeyValueCard
+          rows={[
+            {
+              label: t('editor.s2'),
+              value: commune ? `${commune.name} (${commune.postalCodes[0]})` : (data.communeInsee ?? '—'),
+            },
+            { label: t('editor.zoneOfficial'), value: commune?.zone ? zoneLabel(commune.zone) : tbc },
+            ...(data.zoneOverride
+              ? [
+                  {
+                    label: t('editor.zoneManual'),
+                    value: (
+                      <>
+                        {zoneLabel(data.zoneOverride)}{' '}
+                        {commune?.zone && commune.zone !== data.zoneOverride && (
+                          <Badge tone="amber">≠ {zoneLabel(commune.zone)}</Badge>
+                        )}
+                      </>
+                    ),
+                  },
+                ]
+              : []),
+            { label: t('editor.price'), value: eur(data.priceCents) },
+            { label: t('editor.works'), value: eur(data.worksCents) },
+            { label: t('editor.contribution'), value: eur(data.contributionCents) },
+          ]}
+        />
+      </Loading>
+    </section>
+  );
+}
+
+/** First arrival on the page: the layout of the results with placeholder figures, until the first computation ends. */
+function ResultsSkeleton({ title }: { title: string }) {
+  const { t } = useTranslation();
+  const dummy = '0 000 €';
+  return (
+    <section>
+      <PageHeader title={title} />
+      <Loading active placeholder>
+        <div className="grid kpis">
+          {['results.project', 'results.financing', 'results.credit'].map((k) => (
+            <Card key={k}>
+              <Stat label={t(k)} value={dummy} sub="Lorem ipsum dolor sit" />
+            </Card>
+          ))}
+        </div>
+        <SectionTitle>{t('results.comparison')}</SectionTitle>
+        <Card flush>
+          <DataTable>
+            <thead>
+              <tr>
+                {['results.duration', 'results.monthly', 'results.taeg', 'results.debt'].map((k) => (
+                  <th key={k}>{t(k)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {[0, 1, 2, 3, 4].map((r) => (
+                <tr key={r}>
+                  <td>20 ans</td>
+                  <td className="num">{dummy}</td>
+                  <td className="num">{dummy}</td>
+                  <td className="num">00,00 %</td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        </Card>
+        <Card title="Lorem ipsum dolor">
+          <Note>Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do eiusmod tempor.</Note>
+          <Note>Lorem ipsum dolor sit amet.</Note>
+        </Card>
+      </Loading>
     </section>
   );
 }

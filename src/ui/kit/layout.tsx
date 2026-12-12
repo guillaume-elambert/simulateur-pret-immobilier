@@ -312,3 +312,28 @@ export function EmptyState({
     </Card>
   );
 }
+
+/**
+ * Skeleton loading: while `active`, the text of everything inside is replaced by shimmering blocks and charts fade
+ * out, so the page keeps its layout while the figures it shows are being recomputed. Adds no box of its own.
+ */
+export function Loading({
+  active,
+  placeholder,
+  children,
+}: {
+  active: boolean;
+  /** The content is dummy text standing in for figures that do not exist yet: hidden from assistive technology. */
+  placeholder?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cx('loading-scope', active && 'skeleton-on')}
+      aria-busy={active || undefined}
+      aria-hidden={placeholder || undefined}
+    >
+      {children}
+    </div>
+  );
+}

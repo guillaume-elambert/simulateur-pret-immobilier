@@ -19,6 +19,7 @@ export {
   Button,
   PageHeader,
   Stat,
+  Loading,
   Section,
   Notice,
   Stepper,

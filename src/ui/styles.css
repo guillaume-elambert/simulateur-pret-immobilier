@@ -1151,3 +1151,55 @@ input[type='checkbox'] {
   background: var(--primary);
   box-shadow: 0 0 0 1px var(--primary);
 }
+
+/* Skeleton loading (see Loading in the kit): applies to anything under .skeleton-on, text leaves become blocks. */
+.loading-scope {
+  display: contents;
+}
+.skeleton-on {
+  --skeleton-a: var(--border);
+  --skeleton-b: color-mix(in srgb, var(--border) 35%, var(--surface));
+  pointer-events: none;
+  user-select: none;
+}
+.skeleton-on,
+.skeleton-on *:not(.kicker, th, th *) {
+  color: transparent !important;
+  text-shadow: none !important;
+}
+.skeleton-on :not(:has(*)):not(:empty):not(svg *):not(svg):not(.kicker, th),
+.skeleton-on:not(:has(*)):not(:empty) {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--skeleton-a) 25%, var(--skeleton-b) 50%, var(--skeleton-a) 75%) 0
+    0 / 200% 100%;
+  background-clip: content-box;
+  animation: skeleton-shimmer 1.3s linear infinite;
+}
+.skeleton-on .kicker,
+.skeleton-on thead th {
+  color: var(--muted) !important;
+}
+.skeleton-on tbody th,
+.skeleton-on .kv-table th {
+  color: var(--fg) !important;
+}
+.skeleton-on svg {
+  opacity: 0.12;
+  filter: grayscale(1);
+}
+.skeleton-on input,
+.skeleton-on select,
+.skeleton-on textarea {
+  opacity: 0.5;
+}
+@keyframes skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-on :not(:has(*)):not(:empty):not(svg *):not(.kicker, th),
+  .skeleton-on:not(:has(*)):not(:empty) {
+    animation: none;
+  }
+}

@@ -8,6 +8,7 @@ import { CommunePicker } from '../CommunePicker';
 import { formatEuros } from '../money';
 import { headlineRow, resourcesTotal } from '../summary';
 import { useSummaries } from '../engineClient';
+import type { Computation } from '../../engine/compute';
 import { Warnings } from '../Warnings';
 import {
   AlYearsField,
@@ -26,11 +27,13 @@ import {
   Card,
   Icon,
   KeyValueTable,
+  Loading,
   MoneyField,
   Notice,
   NumberField,
   Section,
   SelectField,
+  Stat,
   TextField,
   ToggleGroup,
   TriState,
@@ -134,7 +137,12 @@ export function Editor({ id }: { id: string }) {
 
   // Automatic durations run dozens of plans: the summary follows the typing without blocking it.
   const deferred = useDeferredValue(data);
-  const [summary] = useSummaries([deferred ?? data], communes?.index);
+  const [summaryNow] = useSummaries([deferred ?? data], communes?.index);
+  // The previous summary stays (as a skeleton) while the figures of the edited values are computed.
+  const lastSummary = useRef<Computation | undefined>(undefined);
+  if (summaryNow) lastSummary.current = summaryNow;
+  const summary = summaryNow ?? lastSummary.current;
+  const summaryBusy = summaryNow === undefined || deferred !== data;
   if (data === undefined) return <Note>{t('home.loading')}</Note>;
   if (data === null)
     return (
@@ -451,7 +459,7 @@ export function Editor({ id }: { id: string }) {
         <Card className="summary">
           <p className="kicker">{t('editor.recap')}</p>
           {c ? (
-            <>
+            <Loading active={summaryBusy}>
               <KeyValueTable
                 rows={[
                   {
@@ -501,9 +509,12 @@ export function Editor({ id }: { id: string }) {
                 </p>
               )}
               <Warnings codes={c.warnings} />
-            </>
+            </Loading>
           ) : (
-            <Hint>{t('home.computing')}</Hint>
+            <Loading active placeholder>
+              <KeyValueTable rows={[0, 1, 2, 3].map(() => ({ label: 'Lorem ipsum', value: '0 000 €' }))} />
+              <Stat compact label="Lorem ipsum" value="0 000 €" sub="Lorem ipsum" />
+            </Loading>
           )}
           <Button variant="primary" block href={href.results(id)}>
             {t('editor.fullAnalysis')}

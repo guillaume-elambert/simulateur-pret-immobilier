@@ -41,8 +41,8 @@ export function Compare({ ids }: { ids: string[] }) {
 
   const cell = (fn: (s: SimulationInput, r: NonNullable<(typeof results)[number]>) => React.ReactNode) =>
     sims.map((s, i) => (
-      <td key={ids[i]} className="num">
-        {s && results[i] ? fn(s, results[i]!) : t('compare.missing')}
+      <td key={ids[i]} className={s && !results[i] ? 'num skeleton-on' : 'num'}>
+        {!s ? t('compare.missing') : results[i] ? fn(s, results[i]!) : '0 000 €'}
       </td>
     ));
   const rowAt = (r: NonNullable<(typeof results)[number]>) => r.rows.find((x) => x.years === y);

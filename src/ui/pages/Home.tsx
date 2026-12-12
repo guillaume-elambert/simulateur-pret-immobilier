@@ -7,7 +7,7 @@ import { useCommunes } from '../../geo/snapshot';
 import { zoneLabel } from '../CommunePicker';
 import { headlineRow } from '../summary';
 import { useSummaries } from '../engineClient';
-import { Badge, Button, Card, EmptyState, Icon, Menu, Note, PageHeader, Stat, toneOf } from '../kit';
+import { Badge, Button, Card, EmptyState, Icon, Loading, Menu, Note, PageHeader, Stat, toneOf } from '../kit';
 import { DefaultsPanel } from '../DefaultsPanel';
 import type { StoredSimulation } from '../../domain/simulation';
 import type { Index } from '../../geo/search';
@@ -105,18 +105,26 @@ export function Home() {
                 />
               </div>
               <div className="row wrap">{tags(s.data, communes?.index, t)}</div>
-              <div className="sim-metrics">
-                <Stat compact label={t('home.projectCost')} value={c ? eur(c.plan.projectCost) : '…'} />
-                <Stat compact label={t('home.borrowed')} value={c ? eur(c.plan.remainingToFinance) : '…'} />
-                <Stat
-                  compact
-                  label={t('home.monthly')}
-                  value={row ? eur(row.peakMonthlyWithInsurance) : '—'}
-                  sub={
-                    !c ? t('home.computing') : row ? t('home.overYears', { n: row.years }) : t('home.noLoan')
-                  }
-                />
-              </div>
+              <Loading active={!c}>
+                <div className="sim-metrics">
+                  <Stat
+                    compact
+                    label={t('home.projectCost')}
+                    value={c ? eur(c.plan.projectCost) : '0 000 €'}
+                  />
+                  <Stat
+                    compact
+                    label={t('home.borrowed')}
+                    value={c ? eur(c.plan.remainingToFinance) : '0 000 €'}
+                  />
+                  <Stat
+                    compact
+                    label={t('home.monthly')}
+                    value={row ? eur(row.peakMonthlyWithInsurance) : c ? '—' : '0 000 €'}
+                    sub={!c ? '0000' : row ? t('home.overYears', { n: row.years }) : t('home.noLoan')}
+                  />
+                </div>
+              </Loading>
               <div className="row between">
                 <Note as="span">{t('home.computedOn', { date: today })}</Note>
                 <a href={href.results(s.id)}>
