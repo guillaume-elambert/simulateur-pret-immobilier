@@ -38,14 +38,16 @@ export function Results({ id }: { id: string }) {
     });
   }, [id]);
   // Aids are picked automatically (selectedAids undefined); an explicit list is the user's override, saved as an input.
-  const saveAids = (next: string[] | undefined) => {
+  const [compareSmooth, setCompareSmooth] = useState(false);
+  const save = (patch: Partial<SimulationInput>) => {
     if (!data) return;
-    const updated = { ...data, selectedAids: next };
+    const updated = { ...data, ...patch };
     setData(updated);
     void adapter.putIfRev(id, rev.current, updated, new Date().toISOString()).then((r) => {
       if (r.ok) rev.current = r.rev;
     });
   };
+  const saveAids = (next: string[] | undefined) => save({ selectedAids: next });
   if (data === undefined) return <p className="muted">{t('home.loading')}</p>;
   if (data === null)
     return (
@@ -59,6 +61,12 @@ export function Results({ id }: { id: string }) {
   const today = new Intl.DateTimeFormat(i18n.language).format(new Date());
   const commune = data.communeInsee ? communes?.index.byCode.get(data.communeInsee) : undefined;
   const c = computeSimulation(data, iso, { zone: commune?.zone ?? null });
+  // The same simulation with the smoothing flipped: lets the user switch it here and compare both plans.
+  const smoothOn = data.smoothDeferral === true;
+  const alt = computeSimulation({ ...data, smoothDeferral: !smoothOn }, iso, { zone: commune?.zone ?? null });
+  const smoothable = (smoothOn ? c.smoothing : alt.smoothing) !== null;
+  const withSmooth = smoothOn ? c : alt;
+  const withoutSmooth = smoothOn ? alt : c;
   const eur = (v: number) => formatEuros(v, i18n.language);
   const tbc = <Badge tone="amber">{t('tbc')}</Badge>;
   const pct = (v: number | null) =>
@@ -452,13 +460,25 @@ export function Results({ id }: { id: string }) {
       <p className="muted stat-sub">{t('results.taegNote')}</p>
       <p className="muted stat-sub">{t('results.usuryNote')}</p>
 
-      {c.smoothing && (
-        <p className="muted stat-sub">
-          {t('results.smoothNote', {
-            months: c.smoothing.months,
-            amount: eur(c.paymentLimit?.cents ?? 0),
-          })}
-        </p>
+      {smoothable && (
+        <Card>
+          <h3>{t('results.smoothTitle')}</h3>
+          <Switch
+            label={t('editor.smoothDeferral')}
+            checked={smoothOn}
+            onChange={(on) => save({ smoothDeferral: on })}
+          />
+          <Switch label={t('results.smoothCompare')} checked={compareSmooth} onChange={setCompareSmooth} />
+          {c.smoothing && (
+            <p className="muted stat-sub">
+              {t('results.smoothNote', {
+                months: c.smoothing.months,
+                amount: eur(c.paymentLimit?.cents ?? 0),
+              })}
+            </p>
+          )}
+          {!c.smoothing && <p className="muted stat-sub">{t('editor.smoothDeferralHint')}</p>}
+        </Card>
       )}
 
       {shown && shown.loans.length > 0 && (
@@ -549,6 +569,78 @@ export function Results({ id }: { id: string }) {
               reference={monthlyLimit}
             />
           </Card>
+          {smoothable &&
+            compareSmooth &&
+            (() => {
+              const pick = (x: typeof c) => x.rows.find((r) => r.years === shown.years) ?? x.rows[0];
+              const off = pick(withoutSmooth);
+              const on = pick(withSmooth);
+              if (!off || !on) return null;
+              const total = (r: typeof off) =>
+                Math.max(...r.timeline.map((y) => y.reduce((a, b) => a + Math.max(0, b), 0)), 0);
+              const scaleMax = Math.max(total(off), total(on));
+              const variants = [
+                { key: 'without', row: off, title: t('results.smoothWithout') },
+                { key: 'with', row: on, title: t('results.smoothWith') },
+              ];
+              const delta = (a: number, b: number) => {
+                const d = b - a;
+                return d === 0 ? '=' : `${d > 0 ? '+' : '−'}${eur(Math.abs(d))}`;
+              };
+              return (
+                <>
+                  <h3>{t('results.smoothCompareTitle', { years: t('chart.years', { n: shown.years }) })}</h3>
+                  <div className="results-loans-body">
+                    {variants.map((v) => (
+                      <Card key={v.key}>
+                        <h3>{v.title}</h3>
+                        <TimelineChart
+                          title={v.title}
+                          format={eur}
+                          yearLabel={(n) => (n === 0 ? t('chart.yearAxis') : t('chart.yearN', { n }))}
+                          series={v.row.loans.map((l, i) => ({
+                            tone: i,
+                            label: loanLabel(l),
+                            details: loanDetails(l),
+                          }))}
+                          totalLabel={t('chart.tipTotal')}
+                          values={v.row.timeline}
+                          reference={monthlyLimit}
+                          scaleMax={scaleMax}
+                        />
+                      </Card>
+                    ))}
+                  </div>
+                  <Card flush className="table-scroll">
+                    <table className="table">
+                      <thead>
+                        <tr>
+                          <th />
+                          <th className="num">{t('results.smoothWithout')}</th>
+                          <th className="num">{t('results.smoothWith')}</th>
+                          <th className="num">{t('results.smoothDelta')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ['results.smoothPeak', off.peakMonthlyWithInsurance, on.peakMonthlyWithInsurance],
+                          ['results.smoothInterest', off.totalInterest, on.totalInterest],
+                          ['results.smoothCost', off.creditCost, on.creditCost],
+                          ['results.smoothShortfall', off.shortfall, on.shortfall],
+                        ].map(([k, a, b]) => (
+                          <tr key={k as string}>
+                            <td>{t(k as string)}</td>
+                            <td className="num">{eur(a as number)}</td>
+                            <td className="num">{eur(b as number)}</td>
+                            <td className="num">{delta(a as number, b as number)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </Card>
+                </>
+              );
+            })()}
         </div>
       )}
 

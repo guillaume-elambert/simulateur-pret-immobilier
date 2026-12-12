@@ -323,7 +323,17 @@
     "rowShortfall": "To stay under {{limit}} a month, you would have to borrow {{amount}} less",
     "comparedLoanNote": "The compared duration applies to the loan as entered: {{loan}}. The other loans keep their term.",
     "comparedTag": "compared term, entered: {{n}} years",
-    "smoothNote": "Deferred-loan smoothing: during the first {{months}} months (deferral) the bank loans are repaid faster to keep the payment at {{amount}}. Their instalment falls afterwards."
+    "smoothNote": "Deferred-loan smoothing: during the first {{months}} months (deferral) the bank loans are repaid faster to keep the payment at {{amount}}. Their instalment falls afterwards.",
+    "smoothTitle": "Deferred-loan smoothing",
+    "smoothCompare": "Compare with and without smoothing",
+    "smoothCompareTitle": "With and without smoothing ({{years}})",
+    "smoothWithout": "Without smoothing",
+    "smoothWith": "With smoothing",
+    "smoothDelta": "Difference",
+    "smoothPeak": "Maximum monthly payment (insurance included)",
+    "smoothInterest": "Interest",
+    "smoothCost": "Credit cost",
+    "smoothShortfall": "Capital to borrow less to stay under the limit"
   },
   "wizard": {
     "title": "Where to store your simulations?",
@@ -525,7 +535,7 @@
     "timelineTitle": "Monthly payment year after year",
     "timelineNote": "Each column is the payment for that year, stacked by loan: it drops when a loan is repaid. Selected aid loans are included; the payment of a loan repaid after works is not.",
     "yearAxis": "Loan year",
-    "yearN": "year {{n}}",
+    "yearN": "Year {{n}}",
     "tipTotal": "All loans"
   },
   "warning": {

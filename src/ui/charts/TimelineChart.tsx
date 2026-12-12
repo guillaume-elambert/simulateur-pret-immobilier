@@ -25,6 +25,7 @@ export function TimelineChart({
   yearLabel,
   totalLabel,
   reference,
+  scaleMax,
 }: {
   title: string;
   series: TimelineSeries[];
@@ -34,10 +35,12 @@ export function TimelineChart({
   /** Label of the sum of all loans in the tooltip. */
   totalLabel: string;
   reference?: { value: number; label: string } | null;
+  /** Forces a common vertical scale when two charts are compared. */
+  scaleMax?: number;
 }) {
   const tip = useChartTip();
   const totals = values.map((r) => r.reduce((a, b) => a + Math.max(0, b), 0));
-  const top = niceCeil(Math.max(...totals, reference?.value ?? 0));
+  const top = niceCeil(Math.max(...totals, reference?.value ?? 0, scaleMax ?? 0));
   const pw = W - M.left - M.right;
   const ph = H - M.top - M.bottom;
   const slot = values.length ? pw / values.length : pw;

@@ -323,7 +323,17 @@
     "rowShortfall": "Pour rester sous {{limit}} par mois, il faudrait emprunter {{amount}} de moins",
     "comparedLoanNote": "La durée comparée s'applique au prêt saisi : {{loan}}. Les autres prêts gardent leur durée.",
     "comparedTag": "durée comparée, saisie : {{n}} ans",
-    "smoothNote": "Lissage des prêts différés : pendant les {{months}} premiers mois (différé), les prêts bancaires sont remboursés plus vite pour garder la mensualité à {{amount}}. Leur échéance baisse ensuite."
+    "smoothNote": "Lissage des prêts différés : pendant les {{months}} premiers mois (différé), les prêts bancaires sont remboursés plus vite pour garder la mensualité à {{amount}}. Leur échéance baisse ensuite.",
+    "smoothTitle": "Lissage des prêts différés",
+    "smoothCompare": "Comparer avec et sans lissage",
+    "smoothCompareTitle": "Avec et sans lissage ({{years}})",
+    "smoothWithout": "Sans lissage",
+    "smoothWith": "Avec lissage",
+    "smoothDelta": "Écart",
+    "smoothPeak": "Mensualité maximale (assurance comprise)",
+    "smoothInterest": "Intérêts",
+    "smoothCost": "Coût du crédit",
+    "smoothShortfall": "Capital à emprunter en moins pour rester sous la limite"
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",
@@ -525,7 +535,7 @@
     "timelineTitle": "Mensualité année après année",
     "timelineNote": "Chaque colonne est la mensualité de l'année, empilée par prêt : elle baisse quand un prêt est remboursé. Les prêts d'aide retenus sont inclus ; la mensualité du prêt remboursé après travaux ne l'est pas.",
     "yearAxis": "Année du prêt",
-    "yearN": "année {{n}}",
+    "yearN": "Année {{n}}",
     "tipTotal": "Total des prêts"
   },
   "warning": {
