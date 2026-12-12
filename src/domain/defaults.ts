@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { LoanInputSchema, SimulationInputSchema, type SimulationInput } from './simulation';
 
 /**
- * Common values (ADR-018): household, financing costs, PEL, negotiated loans and desired monthly payment.
+ * Common values (ADR-018): household, financing costs, PEL, negotiated loans and desired monthly payment and tolerance on the payment limits.
  * They are copied into a new simulation and can be re-applied on demand ("realign"). Inputs only, like a simulation.
  */
 export const DEFAULT_KEYS = [
@@ -25,6 +25,7 @@ export const DEFAULT_KEYS = [
   'pelPlanTermReached',
   'loans',
   'targetMonthly',
+  'tolerancePercent',
   'comparedYears',
 ] as const satisfies readonly (keyof SimulationInput)[];
 

@@ -53,4 +53,12 @@ describe('common values', () => {
     expect(() => SharedDefaultsSchema.parse({ priceCents: 1 })).toThrow();
     expect(() => SharedDefaultsSchema.parse({ monthly: 1 })).toThrow();
   });
+  it('carries the tolerance, which a simulation can still override', () => {
+    const d = SharedDefaultsSchema.parse({ tolerancePercent: 2 });
+    const a = applyDefaults(sim(), d, () => 'x');
+    expect(a.tolerancePercent).toBe(2);
+    expect(matchesDefaults(a, d)).toBe(true);
+    expect(matchesDefaults({ ...a, tolerancePercent: 1 }, d)).toBe(false);
+    expect(SharedDefaultsSchema.safeParse({ tolerancePercent: 5 }).success).toBe(false);
+  });
 });

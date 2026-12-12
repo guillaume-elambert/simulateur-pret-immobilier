@@ -1,7 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_KEYS, SharedDefaultsSchema, type SharedDefaults } from '../domain/defaults';
 import { Button, Icon, MoneyField, ToggleGroup, Hint, SubTitle, Note } from './kit';
-import { FinancingCostFields, HouseholdFields, LoansFields, PelFields, TargetMonthlyFields } from './fields';
+import {
+  FinancingCostFields,
+  HouseholdFields,
+  LoansFields,
+  PelFields,
+  TargetMonthlyFields,
+  ToleranceField,
+} from './fields';
 import { useDefaults } from './store';
 
 const YEARS = [10, 15, 20, 25, 30];
@@ -65,6 +72,7 @@ export function DefaultsPanel() {
         <SubTitle>{t('editor.targetTitle')}</SubTitle>
         <div className="form-grid">
           <TargetMonthlyFields value={defaults} onChange={(targetMonthly) => set({ targetMonthly })} />
+          <ToleranceField value={defaults.tolerancePercent} onChange={(v) => set({ tolerancePercent: v })} />
         </div>
         <SubTitle>{t('editor.finCostsTitle')}</SubTitle>
         <div className="form-grid">

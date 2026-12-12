@@ -7,6 +7,7 @@ Sans lissage (ADR-019), un prêt différé (PTZ…) est bien pris en compte, mai
 
 ## Décision
 - Une tolérance relative, réglable de 0 à 3 % (curseur, 1,5 % par défaut, enregistrée dans la simulation : `tolerancePercent`), s'applique quand le plan contient un prêt différé, avec ou sans lissage (le lissage nivelle alors la mensualité à la limite tolérée). Elle élargit la mensualité souhaitée saisie et le maximum légal (35 % d'endettement ou la mensualité équivalente), sans jamais dépasser le maximum légal lui-même tolérée. Elle joue sur la répartition, le capital « hors limite » et l'alerte d'endettement.
+- La tolérance fait partie des valeurs communes (ADR-018) : elle est copiée dans une nouvelle simulation, réalignable, et modifiable par simulation.
 - Sans prêt différé, aucune tolérance : la limite est exacte. La durée maximale n'a pas de tolérance. Les limites affichées (ligne « Limite : 35 % », « pour rester sous … ») restent nominales.
 - Le curseur est dans l'encart « Options avancées » des résultats et dans l'éditeur, à côté de l'option de lissage .
 
