@@ -76,6 +76,8 @@ export function Results({ id }: { id: string }) {
   const withSmooth = smoothOn ? c : alt;
   const withoutSmooth = smoothOn ? alt : c;
   const eur = (v: number) => formatEuros(v, i18n.language);
+  const pct2 = (v: number) =>
+    new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
   const tbc = <Badge tone="amber">{t('tbc')}</Badge>;
   const pct = (v: number | null) =>
     v === null ? tbc : `${new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(v)} %`;
@@ -712,6 +714,10 @@ export function Results({ id }: { id: string }) {
               bars={c.rows.map((r) => ({
                 label: t('chart.years', { n: r.years }),
                 value: r.peakMonthlyWithInsurance + r.postWorksMonthly,
+                lines:
+                  r.debtRatioPercent === null
+                    ? []
+                    : [t('chart.tipDebt', { ratio: pct2(r.debtRatioPercent) })],
               }))}
               reference={monthlyLimit}
             />
@@ -722,7 +728,14 @@ export function Results({ id }: { id: string }) {
             <BarChart
               title={t('chart.costTitle')}
               format={eur}
-              bars={c.rows.map((r) => ({ label: t('chart.years', { n: r.years }), value: r.creditCost }))}
+              bars={c.rows.map((r) => ({
+                label: t('chart.years', { n: r.years }),
+                value: r.creditCost,
+                lines: [
+                  t('chart.tipMonthly', { amount: eur(r.peakMonthlyWithInsurance + r.postWorksMonthly) }),
+                  ...(r.taegPercent === null ? [] : [t('chart.tipTaeg', { rate: pct2(r.taegPercent) })]),
+                ],
+              }))}
             />
           </Card>
         )}
