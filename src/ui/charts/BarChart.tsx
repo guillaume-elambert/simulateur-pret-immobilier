@@ -15,6 +15,8 @@ export interface Reference {
 const W = 420;
 const H = 240;
 const M = { top: 24, right: 12, bottom: 36, left: 76 };
+/** The hover box reaches just under the year label (drawn 16 below the axis), not down to the edge of the chart. */
+const LABEL_ZONE = 24;
 
 /** Vertical bar chart in plain SVG. Values are printed on the bars, so nothing relies on colour alone. */
 export function BarChart({
@@ -64,7 +66,7 @@ export function BarChart({
                 x={M.left + slot * i}
                 y={M.top}
                 width={slot}
-                height={ph + M.bottom}
+                height={ph + LABEL_ZONE}
                 fill="transparent"
                 tabIndex={0}
                 aria-label={`${b.label} : ${format(b.value)}`}
