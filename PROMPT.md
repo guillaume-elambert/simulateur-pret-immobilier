@@ -30,7 +30,7 @@ Termine par un résumé court et ATTENDS ma validation avant toute ligne de code
 <critères_de_réussite>
 - Un utilisateur sans compétence technique peut utiliser l'application en local dès l'ouverture, puis connecter sa base avec un lien ou un QR code, sans créer de table lui-même.
 - Deux appareils modifiant la même simulation ne perdent jamais de données et voient les changements en direct.
-- Le tableau « en un coup d'œil » montre coût du projet, chaque aide chiffrée et expliquée, reste à financer, puis mensualité, coût total et endettement pour 10/15/20/25/30 ans.
+- Le tableau « en un coup d'œil » montre coût du projet, chaque aide chiffrée et expliquée, reste à financer, puis mensualité, coût total et endettement pour 10/15/20/25/27 ans (la dernière durée est personnalisable).
 - Les cas d'or du moteur concordent avec des simulateurs officiels ou publics, avec date et source consignées.
 </critères_de_réussite>
 ```

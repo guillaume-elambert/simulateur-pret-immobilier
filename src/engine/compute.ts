@@ -1,4 +1,4 @@
-import type { SimulationInput } from '../domain/simulation';
+import { DEFAULT_COMPARED_YEARS, type SimulationInput } from '../domain/simulation';
 import { existingDwellingFees, newDwellingFees, type FeesResult } from '../rules/fees';
 import { amortize, type Amortization, type LoanTerms } from './amortization';
 import { cents, sum, type Cents } from './cents';
@@ -678,7 +678,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
 
   // TAEG: guarantee and application fee are lender-linked costs (brokerage is not imposed by the lender: excluded).
   const upfrontTaegCosts = cents(financingCosts.guarantee.amount + financingCosts.application);
-  const years = sim.comparedYears ?? [10, 15, 20, 25, 30];
+  const years = sim.comparedYears ?? DEFAULT_COMPARED_YEARS;
   const hasVariable = variable.length > 0;
   // With several loans to size, the plan as the user entered it (its longest loan keeps its term) is a row too.
   const enteredYears = variable.find((l) => l.id === varyId)?.years;

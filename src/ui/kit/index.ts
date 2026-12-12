@@ -10,6 +10,7 @@ export {
   AutoToggle,
   OptionCards,
   RangeField,
+  CustomYearInput,
   Switch,
   type Option,
 } from './controls';

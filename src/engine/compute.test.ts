@@ -177,7 +177,7 @@ describe('household ratios inside computeSimulation', () => {
     const r = computeSimulation(
       sim({
         loans: [loan],
-        comparedYears: [20, 30],
+        comparedYears: [20, 27],
         netMonthlyIncomeCents: 380_000,
         existingMonthlyDebtCents: 10_000,
         otherMonthlyChargesCents: 50_000,
@@ -188,7 +188,7 @@ describe('household ratios inside computeSimulation', () => {
     expect(r[0]!.debtRatioPercent).toBe(Math.round(((m + 10_000) * 10_000) / 380_000) / 100);
     expect(r[0]!.remainingIncome).toBe(380_000 - m - 10_000 - 50_000);
     expect(r[0]!.alerts.map((a) => a.code)).toContain('debt_ratio');
-    expect(r[1]!.alerts.map((a) => a.code)).toContain('duration'); // 30 years > 25 (existing dwelling)
+    expect(r[1]!.alerts.map((a) => a.code)).toContain('duration'); // 27 years > 25 (existing dwelling)
   });
   it('allows 27 years for a new build (deferred occupancy), still alerts above', () => {
     const r = computeSimulation(
@@ -1074,7 +1074,7 @@ describe('financing the whole need: what does not fit under the payment limit', 
     contributionCents: 10_000_000,
     netMonthlyIncomeCents: 400_000,
     selectedAids: [],
-    comparedYears: [10, 20, 30],
+    comparedYears: [10, 20, 27],
     loans: [
       {
         id: '791a6dcf-6dae-4128-8606-9b8f6cc39189',
@@ -1090,12 +1090,12 @@ describe('financing the whole need: what does not fit under the payment limit', 
     const c = computeSimulation(single, '2026-12-11', {});
     expect(c.plan.remainingToFinance).toBe(20_000_000); // never reduced to respect a limit
     expect(c.paymentLimit).toEqual({ cents: 140_000, kind: 'max_ratio' });
-    const [r10, r20, r30] = c.rows;
-    // 200 000 € at 4 % + 0,3 % insurance: 10 y = 2 074,90 /m, 20 y = 1 261,96, 30 y = 1 004,83 (Python Decimal): only the 10-year term is over 1 400 €.
+    const [r10, r20, r27] = c.rows;
+    // 200 000 € at 4 % + 0,3 % insurance: 10 y = 2 074,90 /m, 20 y = 1 261,96, 27 y = 1 060,42 (Python Decimal): only the 10-year term is over 1 400 €.
     expect(r10!.peakMonthlyWithInsurance).toBeGreaterThan(140_000);
     expect(r10!.shortfall).toBeGreaterThan(0);
     expect(r20!.shortfall).toBe(0);
-    expect(r30!.shortfall).toBe(0);
+    expect(r27!.shortfall).toBe(0);
     // the part that fits really fits: shortfall = amount x (1 - limit / peak)
     const fits = 20_000_000 - r10!.shortfall;
     expect(Math.abs(fits - (20_000_000 * 140_000) / r10!.peakMonthlyWithInsurance)).toBeLessThan(100);
@@ -1107,7 +1107,7 @@ describe('financing the whole need: what does not fit under the payment limit', 
       {},
     );
     expect(t.paymentLimit).toEqual({ cents: 100_000, kind: 'target' });
-    expect(t.rows.find((r) => r.years === 30)!.shortfall).toBeGreaterThan(0); // 30 y costs more than 1 000 €
+    expect(t.rows.find((r) => r.years === 27)!.shortfall).toBeGreaterThan(0); // 27 y costs more than 1 000 €
     const none = computeSimulation({ ...single, netMonthlyIncomeCents: undefined }, '2026-12-11', {});
     expect(none.paymentLimit).toBeNull();
     expect(none.rows.every((r) => r.shortfall === 0)).toBe(true);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyDefaults, type SharedDefaults, type StoredDefaults } from '../domain/defaults';
-import type { SimulationInput, StoredSimulation } from '../domain/simulation';
+import { DEFAULT_COMPARED_YEARS, type SimulationInput, type StoredSimulation } from '../domain/simulation';
 import { LocalAdapter } from '../storage/local';
 import type { StorageAdapter } from '../storage/adapter';
 
@@ -18,7 +18,7 @@ export function newSimulation(name: string): SimulationInput {
     worksCents: 0,
     contributionCents: 0,
     loans: [],
-    comparedYears: [10, 15, 20, 25, 30],
+    comparedYears: [...DEFAULT_COMPARED_YEARS],
   };
 }
 

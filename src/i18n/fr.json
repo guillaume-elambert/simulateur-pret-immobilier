@@ -244,7 +244,11 @@
     "earlyStartHint": "Achat sur plan, construction, travaux : vous remboursez déjà alors que vous payez encore votre logement actuel. Le simulateur tient compte de vos charges actuelles et choisit lui-même les différés (aides compatibles et prêts bancaires) qui coûtent le moins cher en restant sous le plafond d'endettement. Propre à ce projet, non repris dans les valeurs communes. Indicatif : les règles des banques varient (non vérifié).",
     "delayMonths": "Mois avant l'emménagement",
     "delayMonthsHint": "Pendant ces mois, vos charges actuelles s'ajoutent aux mensualités. Jusqu'à 36 mois.",
-    "bankDeferralAutoHint": "Auto : le simulateur compare l'absence de différé, un différé partiel et un différé total sur la durée avant l'emménagement. Manuel : vous fixez la durée et le type. Le différé du PTZ est fixé par sa tranche de revenus."
+    "bankDeferralAutoHint": "Auto : le simulateur compare l'absence de différé, un différé partiel et un différé total sur la durée avant l'emménagement. Manuel : vous fixez la durée et le type. Le différé du PTZ est fixé par sa tranche de revenus.",
+    "customYears": "Personnalisé",
+    "customYear": "Durée personnalisée",
+    "customYearRange": "Entre 1 et {{max}} ans.",
+    "customYearTaken": "Cette durée a déjà son bouton."
   },
   "loanKind": {
     "bank": "Prêt bancaire",

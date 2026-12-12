@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_KEYS, SharedDefaultsSchema, type SharedDefaults } from '../domain/defaults';
-import { Button, Icon, MoneyField, ToggleGroup, Hint, SubTitle, Note } from './kit';
+import { Button, Icon, MoneyField, Hint, SubTitle, Note } from './kit';
 import {
   FinancingCostFields,
   HouseholdFields,
@@ -8,10 +8,9 @@ import {
   PelFields,
   TargetMonthlyFields,
   ToleranceField,
+  ComparedYearsField,
 } from './fields';
 import { useDefaults } from './store';
-
-const YEARS = [10, 15, 20, 25, 30];
 
 /**
  * Common values on the home page (ADR-018): household, financing costs, PEL, negotiated loans and the desired
@@ -28,7 +27,6 @@ export function DefaultsPanel() {
     if (parsed.success) save(parsed.data);
   };
   const filled = DEFAULT_KEYS.filter((k) => defaults[k] !== undefined).length;
-  const years = defaults.comparedYears ?? YEARS;
   return (
     <details className="card defaults-panel">
       <summary>
@@ -51,14 +49,9 @@ export function DefaultsPanel() {
             cents={defaults.contributionCents ?? 0}
             onChange={(v) => set({ contributionCents: v || undefined })}
           />
-          <ToggleGroup
-            multiple
-            label={t('editor.years')}
-            value={years.map(String)}
-            options={YEARS.map((y) => ({ value: String(y), label: t('chart.years', { n: y }) }))}
-            onChange={(v) =>
-              set({ comparedYears: v.length ? v.map(Number).sort((a, b) => a - b) : undefined })
-            }
+          <ComparedYearsField
+            value={defaults.comparedYears}
+            onChange={(v) => set({ comparedYears: v.length ? v : undefined })}
           />
         </div>
         <SubTitle>{t('editor.loans')}</SubTitle>

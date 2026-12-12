@@ -152,3 +152,20 @@ export interface StoredSimulation {
   deletedAt: string | null;
   data: SimulationInput;
 }
+
+/**
+ * Compared loan terms. 27 years is the longest term the HCSF allows (with a deferred entry into the home), so it is the
+ * default last column; "custom" is any other term the user types.
+ */
+export const PRESET_YEARS: readonly number[] = [10, 15, 20, 25];
+export const DEFAULT_COMPARED_YEARS: readonly number[] = [...PRESET_YEARS, 27];
+export const DEFAULT_CUSTOM_YEAR = 27;
+export const MAX_YEAR = 40;
+/** The term that is not one of the presets, if any. */
+export const customYearOf = (years: readonly number[]): number | undefined =>
+  years.find((y) => !PRESET_YEARS.includes(y));
+/** The presets of `years` plus `custom` (null: none), sorted. */
+export const withCustomYear = (years: readonly number[], custom: number | null): number[] =>
+  [...years.filter((y) => PRESET_YEARS.includes(y)), ...(custom === null ? [] : [custom])].sort(
+    (a, b) => a - b,
+  );

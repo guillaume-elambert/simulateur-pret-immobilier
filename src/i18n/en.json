@@ -191,7 +191,7 @@
     "fullAnalysis": "See the full analysis",
     "privacy": "Your data stays in this browser. Nothing is sent to third parties.",
     "partial": "partial",
-    "yearsUnit": "yrs",
+    "yearsUnit": "years",
     "aidsPrimaryOnly": "The aids in this simulator apply to a main home: no extra information is needed for this use.",
     "splitHint": "Several loans on 'remaining to finance': the simulator shares the amount between them to get close to the desired monthly payment (or equally when none is set).",
     "targetTitle": "Desired monthly payment",
@@ -244,7 +244,11 @@
     "earlyStartHint": "Off-plan purchase, build, works: you already repay while still paying for your current home. The simulator counts your current charges and picks, by itself, the deferrals (compatible aids and bank loans) that cost the least while staying under the debt-ratio cap. Specific to this project, not part of the common values. Indicative: banks' rules vary (unverified).",
     "delayMonths": "Months before the move-in",
     "delayMonthsHint": "During these months your current charges add to the payments. Up to 36 months.",
-    "bankDeferralAutoHint": "Auto: the simulator compares no deferral, a partial and a total one over the months before the move-in. Manual: you set the length and the type. The PTZ deferral is set by its income bracket."
+    "bankDeferralAutoHint": "Auto: the simulator compares no deferral, a partial and a total one over the months before the move-in. Manual: you set the length and the type. The PTZ deferral is set by its income bracket.",
+    "customYears": "Custom",
+    "customYear": "Custom term",
+    "customYearRange": "Between 1 and {{max}} years.",
+    "customYearTaken": "This term already has its own button."
   },
   "loanKind": {
     "bank": "Bank loan",

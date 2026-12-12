@@ -72,7 +72,7 @@ Dans une simulation, chaque champ du foyer peut être « hérité » ou « redé
   - neuf ou VEFA (logement de moins de 5 ans jamais habité) ;
   - terrain + construction : surface en m², estimation automatique du prix de construction (prix/m² modifiable, référence régionale sourcée **[À VÉRIFIER]**), type de contrat (CCMI, maître d'œuvre, autoconstruction), terrain (prix, viabilisation).
 - Caractéristiques utiles aux aides : surface, année de construction, DPE avant/après travaux **[À VÉRIFIER]**.
-- Financement : taux de la banque (nominal), apport, durées à comparer (par défaut 10/15/20/25/30, configurables), assurance, garantie, frais de dossier/courtage, prêts additionnels libres.
+- Financement : taux de la banque (nominal), apport, durées à comparer (par défaut 10/15/20/25/27 — 27 ans est la durée maximale HCSF avec entrée en jouissance décalée —, avec une durée personnalisée au choix, configurables), assurance, garantie, frais de dossier/courtage, prêts additionnels libres.
 - Charges de possession optionnelles (taxe foncière, énergie, copropriété, entretien) pour un coût global sur un horizon donné.
 
 ## 5. Moteur de calcul
@@ -165,7 +165,7 @@ Fournir en documentation un guide d'hébergement maison par moteur (par exemple 
 
 - Écrans : accueil/liste des simulations, éditeur de simulation, foyer (commun), comparaison, réglages (stockage, langue, thème, barèmes, appareils), assistant de premier lancement.
 - Éditeur : formulaire par sections avec résumé collant « en un coup d'œil » (coût du projet, aides, reste à financer, mensualité de référence). Champs conditionnels (ex. travaux seulement pour un bien existant). Aide contextuelle (infobulles sourcées).
-- **Tableau des durées** (10/15/20/25/30) + graphiques : coût total empilé (capital/intérêts/assurance/frais), mensualité et taux d'endettement par durée avec seuil, répartition du plan de financement (emplois/ressources), cascade « prix → aides → reste à financer », amortissement. Mode de présentation (tableau, cartes, graphiques) **choisi par l'utilisateur** et mémorisé.
+- **Tableau des durées** (10/15/20/25/27) + graphiques : coût total empilé (capital/intérêts/assurance/frais), mensualité et taux d'endettement par durée avec seuil, répartition du plan de financement (emplois/ressources), cascade « prix → aides → reste à financer », amortissement. Mode de présentation (tableau, cartes, graphiques) **choisi par l'utilisateur** et mémorisé.
 - **Comparaison** côte à côte de 2 à 4 simulations (liste et vue comparative), écarts surlignés, classement selon critère (coût du projet, reste à charge, mensualité, coût total du crédit, coût global avec charges). Action « dupliquer en variante neuf/ancien » pour comparer rapidement.
 - Gestion complète : créer, dupliquer, renommer, modifier, supprimer (corbeille), restaurer.
 - Accessibilité WCAG AA, clavier, contraste dans les deux thèmes, couleurs de graphiques accessibles aux daltoniens. Responsive mobile-first.

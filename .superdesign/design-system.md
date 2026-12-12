@@ -2,7 +2,7 @@
 
 ## Product context
 
-100 % front-end SPA (FR + EN). Simulates the cost of buying or building a home in France, estimates public aids (PTZ, Action Logement, éco-PTZ, MaPrimeRénov'…), compares financing plans over 10-30 years and several simulations side by side. Data is stored locally in the browser or in a database hosted by the user, with real-time sync. No accounts. Audience: couples/households preparing a first purchase; they want clarity and trust, not sales pressure.
+100 % front-end SPA (FR + EN). Simulates the cost of buying or building a home in France, estimates public aids (PTZ, Action Logement, éco-PTZ, MaPrimeRénov'…), compares financing plans over 10-27 years and several simulations side by side. Data is stored locally in the browser or in a database hosted by the user, with real-time sync. No accounts. Audience: couples/households preparing a first purchase; they want clarity and trust, not sales pressure.
 Key screens: simulation list, simulation editor (sections + sticky summary), results at a glance, storage setup wizard, comparison.
 Always visible on result screens: a legal notice "Simulation indicative : ni conseil financier ni offre de prêt". Every figure explains why and links its source; uncertain values show an "à confirmer" badge, never 0.
 

@@ -6,7 +6,15 @@ import { averageRate, defaultInsuranceRate } from '../rules/loanDefaults';
 import { resolveTarget } from '../engine/target';
 import { DEFAULT_TOLERANCE_PERCENT, MAX_TOLERANCE_PERCENT } from '../engine/compute';
 import type { SharedDefaults } from '../domain/defaults';
-import type { SimulationInput } from '../domain/simulation';
+import {
+  customYearOf,
+  DEFAULT_COMPARED_YEARS,
+  DEFAULT_CUSTOM_YEAR,
+  MAX_YEAR,
+  PRESET_YEARS,
+  withCustomYear,
+  type SimulationInput,
+} from '../domain/simulation';
 import { formatEuros } from './money';
 import {
   AutoToggle,
@@ -21,6 +29,7 @@ import {
   Hint,
   RangeField,
   Switch,
+  CustomYearInput,
 } from './kit';
 import { alMaxYears } from '../rules/actionLogement';
 import { pelYearsRange } from '../rules/pel';
@@ -629,6 +638,48 @@ export function BankDeferralFields({
             />
           )}
         </>
+      )}
+    </>
+  );
+}
+
+/** Compared terms: 10, 15, 20, 25 years and one custom term (27 years, the HCSF maximum, when first switched on). */
+export function ComparedYearsField({
+  value,
+  onChange,
+}: {
+  value: readonly number[] | undefined;
+  onChange: (v: number[]) => void;
+}) {
+  const { t } = useTranslation();
+  const years = value ?? DEFAULT_COMPARED_YEARS;
+  const custom = customYearOf(years);
+  return (
+    <>
+      <ToggleGroup
+        multiple
+        label={t('editor.years')}
+        value={[
+          ...years.filter((y) => PRESET_YEARS.includes(y)).map(String),
+          ...(custom === undefined ? [] : ['custom']),
+        ]}
+        options={[
+          ...PRESET_YEARS.map((y) => ({ value: String(y), label: t('chart.years', { n: y }) })),
+          { value: 'custom', label: t('editor.customYears') },
+        ]}
+        onChange={(v) => {
+          const presets = v.filter((x) => x !== 'custom').map(Number);
+          onChange(withCustomYear(presets, v.includes('custom') ? (custom ?? DEFAULT_CUSTOM_YEAR) : null));
+        }}
+      />
+      {custom !== undefined && (
+        <CustomYearInput
+          label={t('editor.customYear')}
+          value={custom}
+          taken={PRESET_YEARS}
+          max={MAX_YEAR}
+          onCommit={(y) => onChange(withCustomYear(years, y))}
+        />
       )}
     </>
   );

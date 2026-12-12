@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { SimulationInput } from '../../domain/simulation';
+import {
+  customYearOf,
+  DEFAULT_COMPARED_YEARS,
+  DEFAULT_CUSTOM_YEAR,
+  MAX_YEAR,
+  PRESET_YEARS,
+  withCustomYear,
+  type SimulationInput,
+} from '../../domain/simulation';
 import { variantOf, type Computation, type Option } from '../../engine/compute';
 import { compareRows, debtRatioPercent } from '../../engine/ratios';
 import { cents } from '../../engine/cents';
@@ -32,6 +40,7 @@ import {
   PageHeader,
   Stat,
   Loading,
+  CustomYearInput,
   ToggleGroup,
   OptionCards,
   DataTable,
@@ -651,20 +660,48 @@ export function Results({ id }: { id: string }) {
         {shown && shown.loans.length > 0 && (
           <div className="results-loans">
             <SectionTitle>{t('results.loansTitle')}</SectionTitle>
-            {allRows.length > 1 && (
-              <ToggleGroup
-                label={t('results.loansDuration')}
-                value={String(shown.years)}
-                options={allRows.map((r) => ({
-                  value: String(r.years),
-                  label: t('chart.years', { n: r.years }),
-                }))}
-                onChange={(v) => {
-                  setShownYears(Number(v));
-                  setVariantKey(null);
-                }}
-              />
-            )}
+            {(() => {
+              // 10, 15, 20, 25 years and one custom term, saved with the simulation like in the editor.
+              const compared = data.comparedYears ?? DEFAULT_COMPARED_YEARS;
+              const custom = customYearOf(allRows.map((r) => r.years));
+              const choose = (y: number) => {
+                setShownYears(y);
+                setVariantKey(null);
+              };
+              return (
+                <>
+                  <ToggleGroup
+                    label={t('results.loansDuration')}
+                    value={PRESET_YEARS.includes(shown.years) ? String(shown.years) : 'custom'}
+                    options={[
+                      ...PRESET_YEARS.filter((y) => allRows.some((r) => r.years === y)).map((y) => ({
+                        value: String(y),
+                        label: t('chart.years', { n: y }),
+                      })),
+                      { value: 'custom', label: t('editor.customYears') },
+                    ]}
+                    onChange={(v) => {
+                      if (v !== 'custom') return choose(Number(v));
+                      if (custom !== undefined) return choose(custom);
+                      save({ comparedYears: withCustomYear(compared, DEFAULT_CUSTOM_YEAR) });
+                      choose(DEFAULT_CUSTOM_YEAR);
+                    }}
+                  />
+                  {!PRESET_YEARS.includes(shown.years) && (
+                    <CustomYearInput
+                      label={t('editor.customYear')}
+                      value={shown.years}
+                      taken={PRESET_YEARS}
+                      max={MAX_YEAR}
+                      onCommit={(y) => {
+                        save({ comparedYears: withCustomYear(compared, y) });
+                        choose(y);
+                      }}
+                    />
+                  )}
+                </>
+              );
+            })()}
             {alts.length > 1 && (
               <OptionCards
                 label={t('results.altLabel', { n: shown.years })}

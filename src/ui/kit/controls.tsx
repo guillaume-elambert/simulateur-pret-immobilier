@@ -405,3 +405,53 @@ export function RangeField({
     </Field>
   );
 }
+
+/** A term in years typed freely (1 to `max`), kept apart from the presets: committed only when it is a valid, new term. */
+export function CustomYearInput({
+  label,
+  value,
+  taken,
+  max,
+  onCommit,
+}: {
+  label: string;
+  value: number;
+  /** Terms that already have their own button: typing one of them is refused. */
+  taken: readonly number[];
+  max: number;
+  onCommit: (v: number) => void;
+}) {
+  const { t } = useTranslation();
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const n = Number(text);
+  const valid = text !== '' && Number.isInteger(n) && n >= 1 && n <= max;
+  const clash = valid && taken.includes(n);
+  return (
+    <Field
+      label={label}
+      error={
+        text !== '' && (!valid || clash)
+          ? t(clash ? 'editor.customYearTaken' : 'editor.customYearRange', { max })
+          : undefined
+      }
+    >
+      <span className="input-wrap">
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={max}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            const v = Number(e.target.value);
+            if (e.target.value !== '' && Number.isInteger(v) && v >= 1 && v <= max && !taken.includes(v))
+              onCommit(v);
+          }}
+        />
+        <span className="input-suffix">{t('editor.yearsUnit')}</span>
+      </span>
+    </Field>
+  );
+}

@@ -1,6 +1,6 @@
 # Simulateur d'achat immobilier (France)
 
-SPA 100 % front, hébergée sur GitHub Pages. Elle simule le coût d'un achat ou d'une construction, estime les aides (PTZ, Action Logement 1 %, éco-PTZ, MaPrimeRénov'…) et compare les plans de financement sur 10 à 30 ans. Les simulations sont multiples et comparables. Elles sont stockées dans le navigateur ou dans une base hébergée par l'utilisateur, avec synchro temps réel.
+SPA 100 % front, hébergée sur GitHub Pages. Elle simule le coût d'un achat ou d'une construction, estime les aides (PTZ, Action Logement 1 %, éco-PTZ, MaPrimeRénov'…) et compare les plans de financement sur 10 à 27 ans. Les simulations sont multiples et comparables. Elles sont stockées dans le navigateur ou dans une base hébergée par l'utilisateur, avec synchro temps réel.
 
 **Source de vérité fonctionnelle : `docs/SPEC.md`.** Lis-la avant toute tâche structurante.
 Décisions techniques : `docs/adr/`. Inventaire réglementaire : `docs/rules-inventory.md`.

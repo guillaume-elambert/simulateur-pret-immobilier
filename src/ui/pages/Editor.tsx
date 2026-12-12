@@ -19,6 +19,7 @@ import {
   TargetMonthlyFields,
   ToleranceField,
   BankDeferralFields,
+  ComparedYearsField,
 } from '../fields';
 import { applyDefaults, matchesDefaults } from '../../domain/defaults';
 import type { StoredDefaults } from '../../domain/defaults';
@@ -44,7 +45,6 @@ import {
   Note,
 } from '../kit';
 
-const YEARS = [10, 15, 20, 25, 30];
 const ZONES = ['A_bis', 'A', 'B1', 'B2', 'C'] as const;
 const DPE = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
 type Status = 'saved' | 'saving' | 'conflict';
@@ -154,7 +154,6 @@ export function Editor({ id }: { id: string }) {
 
   const eur = (v: number) => formatEuros(v, i18n.language);
   const unknownOpt = { value: '', label: t('editor.unknown') };
-  const years = data.comparedYears ?? YEARS;
   const inseeOk = !data.communeInsee || /^[0-9][0-9AB][0-9]{3}$/.test(data.communeInsee);
   // Live summary: everything is recomputed from the inputs with today's date (ADR-016).
   const c = summary;
@@ -329,13 +328,7 @@ export function Editor({ id }: { id: string }) {
               cents={data.contributionCents}
               onChange={(v) => update({ contributionCents: v })}
             />
-            <ToggleGroup
-              multiple
-              label={t('editor.years')}
-              value={years.map(String)}
-              options={YEARS.map((y) => ({ value: String(y), label: t('chart.years', { n: y }) }))}
-              onChange={(v) => update({ comparedYears: v.map(Number).sort((a, b) => a - b) })}
-            />
+            <ComparedYearsField value={data.comparedYears} onChange={(v) => update({ comparedYears: v })} />
             <SubTitle>{t('editor.loans')}</SubTitle>
             <LoansFields loans={data.loans} onChange={(loans) => update({ loans })} />
             <SubTitle>{t('editor.bankDeferralTitle')}</SubTitle>

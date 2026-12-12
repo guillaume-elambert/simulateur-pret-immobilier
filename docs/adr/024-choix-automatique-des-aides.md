@@ -14,7 +14,7 @@ Sans liste explicite (`selectedAids` absent), le simulateur retenait toutes les 
 - Les pages de résumé (accueil, éditeur) décrivent le plan de la durée qu'elles affichent.
 
 ## Alternatives écartées
-- Un seul jeu d'aides pour toute la simulation (comme la recherche de durée PEL) : une aide peut être utile à 30 ans et nuisible à 15 ans.
+- Un seul jeu d'aides pour toute la simulation (comme la recherche de durée PEL) : une aide peut être utile à 27 ans et nuisible à 15 ans.
 - Retirer le choix manuel : il reste utile pour forcer une aide.
 
 ## Conséquences

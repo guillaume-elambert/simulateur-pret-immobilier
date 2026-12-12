@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { SimulationInput } from '../../domain/simulation';
+import { DEFAULT_COMPARED_YEARS, type SimulationInput } from '../../domain/simulation';
 import { useCommunes } from '../../geo/snapshot';
 import { zoneLabel } from '../CommunePicker';
 import { formatEuros } from '../money';
@@ -32,7 +32,7 @@ export function Compare({ ids }: { ids: string[] }) {
 
   const eur = (v: number) => formatEuros(v, i18n.language);
   const tbc = <Badge tone="amber">{t('tbc')}</Badge>;
-  const options = [...new Set(sims.flatMap((s) => s?.comparedYears ?? [10, 15, 20, 25, 30]))].sort(
+  const options = [...new Set(sims.flatMap((s) => s?.comparedYears ?? DEFAULT_COMPARED_YEARS))].sort(
     (a, b) => a - b,
   );
   const y = years ?? options[Math.floor(options.length / 2)] ?? 20;
