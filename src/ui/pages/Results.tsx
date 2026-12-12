@@ -452,6 +452,15 @@ export function Results({ id }: { id: string }) {
       <p className="muted stat-sub">{t('results.taegNote')}</p>
       <p className="muted stat-sub">{t('results.usuryNote')}</p>
 
+      {c.smoothing && (
+        <p className="muted stat-sub">
+          {t('results.smoothNote', {
+            months: c.smoothing.months,
+            amount: eur(c.paymentLimit?.cents ?? 0),
+          })}
+        </p>
+      )}
+
       {shown && shown.loans.length > 0 && (
         <div className="results-loans">
           <h2>{t('results.loansTitle')}</h2>

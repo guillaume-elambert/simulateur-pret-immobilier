@@ -106,6 +106,8 @@ export const SimulationInputSchema = z
     selectedAids: z.array(z.string()).optional(),
     /** Desired monthly payment: with several "remaining" loans the amounts are split to approach it. */
     targetMonthly: TargetMonthlySchema.optional(),
+    /** Repay the amount-to-borrow bank loans faster while a fixed loan (PTZ...) is deferred, to stay at the payment limit. */
+    smoothDeferral: z.boolean().optional(),
     /** Durations (years) compared in the results table. */
     comparedYears: z.array(z.number().int().min(1).max(40)).optional(),
     /** Optional pinned reference date; otherwise "today" at each opening. */

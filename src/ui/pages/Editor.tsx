@@ -298,6 +298,12 @@ export function Editor({ id }: { id: string }) {
             <LoansFields loans={data.loans} onChange={(loans) => update({ loans })} />
             <h3 className="sub-title">{t('editor.targetTitle')}</h3>
             <TargetMonthlyFields value={data} onChange={(targetMonthly) => update({ targetMonthly })} />
+            <TriState
+              label={t('editor.smoothDeferral')}
+              value={data.smoothDeferral}
+              onChange={(v) => update({ smoothDeferral: v })}
+            />
+            <p className="field-hint wide">{t('editor.smoothDeferralHint')}</p>
             <h3 className="sub-title">{t('editor.finCostsTitle')}</h3>
             <FinancingCostFields value={data} onChange={update} />
             <MoneyField

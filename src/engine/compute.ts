@@ -1,6 +1,6 @@
 import type { SimulationInput } from '../domain/simulation';
 import { existingDwellingFees, newDwellingFees, type FeesResult } from '../rules/fees';
-import { amortize, type Amortization } from './amortization';
+import { amortize, type Amortization, type LoanTerms } from './amortization';
 import { cents, sum, type Cents } from './cents';
 import { buildPlan, type Plan } from './plan';
 import { alerts, debtRatioPercent, remainingIncome, type Alert } from './ratios';
@@ -93,6 +93,8 @@ export interface Computation {
   uncoveredNeed: Cents;
   /** The loan whose duration the compared durations replace (the longest loan whose amount is worked out), if any. */
   comparedLoanId: string | null;
+  /** Deferral smoothing in force (ADR-019): months of the window during which the payment sits at the limit. */
+  smoothing: { months: number } | null;
   /** The monthly payment the new loans must stay under (desired payment, else the maximum debt ratio); null if unknown. */
   paymentLimit: { cents: Cents; kind: 'target' | 'max_ratio' } | null;
   /** Non-blocking notices about the loan set-up (codes, translated by the UI). */
@@ -301,6 +303,7 @@ export function computeSimulation(
   // Loans whose amount is worked out by the engine. The compared durations apply to the longest of them (it keeps
   // its own rate); the others keep their duration.
   const variable = [...remainingLoans, ...shareLoans];
+  const variableIds = new Set(variable.map((l) => l.id));
   const varyId = variable.length > 0 ? variable.reduce((a, b) => (b.years > a.years ? b : a)).id : null;
   const yearsOf = (l: SimulationInput['loans'][number], y: number) =>
     l.id === varyId && y > 0 ? y : l.years;
@@ -312,6 +315,17 @@ export function computeSimulation(
   const target = resolveTarget(sim.targetMonthly, income, debt, hcsf?.maxDebtRatioPercent ?? null);
   const targetCents = target.cents;
   const targetCapped = target.capped;
+  // Smoothing of deferred loans (ADR-019): while a fixed loan (PTZ...) is deferred, the amount-to-borrow bank loans
+  // are repaid faster so that the whole monthly payment stays at the limit; their instalment then falls once the
+  // deferred loan starts to be repaid. Months of the window = longest deferral among the fixed loans.
+  const smoothLimit = targetCents ?? target.capCents;
+  const smoothMonths = Math.max(
+    0,
+    ...loans
+      .filter((l) => l.amountMode === 'fixed' && (l.amountCents ?? 0) > 0)
+      .map((l) => l.deferral?.months ?? 0),
+  );
+  const smoothActive = sim.smoothDeferral === true && smoothLimit !== null && smoothMonths > 0;
   const factorsFor = (y: number) =>
     new Map(
       remainingLoans.map((l) => [
@@ -402,6 +416,7 @@ export function computeSimulation(
     ratePercent: number;
     principal: Cents;
     a: Amortization;
+    terms: LoanTerms;
     bank: boolean;
     years: number;
     /** Term of the loan as the rules set it, when the other loans force it to be shorter (PTZ). */
@@ -423,6 +438,13 @@ export function computeSimulation(
       const capped = l.id === 'aid:ptz' && longestOther > 0 && l.years - deferralYears > longestOther;
       const termYears = capped ? deferralYears + longestOther : yearsOf(l, y);
       const months = termYears * 12;
+      const terms: LoanTerms = {
+        principal,
+        months,
+        annualRatePercent: l.annualRatePercent,
+        insuranceRatePercent: l.insuranceRatePercent ?? 0,
+        ...(l.deferral ? { deferral: l.deferral } : {}),
+      };
       parts.push({
         ...(capped ? { shortenedFrom: l.years } : {}),
         id: l.id,
@@ -431,16 +453,36 @@ export function computeSimulation(
         principal,
         bank: l.kind === 'bank',
         years: months / 12,
-        a: amortize({
-          principal,
-          months,
-          annualRatePercent: l.annualRatePercent,
-          insuranceRatePercent: l.insuranceRatePercent ?? 0,
-          ...(l.deferral ? { deferral: l.deferral } : {}),
-        }),
+        terms,
+        a: amortize(terms),
       });
     }
+    if (smoothActive) smooth(parts);
     return parts;
+  };
+  /** Front-loads the amount-to-borrow bank loans during the deferral window (mutates the parts of one plan). */
+  const smooth = (parts: Part[]) => {
+    const targets = parts.filter((p) => p.bank && variableIds.has(p.id));
+    if (targets.length === 0 || smoothLimit === null) return;
+    const fixedParts = parts.filter((p) => !targets.includes(p));
+    const boosts = targets.map(() => [] as number[]);
+    for (let k = 0; k < smoothMonths; k++) {
+      const others = fixedParts.reduce((acc, p) => {
+        const row = p.a.schedule[k];
+        return acc + (row ? row.payment + row.insurance : 0);
+      }, 0);
+      const rows = targets.map((p) => p.a.schedule[k]);
+      const natural = rows.reduce((acc, r) => acc + (r ? r.payment : 0), 0);
+      const insurance = rows.reduce((acc, r) => acc + (r ? r.insurance : 0), 0);
+      const room = Math.floor(smoothLimit - postWorksMonthly - others - insurance);
+      targets.forEach((_, i) => {
+        const r = rows[i];
+        boosts[i]!.push(r && natural > 0 && room > natural ? Math.floor((room * r.payment) / natural) : 0);
+      });
+    }
+    targets.forEach((p, i) => {
+      if (boosts[i]!.some((b) => b > 0)) p.a = amortize({ ...p.terms, boost: boosts[i]! });
+    });
   };
   // Regular monthly flow: the final instalment of each loan absorbs accumulated rounding and is not a real peak.
   const regularFlow = (parts: Part[]) => {
@@ -466,7 +508,9 @@ export function computeSimulation(
     if (splitMode && targetCents !== null) {
       // Correct the split until the peak sits at most one cent under the target, never above it (the cap is strict).
       for (let pass = 0; pass < 12 && res.split.outcome === 'exact'; pass++) {
-        const achieved = Math.max(0, ...regularFlow(partsFor(res.split.amounts, y))) + postWorksMonthly;
+        const flow = regularFlow(partsFor(res.split.amounts, y));
+        // With smoothing the window sits at the limit by construction: what counts is the peak once it is over.
+        const achieved = Math.max(0, ...(smoothActive ? flow.slice(smoothMonths) : flow)) + postWorksMonthly;
         const delta = targetCents - achieved;
         if (delta >= 0 && delta <= 1) break;
         t = (t ?? 0) + (delta > 1 ? delta - 1 : delta);
@@ -560,16 +604,37 @@ export function computeSimulation(
       let shortfall = 0;
       if (paymentLimit !== null) {
         const room = paymentLimit.cents - postWorksMonthly;
-        const flowFixed = regularFlow(partsFor(new Map(), y));
-        const flowFull = regularFlow(parts);
         let s = 1;
-        for (let k = 0; k < flowFull.length; k++) {
-          const fixedK = flowFixed[k] ?? 0;
-          const varK = flowFull[k]! - fixedK;
-          if (varK > 0) s = Math.min(s, (room - fixedK) / varK);
-          else if (fixedK > room) s = 0;
+        if (smoothActive) {
+          // Smoothed payments are not proportional to the principal: look for the share that fits by bisection.
+          const fits = (share: number) => {
+            const scaled = new Map(split.amounts);
+            variable.forEach((l) =>
+              scaled.set(l.id, cents(Math.floor((split.amounts.get(l.id) ?? 0) * share))),
+            );
+            return Math.max(0, ...regularFlow(partsFor(scaled, y))) <= room;
+          };
+          if (!fits(1)) {
+            let lo = 0;
+            let hi = 1;
+            for (let i = 0; i < 14; i++) {
+              const mid = (lo + hi) / 2;
+              if (fits(mid)) lo = mid;
+              else hi = mid;
+            }
+            s = lo;
+          }
+        } else {
+          const flowFixed = regularFlow(partsFor(new Map(), y));
+          const flowFull = regularFlow(parts);
+          for (let k = 0; k < flowFull.length; k++) {
+            const fixedK = flowFixed[k] ?? 0;
+            const varK = flowFull[k]! - fixedK;
+            if (varK > 0) s = Math.min(s, (room - fixedK) / varK);
+            else if (fixedK > room) s = 0;
+          }
+          s = Math.max(0, s);
         }
-        s = Math.max(0, s);
         if (s < 1) {
           const borrowedVar = sum(variable.map((l) => split.amounts.get(l.id) ?? cents(0)));
           shortfall = Math.round(borrowedVar * (1 - s));
@@ -578,7 +643,24 @@ export function computeSimulation(
       rows.push({
         years: rowYears,
         shortfall: cents(shortfall),
-        monthlyWithoutInsurance: sum(parts.map((p) => p.a.monthlyPayment)),
+        // Constant annuities, except under smoothing where they are not paid as such: the largest payment then.
+        monthlyWithoutInsurance: smoothActive
+          ? cents(
+              Math.max(
+                0,
+                ...Array.from({ length: longest }, (_, k) =>
+                  parts.reduce((acc, p) => {
+                    const r = p.a.schedule[k];
+                    if (!r) return acc;
+                    return (
+                      acc +
+                      (k === p.a.schedule.length - 1 ? Math.min(r.payment, p.a.monthlyPayment) : r.payment)
+                    );
+                  }, 0),
+                ),
+              ),
+            )
+          : sum(parts.map((p) => p.a.monthlyPayment)),
         monthlyWithInsurance: cents(outflows[0] ?? 0),
         peakMonthlyWithInsurance: peak,
         postWorksMonthly,
@@ -622,6 +704,7 @@ export function computeSimulation(
     financingCosts,
     uncoveredNeed: solved.split.uncovered,
     comparedLoanId: varyId,
+    smoothing: smoothActive ? { months: smoothMonths } : null,
     paymentLimit,
     warnings: [
       // Several "remaining" loans without a target: the amount is shared equally.

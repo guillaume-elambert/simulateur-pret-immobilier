@@ -11,6 +11,12 @@ export interface LoanTerms {
   /** `initial`: on the initial capital (constant); `remaining`: on the outstanding balance. */
   insuranceBase?: 'initial' | 'remaining';
   deferral?: Deferral;
+  /**
+   * Front-loaded payments (cents, insurance excluded) for the first months of the amortisation phase: each month pays
+   * the larger of this amount and the constant annuity. Once the list is over, the instalment is recomputed on the
+   * remaining balance over the remaining months, so it falls below the original annuity and the loan still ends on time.
+   */
+  boost?: readonly number[];
 }
 export interface Instalment {
   month: number;
@@ -70,18 +76,25 @@ export function amortize(t: LoanTerms): Amortization {
   }
 
   const start = balance;
-  const payment = r.isZero()
-    ? toCents(new D(start).div(n))
-    : toCents(new D(start).mul(r).div(new D(1).minus(new D(1).plus(r).pow(-n))));
+  const annuity = (bal: number, months: number) =>
+    r.isZero()
+      ? toCents(new D(bal).div(months))
+      : toCents(new D(bal).mul(r).div(new D(1).minus(new D(1).plus(r).pow(-months))));
+  const payment = annuity(start, n);
+  const boost = t.boost ?? [];
+  let pay = payment;
   for (let k = 1; k <= n; k++) {
+    if (boost.length > 0 && k === boost.length + 1) pay = annuity(balance, n - k + 1);
     const interest = toCents(new D(balance).mul(r));
     const last = k === n;
-    const principal = cents(last ? balance : Math.min(balance, payment - interest));
+    const due = k <= boost.length ? Math.max(payment, boost[k - 1]!) : pay;
+    const principal = cents(last ? balance : Math.max(0, Math.min(balance, due - interest)));
     rows.push({
       month: dMonths + k,
       interest,
       principal,
-      insurance: insurance(balance),
+      // A loan repaid ahead of term (front-loaded payments) no longer carries insurance.
+      insurance: balance === 0 ? cents(0) : insurance(balance),
       payment: cents(principal + interest),
       balance: cents(balance - principal),
     });

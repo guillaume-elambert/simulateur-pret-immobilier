@@ -1182,3 +1182,64 @@ describe('loans sized as a share of the amount to borrow, and compared durations
     expect(160_000 - r.peakMonthlyWithInsurance).toBeLessThanOrEqual(1);
   });
 });
+
+describe('smoothing of deferred loans', () => {
+  const bank = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 20,
+    annualRatePercent: 3.5,
+    insuranceRatePercent: 0.3,
+  } as const;
+  const ptz = {
+    id: '33333333-3333-4333-8333-333333333333',
+    kind: 'ptz',
+    amountMode: 'fixed',
+    amountCents: 4_000_000,
+    years: 25,
+    annualRatePercent: 0,
+    deferral: { kind: 'total', months: 24 },
+  } as const;
+  const run = (smoothDeferral: boolean) =>
+    computeSimulation(
+      sim({
+        loans: [bank, ptz],
+        comparedYears: [20],
+        netMonthlyIncomeCents: 500_000,
+        targetMonthly: { kind: 'euros', cents: 140_000 },
+        smoothDeferral,
+      }),
+      '2026-12-11',
+    );
+
+  it('keeps the whole payment at the desired amount during the deferral, then lowers the bank instalment', () => {
+    const off = run(false).rows[0]!;
+    const on = run(true);
+    const row = on.rows[0]!;
+    expect(on.smoothing).toEqual({ months: 24 });
+    expect(run(false).smoothing).toBeNull();
+    // Python Decimal reference: 200 339,95 € at 3,5 %, insurance 50,08 €/month; 1 349,92 € paid for 24 months, then
+    // the annuity of the remaining balance over 216 months (1 132,74 + 50,08 = 1 182,82 €).
+    expect(row.monthlyWithInsurance).toBe(140_000);
+    expect(row.timeline[2]![0]).toBe(118_282); // third year, start: the PTZ is now repaid next to the bank loan
+    expect(row.totalInterest).toBe(7_672_878);
+    // Without smoothing: more interest, and a higher payment once the PTZ is repaid
+    expect(off.totalInterest).toBe(7_851_393);
+    expect(off.peakMonthlyWithInsurance).toBe(135_690);
+    expect(row.peakMonthlyWithInsurance).toBe(140_000);
+    expect(row.timeline[2]![0]! + row.timeline[2]![1]!).toBeLessThan(off.peakMonthlyWithInsurance);
+  });
+  it('does nothing without a deferred loan or without the option', () => {
+    const noDeferral = computeSimulation(
+      sim({
+        loans: [bank, { ...ptz, deferral: undefined }],
+        comparedYears: [20],
+        targetMonthly: { kind: 'euros', cents: 140_000 },
+        smoothDeferral: true,
+      }),
+      '2026-12-11',
+    );
+    expect(noDeferral.smoothing).toBeNull();
+  });
+});
