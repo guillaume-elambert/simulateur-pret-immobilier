@@ -215,7 +215,9 @@
     "sharePercent": "Part du reste à emprunter",
     "shareTotal": "Parts saisies : {{total}} % du reste à emprunter.",
     "shareOver": "Au-delà de 100 %, les dernières parts sont réduites.",
-    "comparedHint": "Les durées comparées s'appliquent au plus long des prêts dont le montant est calculé (il garde son taux) ; les autres gardent leur durée. Le plan tel que saisi est toujours affiché."
+    "comparedHint": "Les durées comparées s'appliquent au plus long des prêts dont le montant est calculé (il garde son taux) ; les autres gardent leur durée. Le plan tel que saisi est toujours affiché.",
+    "rateHint": "Taux moyen indicatif pour cette durée : {{rate}} % (taux effectif moyen, Banque de France, 3e trimestre 2026). À remplacer par l'offre de votre banque.",
+    "insuranceHint": "Valeur de départ non vérifiée (le taux dépend surtout de l'âge). À remplacer par le taux de votre contrat."
   },
   "loanKind": {
     "bank": "Prêt bancaire",

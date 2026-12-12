@@ -1,0 +1,33 @@
+{
+  "id": "loan_rate_averages",
+  "kind": "cost_table",
+  "label": {
+    "fr": "Taux moyens pratiqués des crédits immobiliers par durée",
+    "en": "Average mortgage rates by term"
+  },
+  "versions": [
+    {
+      "validFrom": "2026-10-01",
+      "validTo": "2026-12-31",
+      "verifiedAt": "2026-12-12",
+      "confidence": "secondary",
+      "sources": [
+        {
+          "title": "Banque de France : Taux d'usure 2026-Q4, colonne « Taux effectif moyen pratiqué au 3ème trimestre 2026 »",
+          "url": "https://www.banque-france.fr/fr/statistiques/taux-et-cours/taux-dusure-2026-q4",
+          "retrievedAt": "2026-12-12"
+        }
+      ],
+      "notes": [
+        "Crédits immobiliers aux ménages à taux fixe, taux EFFECTIF moyen pratiqué au 3e trimestre 2026 : durée inférieure à 10 ans 3,07 %, 10 ans à moins de 20 ans 3,51 %, 20 ans et plus 4,05 %.",
+        "Il s'agit de taux effectifs (frais, assurance et garantie compris), un peu au-dessus du taux nominal qu'une banque affiche : valeur de départ indicative (confiance « secondaire »), à remplacer par l'offre de la banque. Ces moyennes sont publiées une fois par trimestre : hors de la période encodée, aucune valeur n'est proposée (« à confirmer »)."
+      ],
+      "parameters": {
+        "under10Percent": "3.07",
+        "from10Percent": "3.51",
+        "from20Percent": "4.05"
+      },
+      "paidAt": "monthly"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { financingHints } from '../rules/financingCosts';
 import { hcsfLimits } from '../rules/hcsf';
+import { averageRate, defaultInsuranceRate } from '../rules/loanDefaults';
 import { resolveTarget } from '../engine/target';
 import type { SharedDefaults } from '../domain/defaults';
 import type { SimulationInput } from '../domain/simulation';
@@ -158,7 +159,8 @@ export function LoansFields({
   loans: SimulationInput['loans'];
   onChange: (loans: SimulationInput['loans']) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const nfRate = new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const patch = (i: number, p: Partial<Loan>) =>
     onChange(loans.map((l, k) => (k === i ? { ...l, ...p } : l)));
   const remaining = loans.filter((l) => l.amountMode === 'remaining').length;
@@ -166,91 +168,118 @@ export function LoansFields({
   const shareTotal = loans.reduce((a, l) => (l.amountMode === 'share' ? a + (l.sharePercent ?? 0) : a), 0);
   return (
     <>
-      {loans.map((l, i) => (
-        <Card key={l.id} subtle className="wide-card">
-          <div className="form-grid">
-            <SelectField
-              label={t('editor.loanKind')}
-              value={l.kind}
-              options={(['bank', 'ptz', 'action_logement', 'eco_ptz', 'pel', 'other'] as const).map((k) => ({
-                value: k,
-                label: t(`loanKind.${k}`),
-              }))}
-              onChange={(v) => patch(i, { kind: v as Loan['kind'] })}
-            />
-            <ToggleGroup
-              label={t('editor.amountMode')}
-              value={l.amountMode}
-              options={[
-                { value: 'remaining', label: t('editor.remaining') },
-                { value: 'share', label: t('editor.share') },
-                { value: 'fixed', label: t('editor.fixed') },
-              ]}
-              onChange={(v) => {
-                const mode = v as Loan['amountMode'];
-                // A new share starts at what the other shares leave.
-                const others = loans.reduce(
-                  (a, x, k) => (k !== i && x.amountMode === 'share' ? a + (x.sharePercent ?? 0) : a),
-                  0,
-                );
-                patch(i, {
-                  amountMode: mode,
-                  ...(mode === 'share' && l.sharePercent === undefined
-                    ? { sharePercent: Math.max(0, 100 - others) }
-                    : {}),
-                });
-              }}
-            />
-            {l.amountMode === 'share' && (
+      {loans.map((l, i) => {
+        const suggestedRate = averageRate(l.years, todayIso()).value;
+        const suggestedInsurance = defaultInsuranceRate(todayIso()).value;
+        return (
+          <Card key={l.id} subtle className="wide-card">
+            <div className="form-grid">
+              <SelectField
+                label={t('editor.loanKind')}
+                value={l.kind}
+                options={(['bank', 'ptz', 'action_logement', 'eco_ptz', 'pel', 'other'] as const).map(
+                  (k) => ({
+                    value: k,
+                    label: t(`loanKind.${k}`),
+                  }),
+                )}
+                onChange={(v) => patch(i, { kind: v as Loan['kind'] })}
+              />
+              <ToggleGroup
+                label={t('editor.amountMode')}
+                value={l.amountMode}
+                options={[
+                  { value: 'remaining', label: t('editor.remaining') },
+                  { value: 'share', label: t('editor.share') },
+                  { value: 'fixed', label: t('editor.fixed') },
+                ]}
+                onChange={(v) => {
+                  const mode = v as Loan['amountMode'];
+                  // A new share starts at what the other shares leave.
+                  const others = loans.reduce(
+                    (a, x, k) => (k !== i && x.amountMode === 'share' ? a + (x.sharePercent ?? 0) : a),
+                    0,
+                  );
+                  patch(i, {
+                    amountMode: mode,
+                    ...(mode === 'share' && l.sharePercent === undefined
+                      ? { sharePercent: Math.max(0, 100 - others) }
+                      : {}),
+                  });
+                }}
+              />
+              {l.amountMode === 'share' && (
+                <NumberField
+                  label={t('editor.sharePercent')}
+                  value={l.sharePercent}
+                  min={0}
+                  max={100}
+                  step={1}
+                  suffix="%"
+                  onChange={(v) => patch(i, { sharePercent: v ?? 0 })}
+                />
+              )}
+              {l.amountMode === 'fixed' && (
+                <MoneyField
+                  label={t('editor.amount')}
+                  cents={l.amountCents ?? 0}
+                  onChange={(v) => patch(i, { amountCents: v })}
+                />
+              )}
               <NumberField
-                label={t('editor.sharePercent')}
-                value={l.sharePercent}
+                label={t('editor.loanYears')}
+                value={l.years}
+                min={1}
+                max={40}
+                suffix={t('editor.yearsUnit')}
+                onChange={(v) => {
+                  const years = v ?? 1;
+                  // A rate still equal to the average suggested for the old term follows the new term.
+                  const before = averageRate(l.years, todayIso()).value;
+                  const after = averageRate(years, todayIso()).value;
+                  patch(i, {
+                    years,
+                    ...(before !== null && after !== null && l.annualRatePercent === before
+                      ? { annualRatePercent: after }
+                      : {}),
+                  });
+                }}
+              />
+              <NumberField
+                label={t('editor.rate')}
+                value={l.annualRatePercent}
                 min={0}
-                max={100}
-                step={1}
+                step={0.01}
                 suffix="%"
-                onChange={(v) => patch(i, { sharePercent: v ?? 0 })}
+                hint={
+                  suggestedRate !== null && l.annualRatePercent === suggestedRate
+                    ? t('editor.rateHint', { rate: nfRate.format(suggestedRate) })
+                    : undefined
+                }
+                onChange={(v) => patch(i, { annualRatePercent: v ?? 0 })}
               />
-            )}
-            {l.amountMode === 'fixed' && (
-              <MoneyField
-                label={t('editor.amount')}
-                cents={l.amountCents ?? 0}
-                onChange={(v) => patch(i, { amountCents: v })}
+              <NumberField
+                label={t('editor.insurance')}
+                value={l.insuranceRatePercent ?? 0}
+                min={0}
+                step={0.01}
+                suffix="%"
+                hint={
+                  suggestedInsurance !== null && (l.insuranceRatePercent ?? 0) === suggestedInsurance
+                    ? t('editor.insuranceHint')
+                    : undefined
+                }
+                onChange={(v) => patch(i, { insuranceRatePercent: v ?? 0 })}
               />
-            )}
-            <NumberField
-              label={t('editor.loanYears')}
-              value={l.years}
-              min={1}
-              max={40}
-              suffix={t('editor.yearsUnit')}
-              onChange={(v) => patch(i, { years: v ?? 1 })}
-            />
-            <NumberField
-              label={t('editor.rate')}
-              value={l.annualRatePercent}
-              min={0}
-              step={0.01}
-              suffix="%"
-              onChange={(v) => patch(i, { annualRatePercent: v ?? 0 })}
-            />
-            <NumberField
-              label={t('editor.insurance')}
-              value={l.insuranceRatePercent ?? 0}
-              min={0}
-              step={0.01}
-              suffix="%"
-              onChange={(v) => patch(i, { insuranceRatePercent: v ?? 0 })}
-            />
-          </div>
-          <p>
-            <Button variant="ghost" icon="trash" onClick={() => onChange(loans.filter((_, k) => k !== i))}>
-              {t('editor.removeLoan')}
-            </Button>
-          </p>
-        </Card>
-      ))}
+            </div>
+            <p>
+              <Button variant="ghost" icon="trash" onClick={() => onChange(loans.filter((_, k) => k !== i))}>
+                {t('editor.removeLoan')}
+              </Button>
+            </p>
+          </Card>
+        );
+      })}
       {remaining >= 2 && <p className="field-hint wide">{t('editor.splitHint')}</p>}
       {sizedLoans >= 2 && <p className="field-hint wide">{t('editor.comparedHint')}</p>}
       {shareTotal > 0 && (
@@ -270,8 +299,8 @@ export function LoansFields({
                 kind: 'bank',
                 amountMode: 'remaining',
                 years: 20,
-                annualRatePercent: 0,
-                insuranceRatePercent: 0,
+                annualRatePercent: averageRate(20, todayIso()).value ?? 0,
+                insuranceRatePercent: defaultInsuranceRate(todayIso()).value ?? 0,
               },
             ])
           }

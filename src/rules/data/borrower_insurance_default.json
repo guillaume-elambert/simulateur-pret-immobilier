@@ -1,0 +1,30 @@
+{
+  "id": "borrower_insurance_default",
+  "kind": "cost_table",
+  "label": {
+    "fr": "Taux d'assurance emprunteur proposé par défaut",
+    "en": "Default borrower insurance rate"
+  },
+  "versions": [
+    {
+      "validFrom": "2026-12-12",
+      "validTo": null,
+      "verifiedAt": "2026-12-12",
+      "confidence": "unverified",
+      "sources": [
+        {
+          "title": "Selectra : taux moyens d'assurance emprunteur par profil (source non officielle, recoupement : 0,15 % pour 25-35 ans, 2,09 % au-delà de 60 ans)",
+          "url": "https://selectra.info/assurance/assurance-emprunteur/taux",
+          "retrievedAt": "2026-12-12"
+        }
+      ],
+      "notes": [
+        "NON VÉRIFIÉ. Aucune source officielle d'un taux moyen unique n'a été trouvée : le taux dépend surtout de l'âge et du profil de l'emprunteur (de 0,15 % à plus de 2 % du capital emprunté par an selon Selectra). 0,30 % est un ordre de grandeur de départ pour un emprunteur de moins de 40 ans, sans source officielle. À remplacer par le taux du contrat d'assurance."
+      ],
+      "parameters": {
+        "annualPercentOfCapital": "0.30"
+      },
+      "paidAt": "monthly"
+    }
+  ]
+}
