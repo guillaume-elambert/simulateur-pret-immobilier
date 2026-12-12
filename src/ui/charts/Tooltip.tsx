@@ -5,7 +5,7 @@ export interface TipContent {
   title: string;
   lines: string[];
   /** One row per part of a stacked column: swatch, label, amount. */
-  items?: { label: string; value: string; tone: number }[];
+  items?: { label: string; value: string; tone: number; className?: string }[];
   /** Colour slot of the hovered part, shown as a swatch. */
   tone?: number;
 }
@@ -67,7 +67,7 @@ export function useChartTip() {
         </strong>
         {tip.content.items?.map((it) => (
           <span key={it.label} className="chart-tip-row">
-            <span className={`swatch seg-${it.tone % 5}`} aria-hidden="true" />
+            <span className={`swatch ${it.className ?? `seg-${it.tone % 5}`}`} aria-hidden="true" />
             <span>{it.label}</span>
             <strong className="num">{it.value}</strong>
           </span>

@@ -578,7 +578,9 @@
     "tipTotal": "All loans",
     "tipDebt": "Debt ratio: {{ratio}} %",
     "tipMonthly": "Peak monthly payment: {{amount}}",
-    "tipTaeg": "APR: {{rate}} %"
+    "tipTaeg": "APR: {{rate}} %",
+    "currentCharges": "Current charges",
+    "timelineChargesNote": "During the deferral of the standard loans, the current charges counted (rent…) are added to the column and to the debt ratio."
   },
   "warning": {
     "guarantee_on_surplus": "Fixed-amount loans and aids exceed the need: the guarantee is still computed on the whole bank principal entered, so it may be overstated.",

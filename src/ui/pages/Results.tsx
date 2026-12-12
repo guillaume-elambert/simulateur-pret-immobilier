@@ -217,6 +217,19 @@ export function Results({ id }: { id: string }) {
       `${t('results.endsCol')} : ${t('chart.years', { n: l.years })}`,
     ];
   };
+  // Chart data of a row: one column per loan, plus the current charges counted during the deferral window (they
+  // are part of the monthly total, hence of the debt ratio shown in the tooltip).
+  const timelineOf = (row: NonNullable<typeof shown>) => {
+    const w = row.deferralWindow;
+    const withCharges = w !== null && w.charges > 0;
+    return {
+      series: [
+        ...row.loans.map((l, i) => ({ tone: i, label: loanLabel(l), details: loanDetails(l) })),
+        ...(withCharges ? [{ tone: 0, label: t('chart.currentCharges'), className: 'seg-charges' }] : []),
+      ],
+      values: row.timeline.map((y, yr) => (withCharges ? [...y, yr * 12 < w.months ? w.charges : 0] : y)),
+    };
+  };
   // Names the loan as entered (kind, rate, term typed) so two loans with the same rate cannot be confused.
   const loanLabelBase = (l: { id: string; kind: string; ratePercent: number }) => {
     const typed = data.loans.find((x) => x.id === l.id)?.years;
@@ -739,19 +752,18 @@ export function Results({ id }: { id: string }) {
                 />
               </Card>
             </div>
-            <Card title={t('chart.timelineTitle')} note={t('chart.timelineNote')}>
+            <Card
+              title={t('chart.timelineTitle')}
+              note={`${t('chart.timelineNote')}${shown.deferralWindow && shown.deferralWindow.charges > 0 ? ` ${t('chart.timelineChargesNote')}` : ''}`}
+            >
               <TimelineChart
                 title={t('chart.timelineTitle')}
                 format={eur}
                 yearLabel={(n) => (n === 0 ? t('chart.yearAxis') : t('chart.yearN', { n }))}
-                series={shown.loans.map((l, i) => ({
-                  tone: i,
-                  label: loanLabel(l),
-                  details: loanDetails(l),
-                }))}
+                series={timelineOf(shown).series}
                 totalLabel={t('chart.tipTotal')}
                 ratioLine={ratioLine}
-                values={shown.timeline}
+                values={timelineOf(shown).values}
                 reference={monthlyLimit}
               />
             </Card>
@@ -763,7 +775,7 @@ export function Results({ id }: { id: string }) {
                 const on = pick(withSmooth);
                 if (!off || !on) return null;
                 const total = (r: typeof off) =>
-                  Math.max(...r.timeline.map((y) => y.reduce((a, b) => a + Math.max(0, b), 0)), 0);
+                  Math.max(...timelineOf(r).values.map((y) => y.reduce((a, b) => a + Math.max(0, b), 0)), 0);
                 const scaleMax = Math.max(total(off), total(on));
                 const variants = [
                   { key: 'without', row: off, title: t('results.smoothWithout') },
@@ -785,14 +797,10 @@ export function Results({ id }: { id: string }) {
                             title={v.title}
                             format={eur}
                             yearLabel={(n) => (n === 0 ? t('chart.yearAxis') : t('chart.yearN', { n }))}
-                            series={v.row.loans.map((l, i) => ({
-                              tone: i,
-                              label: loanLabel(l),
-                              details: loanDetails(l),
-                            }))}
+                            series={timelineOf(v.row).series}
                             totalLabel={t('chart.tipTotal')}
                             ratioLine={ratioLine}
-                            values={v.row.timeline}
+                            values={timelineOf(v.row).values}
                             reference={monthlyLimit}
                             scaleMax={scaleMax}
                           />

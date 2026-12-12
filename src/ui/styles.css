@@ -886,6 +886,11 @@ input[type='checkbox'] {
   fill: var(--blue);
   background: var(--blue);
 }
+/* Current charges paid next to the loans during the deferral: hatched, so they read as "not a loan" (the SVG columns use a translucent fill). */
+.seg-charges {
+  fill: color-mix(in srgb, var(--muted) 45%, transparent);
+  background: repeating-linear-gradient(45deg, var(--muted) 0 3px, transparent 3px 6px);
+}
 .chart-legends {
   display: grid;
   gap: var(--space-2);

@@ -7,6 +7,8 @@ export interface TimelineSeries {
   details?: string[];
   /** Colour slot 0..4. */
   tone: number;
+  /** Own style instead of a colour slot (the current charges paid next to the loans during a deferral). */
+  className?: string;
 }
 
 const W = 560;
@@ -57,6 +59,7 @@ export function TimelineChart({
         label: sr.label,
         value: format(values[yr]![i] ?? 0),
         tone: sr.tone,
+        className: sr.className,
         raw: values[yr]![i] ?? 0,
       }))
       .filter((it) => it.raw > 0),
@@ -96,7 +99,7 @@ export function TimelineChart({
                 return h > 0 ? (
                   <rect
                     key={i}
-                    className={`seg-${(series[i]?.tone ?? i) % 5}`}
+                    className={series[i]?.className ?? `seg-${(series[i]?.tone ?? i) % 5}`}
                     x={x}
                     y={yTop}
                     width={bw}
@@ -149,7 +152,7 @@ export function TimelineChart({
       <ul className="legend">
         {series.map((s, i) => (
           <li key={i}>
-            <span className={`swatch seg-${s.tone % 5}`} aria-hidden="true" /> {s.label}
+            <span className={`swatch ${s.className ?? `seg-${s.tone % 5}`}`} aria-hidden="true" /> {s.label}
           </li>
         ))}
       </ul>
