@@ -1094,6 +1094,8 @@ function searchPlan(
       ...base,
       rows,
       options,
+      // Smoothing is a switch of the simulation, whatever aids a given sub-simulation keeps: it must stay reachable.
+      smoothable: all.smoothable || base.smoothable,
       pelAuto:
         pelRange && inPlan('pel_loan') && lead.sim.pelYears !== undefined
           ? { years: lead.sim.pelYears }

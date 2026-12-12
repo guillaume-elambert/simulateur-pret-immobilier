@@ -67,7 +67,11 @@ export function Results({ id }: { id: string }) {
   const zoneCtx = { zone: commune?.zone ?? null };
   // Everything is explored once, in the background: the best sub-simulation of each duration fills the comparison
   // table and the best three of the duration shown below are selectable (ADR-025). The aids are never chosen by the user.
-  const r0 = useComputation(data ? { sim: autoInput(data), date: iso, ctx: zoneCtx } : null);
+  const r0Now = useComputation(data ? { sim: autoInput(data), date: iso, ctx: zoneCtx } : null);
+  // While a new computation runs (smoothing switched...), the previous result stays on screen instead of an empty page.
+  const lastR0 = useRef<Computation | undefined>(undefined);
+  if (r0Now) lastR0.current = r0Now;
+  const r0 = r0Now ?? lastR0.current;
   const years0 = r0
     ? (r0.rows.find((r) => r.years === shownYears) ?? [...r0.rows].sort(compareRows)[0])?.years
     : undefined;
@@ -82,7 +86,7 @@ export function Results({ id }: { id: string }) {
   const cDetail = altSel ? (rDetail ?? lastDetail.current) : r0;
   // The same simulation with the smoothing flipped: lets the user switch it here and compare both plans.
   const rAlt = useComputation(
-    compareSmooth && altSel && cDetail?.smoothable
+    compareSmooth && altSel && r0?.smoothable
       ? { sim: { ...altSel.sim, smoothDeferral: data?.smoothDeferral !== true }, date: iso, ctx: variantCtx }
       : null,
   );
@@ -100,7 +104,7 @@ export function Results({ id }: { id: string }) {
   const c = cDetail;
   const allRows = c0.rows;
   const smoothOn = data.smoothDeferral === true;
-  const smoothable = c.smoothable;
+  const smoothable = c0.smoothable;
   const alt = smoothable && compareSmooth && rAlt ? rAlt : c;
   const withSmooth = smoothOn ? c : alt;
   const withoutSmooth = smoothOn ? alt : c;

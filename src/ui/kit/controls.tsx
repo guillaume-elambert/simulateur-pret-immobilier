@@ -257,7 +257,7 @@ export function AutoToggle({
         </button>
         {auto ? (
           <button type="button" className="pill" aria-pressed={false} onClick={() => onChange(false)}>
-            {t('editor.no')}
+            {t('editor.manual')}
           </button>
         ) : (
           <span className="pill pill-input" aria-pressed="true">

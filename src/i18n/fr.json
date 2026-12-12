@@ -220,12 +220,13 @@
     "insuranceHint": "Taux moyen indicatif (le taux dépend surtout de l'âge : de 0,10 % à moins de 0,50 % avant 55 ans selon Meilleurtaux, Securimut et Selectra). Source non officielle : à remplacer par le taux de votre contrat.",
     "smoothDeferral": "Lisser les prêts différés",
     "smoothDeferralHint": "Pendant le différé d'un prêt (PTZ…), les prêts bancaires sont remboursés plus vite pour que la mensualité totale reste à la mensualité souhaitée (à défaut, au taux d'endettement maximal). Leur échéance baisse ensuite, quand le prêt différé commence à être remboursé : le pic est plus bas et les intérêts diminuent. Sans effet s'il n'y a pas de prêt différé.",
-    "pelYearsAutoHint": "« Auto » : le simulateur essaie toutes les durées autorisées et retient celle qui respecte le mieux la limite de mensualité puis coûte le moins (les intérêts du PEL sont fixés par vos droits acquis × 2,5 : une durée plus courte permet d'emprunter davantage, à mensualité plus élevée). « Non » : vous saisissez la durée.",
-    "alYearsAutoHint": "« Auto » : le simulateur essaie les durées de 1 à 25 ans (après celle du PEL) et retient celle qui respecte le mieux la limite de mensualité puis coûte le moins. « Non » : vous saisissez la durée ; à défaut, la durée maximale est retenue.",
+    "pelYearsAutoHint": "« Auto » : le simulateur essaie toutes les durées autorisées et retient celle qui respecte le mieux la limite de mensualité puis coûte le moins (les intérêts du PEL sont fixés par vos droits acquis × 2,5 : une durée plus courte permet d'emprunter davantage, à mensualité plus élevée). « Manuel » : vous saisissez la durée.",
+    "alYearsAutoHint": "« Auto » : le simulateur essaie les durées de 1 à 25 ans (après celle du PEL) et retient celle qui respecte le mieux la limite de mensualité puis coûte le moins. « Manuel » : vous saisissez la durée ; à défaut, la durée maximale est retenue.",
     "auto": "Auto",
     "alYears": "Durée du prêt Action Logement",
     "alTitle": "Prêt Action Logement (1 %)",
-    "zoneHint": "Auto : zone officielle de la commune. « Non » : vous forcez la zone (saisie manuelle)."
+    "zoneHint": "Auto : zone officielle de la commune. « Manuel » : vous forcez la zone (saisie manuelle).",
+    "manual": "Manuel"
   },
   "loanKind": {
     "bank": "Prêt bancaire",
