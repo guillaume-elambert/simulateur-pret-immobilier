@@ -7,6 +7,7 @@ export {
   SelectField,
   ToggleGroup,
   TriState,
+  AutoToggle,
   Switch,
   type Option,
 } from './controls';

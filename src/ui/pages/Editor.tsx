@@ -8,7 +8,14 @@ import { CommunePicker } from '../CommunePicker';
 import { formatEuros } from '../money';
 import { computeFor, headlineRow, resourcesTotal } from '../summary';
 import { Warnings } from '../Warnings';
-import { FinancingCostFields, HouseholdFields, LoansFields, PelFields, TargetMonthlyFields } from '../fields';
+import {
+  AlYearsField,
+  FinancingCostFields,
+  HouseholdFields,
+  LoansFields,
+  PelFields,
+  TargetMonthlyFields,
+} from '../fields';
 import { applyDefaults, matchesDefaults } from '../../domain/defaults';
 import type { StoredDefaults } from '../../domain/defaults';
 import {
@@ -25,6 +32,7 @@ import {
   TextField,
   ToggleGroup,
   TriState,
+  AutoToggle,
 } from '../kit';
 
 const YEARS = [10, 15, 20, 25, 30];
@@ -267,15 +275,32 @@ export function Editor({ id }: { id: string }) {
               hint={t('editor.inseeHelp')}
               onChange={(v) => update({ communeInsee: v.toUpperCase() || undefined })}
             />
-            <SelectField
+            <AutoToggle
               label={t('editor.zoneOverride')}
-              value={data.zoneOverride ?? ''}
-              options={[
-                { value: '', label: t('editor.zoneNone') },
-                ...ZONES.map((z) => ({ value: z, label: z.replace('_', ' ') })),
-              ]}
-              onChange={(v) => update({ zoneOverride: (v || undefined) as SimulationInput['zoneOverride'] })}
-            />
+              hint={t('editor.zoneHint')}
+              auto={data.zoneOverride === undefined}
+              onChange={(auto) =>
+                update({
+                  zoneOverride: auto
+                    ? undefined
+                    : ((data.communeInsee
+                        ? communes?.index.byCode.get(data.communeInsee)?.zone
+                        : undefined) ?? ZONES[0]),
+                })
+              }
+            >
+              <select
+                aria-label={t('editor.zoneOverride')}
+                value={data.zoneOverride ?? ''}
+                onChange={(e) => update({ zoneOverride: e.target.value as SimulationInput['zoneOverride'] })}
+              >
+                {ZONES.map((z) => (
+                  <option key={z} value={z}>
+                    {z.replace('_', ' ')}
+                  </option>
+                ))}
+              </select>
+            </AutoToggle>
           </Section>
 
           <Section {...step(3)} title={t('editor.s3')}>
@@ -322,17 +347,9 @@ export function Editor({ id }: { id: string }) {
             ) : (
               <>
                 <h3 className="sub-title">{t('editor.pelTitle')}</h3>
-                <PelFields
-                  value={data}
-                  onChange={update}
-                  auto={{ value: data.pelYearsAuto, onChange: (v) => update({ pelYearsAuto: v }) }}
-                />
-                <TriState
-                  label={t('editor.alYearsAuto')}
-                  value={data.alYearsAuto}
-                  onChange={(v) => update({ alYearsAuto: v })}
-                />
-                <p className="field-hint wide">{t('editor.alYearsAutoHint')}</p>
+                <PelFields value={data} onChange={update} withAuto />
+                <h3 className="sub-title">{t('editor.alTitle')}</h3>
+                <AlYearsField value={data} onChange={update} />
                 {data.worksCents > 0 && (
                   <>
                     <h3 className="sub-title">{t('editor.alwTitle')}</h3>

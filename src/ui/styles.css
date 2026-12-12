@@ -1081,3 +1081,23 @@ input[type='checkbox'] {
 .results-loans-body .chart {
   max-width: 720px;
 }
+
+/* "Auto" / "No" pills: the second one becomes the input for the value. */
+.auto-toggle .pill-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  cursor: default;
+}
+.auto-toggle .pill-input input {
+  width: 4.2rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--fg);
+}
+.auto-toggle .input-suffix-inline {
+  font-size: 0.85rem;
+}

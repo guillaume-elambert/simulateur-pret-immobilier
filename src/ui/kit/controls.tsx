@@ -230,6 +230,45 @@ export function ToggleGroup(props: ToggleGroupProps) {
   );
 }
 
+/**
+ * "Auto" or "No": a value the simulator can choose by itself. Picking "No" turns that pill into the input for the value
+ * (children), so a value can never be hidden behind a disabled field.
+ */
+export function AutoToggle({
+  label,
+  hint,
+  auto,
+  onChange,
+  children,
+}: {
+  label: string;
+  hint?: ReactNode;
+  auto: boolean;
+  /** `true` = back to automatic; `false` = the user types the value (children). */
+  onChange: (auto: boolean) => void;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Field label={label} hint={hint} group>
+      <div className="toggle-group auto-toggle">
+        <button type="button" className="pill" aria-pressed={auto} onClick={() => onChange(true)}>
+          {t('editor.auto')}
+        </button>
+        {auto ? (
+          <button type="button" className="pill" aria-pressed={false} onClick={() => onChange(false)}>
+            {t('editor.no')}
+          </button>
+        ) : (
+          <span className="pill pill-input" aria-pressed="true">
+            {children}
+          </span>
+        )}
+      </div>
+    </Field>
+  );
+}
+
 /** Yes / No / "I don't know" built on ToggleGroup (an unanswered question stays undefined, never false). */
 export function TriState({
   label,

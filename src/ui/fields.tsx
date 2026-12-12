@@ -7,7 +7,19 @@ import { resolveTarget } from '../engine/target';
 import type { SharedDefaults } from '../domain/defaults';
 import type { SimulationInput } from '../domain/simulation';
 import { formatEuros } from './money';
-import { Button, Card, MoneyField, NumberField, SelectField, TextField, ToggleGroup, TriState } from './kit';
+import {
+  AutoToggle,
+  Button,
+  Card,
+  MoneyField,
+  NumberField,
+  SelectField,
+  TextField,
+  ToggleGroup,
+  TriState,
+} from './kit';
+import { alMaxYears } from '../rules/actionLogement';
+import { pelYearsRange } from '../rules/pel';
 
 /**
  * Field groups shared by the editor (one simulation) and the home page (common values): both edit the same
@@ -76,15 +88,64 @@ export function HouseholdFields({ value, onChange }: FieldsProps) {
   );
 }
 
+/** A duration the simulator can pick by itself ("Auto") or the user types ("No" turns the pill into the input). */
+export function AutoYears({
+  label,
+  hint,
+  auto,
+  years,
+  min,
+  max,
+  placeholder,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  auto: boolean | undefined;
+  years: number | undefined;
+  min: number;
+  max: number;
+  placeholder?: string;
+  onChange: (v: { auto: boolean; years: number | undefined }) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <AutoToggle
+      label={label}
+      hint={hint}
+      auto={auto === true}
+      onChange={(a) => onChange({ auto: a, years: a ? years : (years ?? max) })}
+    >
+      <input
+        type="number"
+        inputMode="numeric"
+        aria-label={label}
+        min={min}
+        max={max}
+        value={years ?? ''}
+        placeholder={placeholder}
+        onChange={(e) =>
+          onChange({
+            auto: false,
+            years: e.target.value === '' ? undefined : Math.min(max, Math.max(min, Number(e.target.value))),
+          })
+        }
+      />
+      <span className="input-suffix-inline">{t('editor.yearsUnit')}</span>
+    </AutoToggle>
+  );
+}
+
 export function PelFields({
   value,
   onChange,
-  auto,
+  withAuto,
 }: FieldsProps & {
-  /** Automatic duration (simulation editor only): the typed duration is then neither editable nor needed. */
-  auto?: { value: boolean | undefined; onChange: (v: boolean | undefined) => void };
+  /** Offer "Auto" for the duration (simulation editor only, not the shared defaults). */
+  withAuto?: boolean;
 }) {
   const { t } = useTranslation();
+  const range = pelYearsRange(todayIso()) ?? { min: 2, max: 15 };
   return (
     <>
       <TextField
@@ -98,22 +159,26 @@ export function PelFields({
         cents={value.pelRightsCents ?? 0}
         onChange={(v) => onChange({ pelRightsCents: v || undefined })}
       />
-      {auto && (
-        <>
-          <TriState label={t('editor.pelYearsAuto')} value={auto.value} onChange={auto.onChange} />
-          <p className="field-hint wide">{t('editor.pelYearsAutoHint')}</p>
-        </>
+      {withAuto ? (
+        <AutoYears
+          label={t('editor.pelYears')}
+          hint={t('editor.pelYearsAutoHint')}
+          auto={value.pelYearsAuto}
+          years={value.pelYears}
+          min={range.min}
+          max={range.max}
+          onChange={(v) => onChange({ pelYearsAuto: v.auto, pelYears: v.years })}
+        />
+      ) : (
+        <NumberField
+          label={t('editor.pelYears')}
+          value={value.pelYears}
+          min={range.min}
+          max={range.max}
+          suffix={t('editor.yearsUnit')}
+          onChange={(v) => onChange({ pelYears: v })}
+        />
       )}
-      <NumberField
-        label={t('editor.pelYears')}
-        value={auto?.value === true ? undefined : value.pelYears}
-        disabled={auto?.value === true}
-        placeholder={auto?.value === true ? t('editor.pelYearsAutoPlaceholder') : undefined}
-        min={2}
-        max={15}
-        suffix={t('editor.yearsUnit')}
-        onChange={(v) => onChange({ pelYears: v })}
-      />
       <TriState
         label={t('editor.pelTerm')}
         value={value.pelPlanTermReached}
@@ -431,3 +496,21 @@ export function TargetMonthlyFields({
 }
 
 export type { SharedDefaults };
+
+/** Duration of the Action Logement loan: automatic, or typed (the longest the rule allows when left empty). */
+export function AlYearsField({ value, onChange }: FieldsProps) {
+  const { t } = useTranslation();
+  const max = alMaxYears(todayIso()) ?? 25;
+  return (
+    <AutoYears
+      label={t('editor.alYears')}
+      hint={t('editor.alYearsAutoHint')}
+      auto={value.alYearsAuto}
+      years={value.alYears}
+      min={1}
+      max={max}
+      placeholder={String(max)}
+      onChange={(v) => onChange({ alYearsAuto: v.auto, alYears: v.years })}
+    />
+  );
+}

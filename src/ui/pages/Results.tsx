@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SimulationInput } from '../../domain/simulation';
 import { computeSimulation } from '../../engine/compute';
+import { alMaxYears } from '../../rules/actionLogement';
+import { pelYearsRange } from '../../rules/pel';
+import { AutoYears } from '../fields';
 import { adapter } from '../store';
 import { href } from '../router';
 import { formatEuros } from '../money';
@@ -309,10 +312,14 @@ export function Results({ id }: { id: string }) {
                   <div className="muted stat-sub">{kind(a.id)}</div>
                   {a.id === 'al_pret_accession' && a.eligible === true && (
                     <>
-                      <Switch
-                        label={t('editor.alYearsAuto')}
-                        checked={data.alYearsAuto === true}
-                        onChange={(on) => save({ alYearsAuto: on })}
+                      <AutoYears
+                        label={t('editor.alYears')}
+                        auto={data.alYearsAuto}
+                        years={data.alYears}
+                        min={1}
+                        max={alMaxYears(iso) ?? 25}
+                        placeholder={String(alMaxYears(iso) ?? 25)}
+                        onChange={(v) => save({ alYearsAuto: v.auto, alYears: v.years })}
                       />
                       {c.alAuto && (
                         <div className="muted stat-sub">
@@ -323,10 +330,13 @@ export function Results({ id }: { id: string }) {
                   )}
                   {a.id === 'pel_loan' && a.eligible === true && (
                     <>
-                      <Switch
-                        label={t('editor.pelYearsAuto')}
-                        checked={data.pelYearsAuto === true}
-                        onChange={(on) => save({ pelYearsAuto: on })}
+                      <AutoYears
+                        label={t('editor.pelYears')}
+                        auto={data.pelYearsAuto}
+                        years={data.pelYears}
+                        min={pelYearsRange(iso)?.min ?? 2}
+                        max={pelYearsRange(iso)?.max ?? 15}
+                        onChange={(v) => save({ pelYearsAuto: v.auto, pelYears: v.years })}
                       />
                       {c.pelAuto && (
                         <div className="muted stat-sub">
