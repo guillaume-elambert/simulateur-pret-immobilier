@@ -220,6 +220,11 @@ export function Results({ id }: { id: string }) {
       `${t('results.endsCol')} : ${t('chart.years', { n: l.years })}`,
     ];
   };
+  // The deferral of the standard loans a row was computed with, in words.
+  const deferralText = (w: NonNullable<(typeof allRows)[number]['deferralWindow']>) =>
+    w.kind === null
+      ? t('results.deferralNone')
+      : `${t(w.kind === 'partial' ? 'editor.deferralPartial' : 'editor.deferralTotal')} · ${w.deferralMonths} ${t('editor.months')}`;
   // Chart data of a row: one column per loan, plus the current charges counted during the deferral window (they
   // are part of the monthly total, hence of the debt ratio shown in the tooltip).
   const timelineOf = (row: NonNullable<typeof shown>) => {
@@ -620,12 +625,9 @@ export function Results({ id }: { id: string }) {
                 rows={[
                   {
                     label: t('results.deferralLength'),
-                    value: `${shown.deferralWindow.months} ${t('editor.months')} · ${t(
-                      shown.deferralWindow.kind === 'partial'
-                        ? 'editor.deferralPartial'
-                        : 'editor.deferralTotal',
-                    )}`,
+                    value: `${shown.deferralWindow.months} ${t('editor.months')}`,
                   },
+                  { label: t('results.deferralKind'), value: deferralText(shown.deferralWindow) },
                   { label: t('results.deferralPayments'), value: eur(shown.deferralWindow.monthly) },
                   { label: t('results.deferralCharges'), value: eur(shown.deferralWindow.charges) },
                   ...(shown.deferralWindow.ratioPercent === null
@@ -690,6 +692,9 @@ export function Results({ id }: { id: string }) {
                         ratio: a.row.debtRatioPercent === null ? '—' : nf2.format(a.row.debtRatioPercent),
                       }),
                       t('results.bestCost', { amount: eur(a.row.creditCost) }),
+                      ...(a.row.deferralWindow
+                        ? [t('results.altDeferral', { text: deferralText(a.row.deferralWindow) })]
+                        : []),
                     ],
                     badges: (
                       <>

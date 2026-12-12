@@ -3,6 +3,7 @@ import type { SimulationInput } from '../domain/simulation';
 import { alerts, cents, debtRatioPercent } from './index';
 import { amortize } from './amortization';
 import { computeSimulation, DEFAULT_TOLERANCE_PERCENT, variantOf } from './compute';
+import { compareRows } from './ratios';
 
 const sim = (over: Partial<SimulationInput> = {}): SimulationInput => ({
   id: '11111111-1111-4111-8111-111111111111',
@@ -1558,5 +1559,48 @@ describe('deferral of the standard loans (ADR-027)', () => {
     expect(on.deferralWindow!.injected).toBeGreaterThan(0);
     expect(on.deferralWindow!.monthly + 50_000).toBeLessThanOrEqual(140_000);
     expect(on.totalInterest).toBeLessThan(off.totalInterest);
+  });
+});
+
+describe('automatic deferral of the standard loans (ADR-028)', () => {
+  const input = (bd: SimulationInput['bankDeferral']): SimulationInput =>
+    sim({
+      comparedYears: [20, 25],
+      netMonthlyIncomeCents: 400_000,
+      targetMonthly: { kind: 'euros', cents: 140_000 },
+      tolerancePercent: 0,
+      bankDeferral: bd,
+    });
+  const charges = { delayMonths: 12, currentChargesCents: 60_000 };
+
+  it('chooses the deferral itself: never worse than a partial or a total one imposed', () => {
+    const auto = computeSimulation(input(charges), '2026-12-11');
+    for (const kind of ['partial', 'total'] as const) {
+      const fixed = computeSimulation(input({ ...charges, kind, months: 12 }), '2026-12-11');
+      for (const r of auto.rows) {
+        const f = fixed.rows.find((x) => x.years === r.years)!;
+        expect(compareRows(r, f)).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
+  it('every option carries the deferral it was computed with, so the page can recompute it', () => {
+    const auto = computeSimulation(input(charges), '2026-12-11');
+    for (const opts of Object.values(auto.options))
+      for (const o of opts) {
+        const again = computeSimulation(
+          o.sim,
+          '2026-12-11',
+          variantOf(o, o.row.years) ? { variant: variantOf(o, o.row.years)! } : {},
+        );
+        const row = again.rows.find((x) => x.years === o.row.years)!;
+        expect(row.creditCost).toBe(o.row.creditCost);
+        expect(row.deferralWindow?.months).toBe(12);
+      }
+  });
+
+  it('charges are paid during the months before the move-in even when no deferral is wanted', () => {
+    const c = computeSimulation(input({ delayMonths: 6, currentChargesCents: 80_000 }), '2026-12-11');
+    for (const r of c.rows) expect(r.deferralWindow?.charges).toBe(80_000);
   });
 });

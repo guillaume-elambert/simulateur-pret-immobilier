@@ -63,8 +63,11 @@ export interface DurationRow {
    * early with what the window left under the limit.
    */
   deferralWindow: {
+    /** Months before moving in: the charges are paid next to the payments during them. */
     months: number;
-    kind: 'partial' | 'total';
+    /** Deferral of the standard loans (null: none). */
+    kind: 'partial' | 'total' | null;
+    deferralMonths: number;
     monthly: Cents;
     charges: Cents;
     ratioPercent: number | null;
@@ -343,7 +346,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
   const bd = sim.bankDeferral;
   const bdLoanIds = new Set<string>();
   const loans: SimulationInput['loans'] = [...sim.loans, ...aidLoans].map((l) => {
-    if (!bd || l.kind !== 'bank' || l.deferral) return l;
+    if (!bd?.kind || !bd.months || l.kind !== 'bank' || l.deferral) return l;
     bdLoanIds.add(l.id);
     return { ...l, deferral: { kind: bd.kind, months: Math.min(bd.months, l.years * 12 - 1) } };
   });
@@ -390,14 +393,16 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
   // A deferred loan makes the payment rise when it starts to be repaid: for such plans the desired payment and the
   // legal maximum are respected within a tolerance (relative, set by the user), smoothed or not.
   // The deferral window of the standard loans, and the current charges paid during it (rent...).
-  const bdMonths = bd && bdLoanIds.size > 0 ? bd.months : 0;
+  const bdMonths = bd?.months && bdLoanIds.size > 0 ? bd.months : 0;
+  // Months before the user moves in (the current charges are paid next to the payments); at least the deferral.
+  const delayMonths = bd ? Math.max(bd.delayMonths ?? 0, bdMonths) : 0;
   const chargesCounted = bd && bd.countCharges !== false ? (bd.currentChargesCents ?? 0) : 0;
-  const deferMonths = Math.max(smoothMonths, bdMonths);
+  const deferMonths = Math.max(smoothMonths, bdMonths, delayMonths);
   // The surplus of the window repays the deferred loans early; it follows the smoothing switch.
   const injectActive =
     sim.smoothDeferral === true && bdMonths > 0 && (targetCents ?? target.capCents) !== null;
   const nonLinear = smoothActive || injectActive;
-  const chargeFlow = (flow: number[]) => flow.map((v, k) => (k < bdMonths ? v + chargesCounted : v));
+  const chargeFlow = (flow: number[]) => flow.map((v, k) => (k < delayMonths ? v + chargesCounted : v));
   const tolerance =
     deferMonths > 0
       ? Math.min(MAX_TOLERANCE_PERCENT, Math.max(0, sim.tolerancePercent ?? DEFAULT_TOLERANCE_PERCENT)) / 100
@@ -607,7 +612,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
       const room = Math.floor(
         smoothCeiling -
           postWorksMonthly -
-          chargesCounted -
+          (k < delayMonths ? chargesCounted : 0) -
           others.reduce((a, p) => a + flow(p), 0) -
           targets.reduce((a, p) => a + flow(p), 0),
       );
@@ -780,12 +785,13 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
           shortfall = Math.round(borrowedVar * (1 - s));
         }
       }
-      const windowMonthly = bdMonths > 0 ? Math.max(0, ...regular.slice(0, bdMonths)) : 0;
+      const windowMonthly = delayMonths > 0 ? Math.max(0, ...regular.slice(0, delayMonths)) : 0;
       const windowInfo: DurationRow['deferralWindow'] =
-        bd && bdMonths > 0
+        bd && delayMonths > 0
           ? {
-              months: bdMonths,
-              kind: bd.kind,
+              months: delayMonths,
+              kind: bdMonths > 0 ? (bd.kind ?? null) : null,
+              deferralMonths: bdMonths,
               monthly: cents(windowMonthly),
               charges: cents(chargesCounted),
               ratioPercent:
@@ -1107,16 +1113,42 @@ function searchPlan(
       ? [...loanIds.map((a) => [a]), ...loanIds.flatMap((a, i) => loanIds.slice(i + 1).map((b) => [a, b]))]
       : [];
   const compared = sim.comparedYears;
-  type Cand = { sets: string[]; pel: number | null; al: number | null; loanIds: string[]; row: DurationRow };
+  // Automatic deferral of the standard loans (ADR-028): the user's loans start before the move-in and no deferral
+  // was chosen. Candidates: no deferral, a partial or a total one over the months before the move-in.
+  const bdIn = sim.bankDeferral;
+  const delay = bdIn ? (bdIn.delayMonths ?? bdIn.months ?? 0) : 0;
+  const autoDeferral = bdIn !== undefined && bdIn.kind === undefined && delay > 0;
+  const deferralCandidates: SimulationInput['bankDeferral'][] = autoDeferral
+    ? [
+        bdIn,
+        { ...bdIn, delayMonths: delay, kind: 'partial', months: delay },
+        { ...bdIn, delayMonths: delay, kind: 'total', months: delay },
+      ]
+    : [bdIn];
+  type Cand = {
+    sets: string[];
+    pel: number | null;
+    al: number | null;
+    loanIds: string[];
+    bd: SimulationInput['bankDeferral'];
+    row: DurationRow;
+  };
   const pool = new Map<number, Map<string, Cand>>();
-  const sig = (c: Cand) => JSON.stringify([c.row.loans.map((l) => [l.id, l.principal, l.years]), c.row.aids]);
+  const sig = (c: Cand) =>
+    JSON.stringify([c.row.loans.map((l) => [l.id, l.principal, l.years]), c.row.aids, c.bd?.kind ?? null]);
   const add = (c: Cand) => {
     const m = pool.get(c.row.years) ?? new Map<string, Cand>();
     pool.set(c.row.years, m);
     if (!m.has(sig(c))) m.set(sig(c), c);
   };
-  const pin = (S: string[], pel: number | null, al: number | null): SimulationInput => ({
+  const pin = (
+    S: string[],
+    pel: number | null,
+    al: number | null,
+    bd: SimulationInput['bankDeferral'],
+  ): SimulationInput => ({
     ...start,
+    ...(bd ? { bankDeferral: bd } : {}),
     selectedAids: selectedAidsFor(all, S),
     pelYearsAuto: false,
     alYearsAuto: false,
@@ -1130,25 +1162,27 @@ function searchPlan(
     pel: number | null,
     al: number | null,
     y: number,
-    only?: string[],
+    only: string[] | undefined,
+    bd: SimulationInput['bankDeferral'],
   ): Cand | null => {
     const c = computeOnce(
-      { ...pin(S, pel, al), comparedYears: [y] },
+      { ...pin(S, pel, al, bd), comparedYears: [y] },
       date,
       only && only.length > 0 ? { ...ctx, variant: { years: y, loanIds: only } } : ctx,
     );
     const row = c.rows.find((r) => r.years === y);
-    return row ? { sets: S, pel, al, loanIds: only ?? [], row } : null;
+    return row ? { sets: S, pel, al, loanIds: only ?? [], bd, row } : null;
   };
   // Stage 1: each combination of aids at the default durations, every compared duration at once.
-  for (const S of powerset(optional)) {
-    const c = computeOnce(
-      { ...pin(S, defaultPel, defaultAl), ...(compared ? { comparedYears: compared } : {}) },
-      date,
-      ctx,
-    );
-    for (const row of c.rows) add({ sets: S, pel: defaultPel, al: defaultAl, loanIds: [], row });
-  }
+  for (const bd of deferralCandidates)
+    for (const S of powerset(optional)) {
+      const c = computeOnce(
+        { ...pin(S, defaultPel, defaultAl, bd), ...(compared ? { comparedYears: compared } : {}) },
+        date,
+        ctx,
+      );
+      for (const row of c.rows) add({ sets: S, pel: defaultPel, al: defaultAl, loanIds: [], bd, row });
+    }
   const ranked = (y: number) => [...(pool.get(y)?.values() ?? [])].sort((a, b) => compareRows(a.row, b.row));
   // Stage 2: for the best combination of each duration, vary the automatic PEL then Action Logement durations.
   for (const y of [...pool.keys()]) {
@@ -1162,7 +1196,7 @@ function searchPlan(
       let best = base;
       if (pelRange && base.sets.includes('pel_loan'))
         for (const p of durationGrid(pelRange.min, pelRange.max)) {
-          const c = one(base.sets, p, base.al, y);
+          const c = one(base.sets, p, base.al, y, undefined, base.bd);
           if (!c) continue;
           add(c);
           if (compareRows(c.row, best.row) < 0) {
@@ -1172,7 +1206,7 @@ function searchPlan(
         }
       if (alMax && base.sets.includes('al_pret_accession'))
         for (const a of durationGrid(1, alMax)) {
-          const c = one(base.sets, pel, a, y);
+          const c = one(base.sets, pel, a, y, undefined, base.bd);
           if (c) add(c);
         }
     }
@@ -1183,11 +1217,11 @@ function searchPlan(
     for (const y of [...pool.keys()])
       for (const base of ranked(y).slice(0, 1))
         for (const only of loanSubsets) {
-          const c = one(base.sets, base.pel, base.al, y, only);
+          const c = one(base.sets, base.pel, base.al, y, only, base.bd);
           if (c) add(c);
         }
   const toOption = (c: Cand): Option => {
-    const pinned = pin(c.sets, c.pel, c.al);
+    const pinned = pin(c.sets, c.pel, c.al, c.bd);
     const s2 = { ...pinned };
     if (compared) s2.comparedYears = compared;
     else delete s2.comparedYears;

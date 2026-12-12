@@ -544,8 +544,9 @@ export function ToleranceField({
 }
 
 /**
- * Deferral of the standard loans (ADR-027), per project. The charges paid while waiting (rent...) are asked for here:
- * they are what the payments during the deferral have to fit next to.
+ * The loans start before the user lives in the new home (ADR-027/028), per project. The charges still paid while
+ * waiting (rent...) are asked for here: the payments of that period have to fit next to them. The deferral of the
+ * standard loans is automatic unless the user types one.
  */
 export function BankDeferralFields({
   value,
@@ -556,36 +557,30 @@ export function BankDeferralFields({
 }) {
   const { t } = useTranslation();
   const on = value !== undefined;
-  const d = value ?? { kind: 'partial' as const, months: 12 };
+  const d = value ?? {};
+  const delay = d.delayMonths ?? d.months ?? 12;
+  const manual = d.kind !== undefined;
+  const clamp = (v: number | undefined, fallback: number) =>
+    Math.min(36, Math.max(1, Math.round(v ?? fallback)));
   return (
     <>
       <Switch
-        label={t('editor.bankDeferral')}
+        label={t('editor.earlyStart')}
         checked={on}
-        onChange={(v) => onChange(v ? { kind: 'partial', months: 12 } : undefined)}
+        onChange={(v) => onChange(v ? { delayMonths: 12 } : undefined)}
       />
-      <Hint wide>{t('editor.bankDeferralHint')}</Hint>
+      <Hint wide>{t('editor.earlyStartHint')}</Hint>
       {on && (
         <>
-          <ToggleGroup
-            label={t('editor.bankDeferralKind')}
-            hint={t('editor.bankDeferralKindHint')}
-            value={d.kind}
-            options={[
-              { value: 'partial', label: t('editor.deferralPartial') },
-              { value: 'total', label: t('editor.deferralTotal') },
-            ]}
-            onChange={(v) => onChange({ ...d, kind: v as 'partial' | 'total' })}
-          />
           <NumberField
-            label={t('editor.bankDeferralMonths')}
-            value={d.months}
+            label={t('editor.delayMonths')}
+            value={delay}
             min={1}
             max={36}
             step={1}
             suffix={t('editor.months')}
-            hint={t('editor.bankDeferralMonthsHint')}
-            onChange={(v) => onChange({ ...d, months: Math.min(36, Math.max(1, Math.round(v ?? 12))) })}
+            hint={t('editor.delayMonthsHint')}
+            onChange={(v) => onChange({ ...d, delayMonths: clamp(v, delay) })}
           />
           <MoneyField
             label={t('editor.currentCharges')}
@@ -599,6 +594,40 @@ export function BankDeferralFields({
             onChange={(v) => onChange({ ...d, countCharges: v ? undefined : false })}
           />
           <Hint wide>{t('editor.countChargesHint')}</Hint>
+          <AutoToggle
+            label={t('editor.bankDeferralMonths')}
+            hint={t('editor.bankDeferralAutoHint')}
+            auto={!manual}
+            onChange={(auto) => {
+              const rest = { ...d };
+              delete rest.kind;
+              delete rest.months;
+              onChange(auto ? rest : { ...rest, kind: 'partial', months: Math.min(36, delay) });
+            }}
+          >
+            <input
+              type="number"
+              inputMode="numeric"
+              aria-label={t('editor.bankDeferralMonths')}
+              min={1}
+              max={36}
+              value={d.months ?? delay}
+              onChange={(e) => onChange({ ...d, months: clamp(Number(e.target.value), delay) })}
+            />
+            <span className="input-suffix">{t('editor.months')}</span>
+          </AutoToggle>
+          {manual && (
+            <ToggleGroup
+              label={t('editor.bankDeferralKind')}
+              hint={t('editor.bankDeferralKindHint')}
+              value={d.kind!}
+              options={[
+                { value: 'partial', label: t('editor.deferralPartial') },
+                { value: 'total', label: t('editor.deferralTotal') },
+              ]}
+              onChange={(v) => onChange({ ...d, kind: v as 'partial' | 'total' })}
+            />
+          )}
         </>
       )}
     </>
