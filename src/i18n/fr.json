@@ -219,14 +219,16 @@
     "rateHint": "Taux moyen indicatif pour cette durée : {{rate}} % (taux effectif moyen, Banque de France, 3e trimestre 2026). À remplacer par l'offre de votre banque.",
     "insuranceHint": "Taux moyen indicatif (le taux dépend surtout de l'âge : de 0,10 % à moins de 0,50 % avant 55 ans selon Meilleurtaux, Securimut et Selectra). Source non officielle : à remplacer par le taux de votre contrat.",
     "smoothDeferral": "Lisser les prêts différés",
-    "smoothDeferralHint": "Sans lissage, un prêt différé (PTZ…) est pris en compte tel quel et reste une option de financement : la mensualité totale est plus basse pendant le différé, puis augmente quand il commence à être remboursé ; la mensualité souhaitée et le taux d'endettement maximal sont alors respectés avec une tolérance de {{tolerance}} %. Avec le lissage, les prêts bancaires sont remboursés plus vite pendant le différé pour que la mensualité totale reste à la mensualité souhaitée (à défaut, au taux d'endettement maximal), sans tolérance ; leur échéance baisse ensuite, le pic est plus bas et les intérêts diminuent. Sans effet s'il n'y a pas de prêt différé.",
+    "smoothDeferralHint": "Sans lissage, un prêt différé (PTZ…) est pris en compte tel quel et reste une option de financement : la mensualité totale est plus basse pendant le différé, puis augmente quand il commence à être remboursé ; la tolérance ci-dessous élargit alors la mensualité souhaitée et le maximum légal (taux d'endettement ou mensualité). Avec le lissage, les prêts bancaires sont remboursés plus vite pendant le différé pour que la mensualité totale reste à la mensualité souhaitée (à défaut, au taux d'endettement maximal), sans tolérance ; leur échéance baisse ensuite, le pic est plus bas et les intérêts diminuent. Sans effet s'il n'y a pas de prêt différé.",
     "pelYearsAutoHint": "« Auto » : le simulateur essaie toutes les durées autorisées et retient celle qui respecte le mieux la limite de mensualité puis coûte le moins (les intérêts du PEL sont fixés par vos droits acquis × 2,5 : une durée plus courte permet d'emprunter davantage, à mensualité plus élevée). « Manuel » : vous saisissez la durée.",
     "alYearsAutoHint": "« Auto » : le simulateur essaie les durées de 1 à 25 ans (après celle du PEL) et retient celle qui respecte le mieux la limite de mensualité puis coûte le moins. « Manuel » : vous saisissez la durée ; à défaut, la durée maximale est retenue.",
     "auto": "Auto",
     "alYears": "Durée du prêt Action Logement",
     "alTitle": "Prêt Action Logement (1 %)",
     "zoneHint": "Auto : zone officielle de la commune. « Manuel » : vous forcez la zone (saisie manuelle).",
-    "manual": "Manuel"
+    "manual": "Manuel",
+    "tolerance": "Tolérance sur les limites",
+    "toleranceHint": "S'applique, quand le lissage est désactivé, aux plans avec un prêt différé : à la mensualité souhaitée que vous avez saisie et au maximum légal (35 % d'endettement, soit 1 400 € dans l'exemple d'un revenu de 4 000 €). Maximum 3 %. Désactivée quand le lissage est actif."
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -328,7 +330,7 @@
     "comparedLoanNote": "La durée comparée s'applique au prêt saisi : {{loan}}. Les autres prêts gardent leur durée.",
     "comparedTag": "durée comparée, saisie : {{n}} ans",
     "smoothNote": "Lissage des prêts différés : pendant les {{months}} premiers mois (différé), les prêts bancaires sont remboursés plus vite pour garder la mensualité à {{amount}}. Leur échéance baisse ensuite.",
-    "smoothTitle": "Lissage des prêts différés",
+    "smoothTitle": "Prêts différés : lissage et tolérance",
     "smoothCompare": "Comparer avec et sans lissage",
     "smoothCompareTitle": "Avec et sans lissage ({{years}})",
     "smoothWithout": "Sans lissage",

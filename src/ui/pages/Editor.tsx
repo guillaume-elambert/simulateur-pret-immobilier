@@ -6,7 +6,6 @@ import { adapter } from '../store';
 import { href } from '../router';
 import { CommunePicker } from '../CommunePicker';
 import { formatEuros } from '../money';
-import { TOLERANCE_WITHOUT_SMOOTHING } from '../../engine/compute';
 import { headlineRow, resourcesTotal } from '../summary';
 import { useSummaries } from '../engineClient';
 import { Warnings } from '../Warnings';
@@ -17,6 +16,7 @@ import {
   LoansFields,
   PelFields,
   TargetMonthlyFields,
+  ToleranceField,
 } from '../fields';
 import { applyDefaults, matchesDefaults } from '../../domain/defaults';
 import type { StoredDefaults } from '../../domain/defaults';
@@ -336,11 +336,12 @@ export function Editor({ id }: { id: string }) {
               value={data.smoothDeferral}
               onChange={(v) => update({ smoothDeferral: v })}
             />
-            <Hint wide>
-              {t('editor.smoothDeferralHint', {
-                tolerance: new Intl.NumberFormat(i18n.language).format(TOLERANCE_WITHOUT_SMOOTHING * 100),
-              })}
-            </Hint>
+            <Hint wide>{t('editor.smoothDeferralHint')}</Hint>
+            <ToleranceField
+              value={data.tolerancePercent}
+              smoothing={data.smoothDeferral === true}
+              onChange={(v) => update({ tolerancePercent: v })}
+            />
             <SubTitle>{t('editor.finCostsTitle')}</SubTitle>
             <FinancingCostFields value={data} onChange={update} />
             <MoneyField

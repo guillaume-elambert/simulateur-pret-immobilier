@@ -4,6 +4,7 @@ import { financingHints } from '../rules/financingCosts';
 import { hcsfLimits } from '../rules/hcsf';
 import { averageRate, defaultInsuranceRate } from '../rules/loanDefaults';
 import { resolveTarget } from '../engine/target';
+import { DEFAULT_TOLERANCE_PERCENT, MAX_TOLERANCE_PERCENT } from '../engine/compute';
 import type { SharedDefaults } from '../domain/defaults';
 import type { SimulationInput } from '../domain/simulation';
 import { formatEuros } from './money';
@@ -18,6 +19,7 @@ import {
   ToggleGroup,
   TriState,
   Hint,
+  RangeField,
 } from './kit';
 import { alMaxYears } from '../rules/actionLogement';
 import { pelYearsRange } from '../rules/pel';
@@ -512,6 +514,34 @@ export function AlYearsField({ value, onChange }: FieldsProps) {
       max={max}
       placeholder={String(max)}
       onChange={(v) => onChange({ alYearsAuto: v.auto, alYears: v.years })}
+    />
+  );
+}
+
+/** Tolerance on the payment limits for plans with a deferred loan, when the deferral is not smoothed (ADR-026). */
+export function ToleranceField({
+  value,
+  smoothing,
+  onChange,
+}: {
+  value: number | undefined;
+  /** Smoothing is in force: the tolerance has no effect. */
+  smoothing: boolean;
+  onChange: (v: number) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const nf = new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (
+    <RangeField
+      label={t('editor.tolerance')}
+      hint={t('editor.toleranceHint')}
+      value={value ?? DEFAULT_TOLERANCE_PERCENT}
+      min={0}
+      max={MAX_TOLERANCE_PERCENT}
+      step={0.1}
+      format={(v) => `${nf.format(v)} %`}
+      disabled={smoothing}
+      onCommit={onChange}
     />
   );
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SimulationInput } from '../domain/simulation';
 import { alerts, cents, debtRatioPercent } from './index';
 import { amortize } from './amortization';
-import { computeSimulation, TOLERANCE_WITHOUT_SMOOTHING, variantOf } from './compute';
+import { computeSimulation, DEFAULT_TOLERANCE_PERCENT, variantOf } from './compute';
 
 const sim = (over: Partial<SimulationInput> = {}): SimulationInput => ({
   id: '11111111-1111-4111-8111-111111111111',
@@ -1451,12 +1451,22 @@ describe('exploration of the sub-simulations of each compared duration (ADR-025)
     for (const r of plain.rows)
       if (r.shortfall === 0)
         expect(r.peakMonthlyWithInsurance + r.postWorksMonthly).toBeLessThanOrEqual(
-          Math.floor(limit * (1 + TOLERANCE_WITHOUT_SMOOTHING)),
+          Math.floor(limit * (1 + DEFAULT_TOLERANCE_PERCENT / 100)),
         );
     // The tolerance is real: some plan sits above the limit itself yet is not flagged.
     const smooth = computeSimulation({ ...withPtz, smoothDeferral: true }, date, ctx);
     for (const r of smooth.rows)
       if (r.shortfall === 0)
         expect(r.peakMonthlyWithInsurance + r.postWorksMonthly).toBeLessThanOrEqual(limit);
+  });
+  it('the tolerance is a setting: more tolerance never makes a duration worse, and is capped at 3 %', () => {
+    const base = { ...build(), selectedAids: ['ptz'], smoothDeferral: false };
+    const at = (p: number) => computeSimulation({ ...base, tolerancePercent: p }, date, ctx);
+    const [strict, loose, over] = [at(0), at(3), at(10)];
+    for (const r of loose.rows) {
+      const s0 = strict.rows.find((x) => x.years === r.years)!;
+      expect(r.shortfall).toBeLessThanOrEqual(s0.shortfall);
+    }
+    expect(JSON.stringify(over.rows)).toBe(JSON.stringify(loose.rows));
   });
 });

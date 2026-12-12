@@ -1092,3 +1092,9 @@ input[type='checkbox'] {
   flex-wrap: wrap;
   gap: var(--space-1);
 }
+
+/* Slider (tolerance). */
+.range {
+  width: 100%;
+  accent-color: var(--primary);
+}

@@ -9,6 +9,7 @@ export {
   TriState,
   AutoToggle,
   OptionCards,
+  RangeField,
   Switch,
   type Option,
 } from './controls';

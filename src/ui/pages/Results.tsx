@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SimulationInput } from '../../domain/simulation';
-import { TOLERANCE_WITHOUT_SMOOTHING, variantOf, type Computation, type Option } from '../../engine/compute';
+import { variantOf, type Computation, type Option } from '../../engine/compute';
 import { compareRows, debtRatioPercent } from '../../engine/ratios';
 import { cents } from '../../engine/cents';
 import { alMaxYears } from '../../rules/actionLogement';
 import { pelYearsRange } from '../../rules/pel';
-import { AutoYears } from '../fields';
+import { AutoYears, ToleranceField } from '../fields';
 import { adapter } from '../store';
 import { autoInput } from '../summary';
 import { useComputation } from '../engineClient';
@@ -575,11 +575,12 @@ export function Results({ id }: { id: string }) {
               })}
             </Note>
           )}
-          {!c.smoothing && (
-            <Note>
-              {t('editor.smoothDeferralHint', { tolerance: nf.format(TOLERANCE_WITHOUT_SMOOTHING * 100) })}
-            </Note>
-          )}
+          <ToleranceField
+            value={data.tolerancePercent}
+            smoothing={c.smoothing !== null}
+            onChange={(v) => save({ tolerancePercent: v })}
+          />
+          {!c.smoothing && <Note>{t('editor.smoothDeferralHint')}</Note>}
         </Card>
       )}
 

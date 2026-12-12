@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { centsToEurosText, eurosToCents } from '../money';
 
@@ -354,6 +354,53 @@ export function OptionCards({
           </button>
         ))}
       </div>
+    </Field>
+  );
+}
+
+/** A slider: the value follows the thumb, and is committed (saved, computed) when it is released. */
+export function RangeField({
+  label,
+  hint,
+  value,
+  min,
+  max,
+  step,
+  format,
+  disabled,
+  onCommit,
+}: {
+  label: string;
+  hint?: ReactNode;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  format: (v: number) => string;
+  disabled?: boolean;
+  onCommit: (v: number) => void;
+}) {
+  const [local, setLocal] = useState(value);
+  useEffect(() => setLocal(value), [value]);
+  const commit = () => {
+    if (local !== value) onCommit(local);
+  };
+  return (
+    <Field label={`${label} : ${format(local)}`} hint={hint} group wide>
+      <input
+        className="range"
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={local}
+        disabled={disabled}
+        aria-valuetext={format(local)}
+        onChange={(e) => setLocal(Number(e.target.value))}
+        onPointerUp={commit}
+        onKeyUp={commit}
+        onBlur={commit}
+      />
     </Field>
   );
 }

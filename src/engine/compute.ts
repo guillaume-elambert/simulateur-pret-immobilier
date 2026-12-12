@@ -22,10 +22,12 @@ import { usuryLimitPercent } from '../rules/usury';
 import { compareRows, isViable } from './ratios';
 
 /**
- * Relative tolerance on the desired monthly payment and on the maximum debt ratio when the deferral is not smoothed
- * (ADR-026). A product setting, not a regulatory figure.
+ * Default and maximum relative tolerance (percent) on the desired monthly payment and on the legal maximum (debt ratio
+ * or payment) for plans with a deferred loan when the deferral is not smoothed (ADR-026). The user sets it, up to the
+ * maximum. A product setting, not a regulatory figure.
  */
-export const TOLERANCE_WITHOUT_SMOOTHING = 0.015;
+export const DEFAULT_TOLERANCE_PERCENT = 1.5;
+export const MAX_TOLERANCE_PERCENT = 3;
 
 export interface DurationRow {
   years: number;
@@ -367,8 +369,18 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
   const smoothActive = sim.smoothDeferral === true && smoothLimit !== null && smoothMonths > 0;
   // Without smoothing a deferred loan makes the payment rise when it starts to be repaid: for such plans the desired
   // payment and the maximum debt ratio are respected within a tolerance (relative), so that they stay options.
-  const tolerance = smoothMonths > 0 && !smoothActive ? TOLERANCE_WITHOUT_SMOOTHING : 0;
-  const splitCap = targetCents === null ? null : Math.floor(targetCents * (1 + tolerance));
+  const tolerance =
+    smoothMonths > 0 && !smoothActive
+      ? Math.min(MAX_TOLERANCE_PERCENT, Math.max(0, sim.tolerancePercent ?? DEFAULT_TOLERANCE_PERCENT)) / 100
+      : 0;
+  // The desired payment is tolerated, but never above the legal maximum itself tolerated.
+  const splitCap =
+    targetCents === null
+      ? null
+      : Math.min(
+          Math.floor(targetCents * (1 + tolerance)),
+          target.capCents === null ? Infinity : Math.floor(target.capCents * (1 + tolerance)),
+        );
   const factorsFor = (y: number) =>
     new Map(
       remainingLoans.map((l) => [

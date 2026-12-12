@@ -114,6 +114,8 @@ export const SimulationInputSchema = z
     targetMonthly: TargetMonthlySchema.optional(),
     /** Repay the amount-to-borrow bank loans faster while a fixed loan (PTZ...) is deferred, to stay at the payment limit. */
     smoothDeferral: z.boolean().optional(),
+    /** Tolerance (percent, 0 to 3) on the payment limits for plans with a deferred loan when smoothing is off. */
+    tolerancePercent: z.number().min(0).max(3).optional(),
     /** Durations (years) compared in the results table. */
     comparedYears: z.array(z.number().int().min(1).max(40)).optional(),
     /** Optional pinned reference date; otherwise "today" at each opening. */
