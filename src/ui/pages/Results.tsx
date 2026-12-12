@@ -418,7 +418,10 @@ export function Results({ id }: { id: string }) {
                     {r.shortfall > 0 && (
                       <div>
                         <Badge tone="amber" icon="alert">
-                          {t('results.rowShortfall', { amount: eur(r.shortfall) })}
+                          {t('results.rowShortfall', {
+                            amount: eur(r.shortfall),
+                            limit: eur(c.paymentLimit?.cents ?? 0),
+                          })}
                         </Badge>
                       </div>
                     )}
