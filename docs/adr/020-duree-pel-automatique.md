@@ -10,6 +10,9 @@ Option `pelYearsAuto` (saisie). Le moteur calcule le plan pour chaque durée aut
 
 Pour que la recherche (jusqu'à 14 calculs complets) reste instantanée, le TAEG passe en double précision (arrondi à 4 décimales) et les échéanciers identiques sont mis en cache : un calcul passe de ~175 ms à ~10 ms.
 
+## Extension : Action Logement (2026-12-12)
+Option `alYearsAuto` (durée libre jusqu'à 25 ans, montant indépendant de la durée). La recherche est faite en deux temps, PEL puis Action Logement sachant le PEL retenu (14 + 25 calculs au lieu de 350 pour une recherche conjointe). Durée minimale : aucune n'est documentée dans la règle, la recherche part de 1 an ; c'est le critère (limite de mensualité, puis coût) qui écarte les durées irréalistes.
+
 ## Alternatives écartées
 - Optimiser conjointement toutes les durées d'aides (Action Logement jusqu'à 25 ans, PTZ fixé par la tranche) : le PTZ est imposé, Action Logement n'a pas de plafond d'intérêts fixe ; hors périmètre.
 - Remboursement anticipé du PEL pendant le différé : conditions variables selon les banques (certaines sans indemnité, d'autres avec), non vérifiables : non modélisé.

@@ -1291,3 +1291,55 @@ describe('automatic PEL duration', () => {
     expect(computeSimulation(base(), '2026-12-11').pelAuto).toBeNull();
   });
 });
+
+describe('automatic Action Logement duration', () => {
+  const bank = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 25,
+    annualRatePercent: 4,
+    insuranceRatePercent: 0.3,
+  } as const;
+  const base = () =>
+    sim({
+      acquisition: 'new',
+      communeInsee: undefined,
+      loans: [bank],
+      comparedYears: [25],
+      netMonthlyIncomeCents: 350_000,
+      targetMonthly: { kind: 'ratio', percent: 35 },
+      occupants: 2,
+      referenceIncomeCents: 3_000_000,
+      firstTimeBuyer: true,
+      noPropertyLast10Years: true,
+      privateEmployer10Plus: true,
+      selectedAids: ['al_pret_accession'],
+    });
+  const run = (o: object) => computeSimulation({ ...base(), ...o }, '2026-12-11', { zone: 'B1' });
+  const score = (c: ReturnType<typeof computeSimulation>) =>
+    c.rows.reduce<[number, number]>(
+      (b, r) =>
+        r.shortfall < b[0] || (r.shortfall === b[0] && r.creditCost < b[1]) ? [r.shortfall, r.creditCost] : b,
+      [Infinity, Infinity],
+    );
+  it('the typed duration is used (up to 25 years) and the amount does not change with it', () => {
+    const long = run({});
+    const short = run({ alYears: 10 });
+    expect(long.aids.find((a) => a.id === 'al_pret_accession')!.eligible).toBe(true);
+    expect(short.rows[0]!.loans.find((l) => l.kind === 'action_logement')!.years).toBe(10);
+    expect(long.rows[0]!.loans.find((l) => l.kind === 'action_logement')!.years).toBe(25);
+    expect(short.aids.find((a) => a.id === 'al_pret_accession')!.amount).toBe(
+      long.aids.find((a) => a.id === 'al_pret_accession')!.amount,
+    );
+  });
+  it('the automatic duration is never worse than any fixed duration', () => {
+    const auto = run({ alYearsAuto: true });
+    expect(auto.alAuto).not.toBeNull();
+    const [s0, c0] = score(auto);
+    for (let y = 1; y <= 25; y++) {
+      const [s, c] = score(run({ alYears: y }));
+      expect(s0 < s || (s0 === s && c0 <= c)).toBe(true);
+    }
+  });
+});

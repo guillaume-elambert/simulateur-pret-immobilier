@@ -327,6 +327,12 @@ export function Editor({ id }: { id: string }) {
                   onChange={(v) => update({ pelYearsAuto: v })}
                 />
                 <p className="field-hint wide">{t('editor.pelYearsAutoHint')}</p>
+                <TriState
+                  label={t('editor.alYearsAuto')}
+                  value={data.alYearsAuto}
+                  onChange={(v) => update({ alYearsAuto: v })}
+                />
+                <p className="field-hint wide">{t('editor.alYearsAutoHint')}</p>
                 {data.worksCents > 0 && (
                   <>
                     <h3 className="sub-title">{t('editor.alwTitle')}</h3>

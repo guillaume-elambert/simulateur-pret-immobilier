@@ -7,7 +7,7 @@ import { alerts, debtRatioPercent, remainingIncome, type Alert } from './ratios'
 import { hcsfLimits } from '../rules/hcsf';
 import type { AidResult } from '../rules/aid';
 import { evaluatePtz } from '../rules/ptz';
-import { evaluateActionLogementAccession } from '../rules/actionLogement';
+import { alMaxYears, evaluateActionLogementAccession } from '../rules/actionLogement';
 import { evaluateActionLogementWorks } from '../rules/actionLogementWorks';
 import { evaluateEcoPtz } from '../rules/ecoPtz';
 import { evaluatePel, pelYearsRange } from '../rules/pel';
@@ -95,6 +95,8 @@ export interface Computation {
   comparedLoanId: string | null;
   /** Duration chosen for the PEL loan when it is picked automatically (the best plan over the allowed durations). */
   pelAuto: { years: number } | null;
+  /** Same for the Action Logement loan duration. */
+  alAuto: { years: number } | null;
   /** The simulation has a deferred loan, a payment limit and loans that can be front-loaded: the option would change something. */
   smoothable: boolean;
   /** Deferral smoothing in force (ADR-019): months of the window during which the payment sits at the limit. */
@@ -189,6 +191,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: { zone?: Zone | nu
     .reduce((acc, l) => acc + (l.amountCents ?? 0), 0);
   // Action Logement: total cost = project cost (price + works + fees); other support = other loans and aids, contribution excluded.
   const al = evaluateActionLogementAccession({
+    ...(sim.alYears !== undefined ? { years: sim.alYears } : {}),
     usage: sim.usage,
     acquisition: sim.acquisition,
     zone,
@@ -717,6 +720,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: { zone?: Zone | nu
     uncoveredNeed: solved.split.uncovered,
     comparedLoanId: varyId,
     pelAuto: null,
+    alAuto: null,
     smoothable: smoothMonths > 0 && smoothLimit !== null && variable.some((l) => l.kind === 'bank'),
     smoothing: smoothActive ? { months: smoothMonths } : null,
     paymentLimit,
@@ -792,18 +796,45 @@ export function computeSimulation(
   ctx: { zone?: Zone | null } = {},
 ): Computation {
   const first = computeOnce(sim, date, ctx);
-  const range = pelYearsRange(date);
-  const pelChosen = sim.selectedAids === undefined || sim.selectedAids.includes('pel_loan');
-  const pel = first.aids.find((a) => a.id === 'pel_loan');
-  if (!sim.pelYearsAuto || !range || !pelChosen || pel?.eligible !== true) return first;
-  let best: { years: number; c: Computation; score: [number, number] } | null = null;
-  for (let y = range.max; y >= range.min; y--) {
-    const c = computeOnce({ ...sim, pelYears: y }, date, ctx);
-    if (c.aids.find((a) => a.id === 'pel_loan')?.eligible !== true) continue;
-    const score = planScore(c);
-    // Longer terms are tried first and a tie keeps them: the lowest payment.
-    if (!best || score[0] < best.score[0] || (score[0] === best.score[0] && score[1] < best.score[1]))
-      best = { years: y, c, score };
+  const chosen = (id: string) => sim.selectedAids === undefined || sim.selectedAids.includes(id);
+  const eligible = (c: Computation, id: string) => c.aids.find((a) => a.id === id)?.eligible === true;
+  // Searches one duration at a time (PEL first, then Action Logement given the PEL): a joint search would be 14 x 25 plans.
+  const search = (
+    from: Computation,
+    s0: SimulationInput,
+    id: string,
+    range: { min: number; max: number },
+    key: 'pelYears' | 'alYears',
+  ) => {
+    let best: { years: number; c: Computation; score: [number, number] } | null = null;
+    for (let y = range.max; y >= range.min; y--) {
+      const c = computeOnce({ ...s0, [key]: y }, date, ctx);
+      if (!eligible(c, id)) continue;
+      const score = planScore(c);
+      // Longer terms are tried first and a tie keeps them: the lowest payment.
+      if (!best || score[0] < best.score[0] || (score[0] === best.score[0] && score[1] < best.score[1]))
+        best = { years: y, c, score };
+    }
+    return best
+      ? { years: best.years, c: best.c, sim: { ...s0, [key]: best.years } }
+      : { years: null, c: from, sim: s0 };
+  };
+  let out = first;
+  let cur = sim;
+  let pelAuto: Computation['pelAuto'] = null;
+  let alAuto: Computation['alAuto'] = null;
+  const pelRange = pelYearsRange(date);
+  if (sim.pelYearsAuto && pelRange && chosen('pel_loan') && eligible(first, 'pel_loan')) {
+    const r = search(out, cur, 'pel_loan', pelRange, 'pelYears');
+    out = r.c;
+    cur = r.sim;
+    if (r.years !== null) pelAuto = { years: r.years };
   }
-  return best ? { ...best.c, pelAuto: { years: best.years } } : first;
+  const alMax = alMaxYears(date);
+  if (sim.alYearsAuto && alMax && chosen('al_pret_accession') && eligible(first, 'al_pret_accession')) {
+    const r = search(out, cur, 'al_pret_accession', { min: 1, max: alMax }, 'alYears');
+    out = r.c;
+    if (r.years !== null) alAuto = { years: r.years };
+  }
+  return { ...out, pelAuto, alAuto };
 }

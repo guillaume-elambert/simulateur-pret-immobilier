@@ -7,6 +7,8 @@ import { getRuleVersion, RuleFileSchema } from './schema';
 const RULE = RuleFileSchema.parse(al);
 
 export interface ActionLogementInput {
+  /** Loan duration in years (free up to the maximum of the rule); the maximum when absent. */
+  years?: number;
   usage: 'primary' | 'secondary' | 'rental';
   acquisition: 'existing' | 'new' | 'build';
   zone: Zone | null;
@@ -97,13 +99,20 @@ export function evaluateActionLogementAccession(i: ActionLogementInput): AidResu
       amount: amount / 100,
     },
   });
-  steps.push({ code: 'al.step_loan', params: { rate: p.ratePercent, years: p.maxYears } });
+  const years = Math.min(p.maxYears, Math.max(1, Math.round(i.years ?? p.maxYears)));
+  steps.push({ code: 'al.step_loan', params: { rate: p.ratePercent, years } });
   return {
     ...base,
     eligible: true,
     amount,
     reasons: [],
     steps,
-    loan: { years: p.maxYears, deferralYears: 0, annualRatePercent: Number(p.ratePercent) },
+    loan: { years, deferralYears: 0, annualRatePercent: Number(p.ratePercent) },
   };
+}
+
+/** Longest duration (years) of the Action Logement accession loan on `date` (free duration up to it), or null. */
+export function alMaxYears(date: string): number | null {
+  const v = getRuleVersion(RULE, date);
+  return v ? (v.parameters as { maxYears: number }).maxYears : null;
 }

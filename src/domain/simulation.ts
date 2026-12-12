@@ -87,6 +87,10 @@ export const SimulationInputSchema = z
     pelYears: z.number().int().min(1).max(30).optional(),
     /** Pick the PEL loan duration automatically (the one that gives the best plan) instead of `pelYears`. */
     pelYearsAuto: z.boolean().optional(),
+    /** Action Logement loan duration in years (the maximum when absent). */
+    alYears: z.number().int().min(1).max(40).optional(),
+    /** Pick the Action Logement loan duration automatically (the one that gives the best plan). */
+    alYearsAuto: z.boolean().optional(),
     pelPlanTermReached: z.boolean().optional(),
     /** Action Logement works loan: works of an eligible kind, chosen duration. */
     alWorksEligible: z.boolean().optional(),

@@ -307,6 +307,20 @@ export function Results({ id }: { id: string }) {
                 <td>
                   <strong>{t(`aid.name.${a.id}`)}</strong>
                   <div className="muted stat-sub">{kind(a.id)}</div>
+                  {a.id === 'al_pret_accession' && a.eligible === true && (
+                    <>
+                      <Switch
+                        label={t('editor.alYearsAuto')}
+                        checked={data.alYearsAuto === true}
+                        onChange={(on) => save({ alYearsAuto: on })}
+                      />
+                      {c.alAuto && (
+                        <div className="muted stat-sub">
+                          {t('results.pelAutoNote', { years: t('chart.years', { n: c.alAuto.years }) })}
+                        </div>
+                      )}
+                    </>
+                  )}
                   {a.id === 'pel_loan' && a.eligible === true && (
                     <>
                       <Switch
