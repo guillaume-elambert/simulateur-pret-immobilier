@@ -573,7 +573,8 @@
       "rule_not_in_force": "The directive is not encoded for {{date}}.",
       "step_amount": "Amount = lowest of the works cost ({{works}} €) and the ceiling ({{ceiling}} €): {{amount}} €.",
       "step_loan": "{{rate}} % loan over {{years}} years: about {{monthly}} € a month excluding (optional) insurance.",
-      "step_after_works": "Released on invoices, at the latest 3 months after the works end: the works must be advanced."
+      "step_after_works": "Released on invoices, at the latest 3 months after the works end: the works must be advanced.",
+      "no_works": "No works budget in the project: this loan does not apply."
     },
     "pel": {
       "usage": "The PEL loan only finances a main residence.",

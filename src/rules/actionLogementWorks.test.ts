@@ -36,15 +36,16 @@ describe('Action Logement works loan', () => {
     expect(run({ eligibleWorks: false }).eligible).toBe(false);
   });
   it('never invents an amount when information is missing', () => {
-    for (const o of [
-      { privateEmployer10Plus: undefined },
-      { eligibleWorks: undefined },
-      { worksCents: cents(0) },
-    ]) {
+    for (const o of [{ privateEmployer10Plus: undefined }, { eligibleWorks: undefined }]) {
       const r = run(o);
       expect(r.eligible).toBeNull();
       expect(r.eligible === null && r.amount === null).toBe(true);
     }
+  });
+  it('is not applicable (not "to check") when the project has no works', () => {
+    const r = run({ worksCents: cents(0), eligibleWorks: undefined });
+    expect(r.eligible).toBe(false);
+    expect(r.reasons.map((x) => x.code)).toEqual(['alw.no_works']);
   });
   it('is "à confirmer" before the directive applies (2025-11-20)', () => {
     expect(run({ date: '2025-11-19' }).eligible).toBeNull();

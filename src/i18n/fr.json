@@ -573,7 +573,8 @@
       "rule_not_in_force": "La directive n'est pas encodée pour la date {{date}}.",
       "step_amount": "Montant = plus petit du coût des travaux ({{works}} €) et du plafond ({{ceiling}} €) : {{amount}} €.",
       "step_loan": "Prêt à {{rate}} % sur {{years}} ans : environ {{monthly}} € par mois hors assurance (facultative).",
-      "step_after_works": "Débloqué sur factures, au plus tard 3 mois après la fin des travaux : les travaux sont à avancer."
+      "step_after_works": "Débloqué sur factures, au plus tard 3 mois après la fin des travaux : les travaux sont à avancer.",
+      "no_works": "Aucun budget travaux dans le projet : ce prêt est sans objet."
     },
     "pel": {
       "usage": "Le prêt PEL finance uniquement la résidence principale.",

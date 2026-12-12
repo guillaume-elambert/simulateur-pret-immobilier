@@ -48,9 +48,10 @@ export function evaluateActionLogementWorks(i: ActionLogementWorksInput): AidRes
   if (i.usage !== 'primary') no.push({ code: 'alw.usage' });
   if (i.privateEmployer10Plus === false) no.push({ code: 'alw.employer' });
   if (i.privateEmployer10Plus === undefined) unknown.push({ code: 'alw.need_employer' });
-  if (i.eligibleWorks === false) no.push({ code: 'alw.works_kind' });
-  if (i.eligibleWorks === undefined) unknown.push({ code: 'alw.need_works_kind' });
-  if (i.worksCents <= 0) unknown.push({ code: 'alw.need_works' });
+  // Without works there is nothing to finance: not applicable, not "to check".
+  if (i.worksCents <= 0) no.push({ code: 'alw.no_works' });
+  else if (i.eligibleWorks === false) no.push({ code: 'alw.works_kind' });
+  else if (i.eligibleWorks === undefined) unknown.push({ code: 'alw.need_works_kind' });
 
   const years = Math.min(Math.max(1, Math.round(i.years ?? p.maxYears)), p.maxYears);
   const steps: Line[] = [];
