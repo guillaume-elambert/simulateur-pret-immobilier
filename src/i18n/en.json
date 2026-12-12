@@ -223,7 +223,8 @@
     "pelYearsAuto": "Automatic PEL loan duration",
     "pelYearsAutoHint": "The PEL loan's interest is set by your acquired rights (rights × 2.5): a shorter term lends more for the same interest, at a higher payment. The simulator tries every allowed duration and keeps the one that best respects the payment limit, then costs the least. The duration typed is ignored.",
     "alYearsAuto": "Automatic Action Logement loan duration",
-    "alYearsAutoHint": "The Action Logement loan (1 %) has a free term up to 25 years and an amount that does not depend on it. The simulator tries 1 to 25 years (after the PEL one) and keeps the one that best respects the payment limit, then costs the least."
+    "alYearsAutoHint": "The Action Logement loan (1 %) has a free term up to 25 years and an amount that does not depend on it. The simulator tries 1 to 25 years (after the PEL one) and keeps the one that best respects the payment limit, then costs the least.",
+    "pelYearsAutoPlaceholder": "automatic"
   },
   "loanKind": {
     "bank": "Bank loan",

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SimulationInputSchema, type SimulationInput } from '../../domain/simulation';
 import { useCommunes } from '../../geo/snapshot';
@@ -119,6 +119,8 @@ export function Editor({ id }: { id: string }) {
         : undefined,
   });
 
+  // Automatic durations run dozens of plans: the summary follows the typing without blocking it.
+  const deferred = useDeferredValue(data);
   if (data === undefined) return <p className="muted">{t('home.loading')}</p>;
   if (data === null)
     return (
@@ -132,7 +134,7 @@ export function Editor({ id }: { id: string }) {
   const years = data.comparedYears ?? YEARS;
   const inseeOk = !data.communeInsee || /^[0-9][0-9AB][0-9]{3}$/.test(data.communeInsee);
   // Live summary: everything is recomputed from the inputs with today's date (ADR-016).
-  const c = computeFor(data, communes?.index);
+  const c = computeFor(deferred ?? data, communes?.index);
   const row = headlineRow(c.rows);
   const aligned = !!shared && matchesDefaults(data, shared.data);
   const today = new Intl.DateTimeFormat(i18n.language).format(new Date());
@@ -320,13 +322,11 @@ export function Editor({ id }: { id: string }) {
             ) : (
               <>
                 <h3 className="sub-title">{t('editor.pelTitle')}</h3>
-                <PelFields value={data} onChange={update} />
-                <TriState
-                  label={t('editor.pelYearsAuto')}
-                  value={data.pelYearsAuto}
-                  onChange={(v) => update({ pelYearsAuto: v })}
+                <PelFields
+                  value={data}
+                  onChange={update}
+                  auto={{ value: data.pelYearsAuto, onChange: (v) => update({ pelYearsAuto: v }) }}
                 />
-                <p className="field-hint wide">{t('editor.pelYearsAutoHint')}</p>
                 <TriState
                   label={t('editor.alYearsAuto')}
                   value={data.alYearsAuto}

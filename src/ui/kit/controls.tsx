@@ -93,10 +93,14 @@ export function NumberField({
   step,
   suffix,
   hint,
+  disabled,
+  placeholder,
 }: {
   label: string;
   value: number | undefined;
   onChange: (v: number | undefined) => void;
+  disabled?: boolean;
+  placeholder?: string;
   min?: number;
   max?: number;
   step?: number;
@@ -113,6 +117,8 @@ export function NumberField({
           max={max}
           step={step}
           value={value ?? ''}
+          disabled={disabled}
+          placeholder={placeholder}
           onChange={(e) => {
             if (e.target.value === '') return onChange(undefined);
             let v = Number(e.target.value);

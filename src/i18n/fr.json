@@ -223,7 +223,8 @@
     "pelYearsAuto": "Durée du prêt PEL automatique",
     "pelYearsAutoHint": "Les intérêts du prêt PEL sont fixés par vos droits acquis (droits × 2,5) : une durée plus courte permet d'emprunter davantage au même coût en intérêts, avec une mensualité plus élevée. Le simulateur essaie toutes les durées autorisées et retient celle qui respecte le mieux la limite de mensualité puis coûte le moins. La durée saisie est alors ignorée.",
     "alYearsAuto": "Durée du prêt Action Logement automatique",
-    "alYearsAutoHint": "Le prêt Action Logement (1 %) a une durée libre jusqu'à 25 ans et un montant qui n'en dépend pas. Le simulateur essaie les durées de 1 à 25 ans (après celle du PEL) et retient celle qui respecte le mieux la limite de mensualité puis coûte le moins."
+    "alYearsAutoHint": "Le prêt Action Logement (1 %) a une durée libre jusqu'à 25 ans et un montant qui n'en dépend pas. Le simulateur essaie les durées de 1 à 25 ans (après celle du PEL) et retient celle qui respecte le mieux la limite de mensualité puis coûte le moins.",
+    "pelYearsAutoPlaceholder": "automatique"
   },
   "loanKind": {
     "bank": "Prêt bancaire",

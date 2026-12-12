@@ -1284,6 +1284,14 @@ describe('automatic PEL duration', () => {
       expect(s0 < s || (s0 === s && c0 <= c)).toBe(true);
     }
   });
+  it('needs no typed duration when the automatic duration is on', () => {
+    const noYears = { ...base(), pelYears: undefined };
+    const off = computeSimulation(noYears, '2026-12-11');
+    expect(off.aids.find((a) => a.id === 'pel_loan')!.eligible).toBeNull(); // duration missing: undecidable
+    const auto = computeSimulation({ ...noYears, pelYearsAuto: true }, '2026-12-11');
+    expect(auto.aids.find((a) => a.id === 'pel_loan')!.eligible).toBe(true);
+    expect(auto.pelAuto).not.toBeNull();
+  });
   it('does nothing when the PEL is not in the plan or the option is off', () => {
     expect(
       computeSimulation({ ...base(), pelYearsAuto: true, selectedAids: [] }, '2026-12-11').pelAuto,

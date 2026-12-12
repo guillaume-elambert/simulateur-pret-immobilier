@@ -76,7 +76,14 @@ export function HouseholdFields({ value, onChange }: FieldsProps) {
   );
 }
 
-export function PelFields({ value, onChange }: FieldsProps) {
+export function PelFields({
+  value,
+  onChange,
+  auto,
+}: FieldsProps & {
+  /** Automatic duration (simulation editor only): the typed duration is then neither editable nor needed. */
+  auto?: { value: boolean | undefined; onChange: (v: boolean | undefined) => void };
+}) {
   const { t } = useTranslation();
   return (
     <>
@@ -91,9 +98,17 @@ export function PelFields({ value, onChange }: FieldsProps) {
         cents={value.pelRightsCents ?? 0}
         onChange={(v) => onChange({ pelRightsCents: v || undefined })}
       />
+      {auto && (
+        <>
+          <TriState label={t('editor.pelYearsAuto')} value={auto.value} onChange={auto.onChange} />
+          <p className="field-hint wide">{t('editor.pelYearsAutoHint')}</p>
+        </>
+      )}
       <NumberField
         label={t('editor.pelYears')}
-        value={value.pelYears}
+        value={auto?.value === true ? undefined : value.pelYears}
+        disabled={auto?.value === true}
+        placeholder={auto?.value === true ? t('editor.pelYearsAutoPlaceholder') : undefined}
         min={2}
         max={15}
         suffix={t('editor.yearsUnit')}

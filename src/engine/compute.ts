@@ -790,12 +790,16 @@ function planScore(c: Computation): [number, number] {
  * Pure entry point. With `pelYearsAuto` the PEL loan duration is the allowed one that gives the best plan: its total
  * interest is fixed by the acquired rights, so a shorter term lends more at the same interest, at a higher payment.
  */
-export function computeSimulation(
+function computeWithSearch(
   sim: SimulationInput,
   date: string,
   ctx: { zone?: Zone | null } = {},
 ): Computation {
-  const first = computeOnce(sim, date, ctx);
+  // With the automatic PEL duration, the typed one is not needed: start from the longest allowed to test eligibility.
+  const pelRange0 = pelYearsRange(date);
+  const withYears =
+    sim.pelYearsAuto && sim.pelYears === undefined && pelRange0 ? { ...sim, pelYears: pelRange0.max } : sim;
+  const first = computeOnce(withYears, date, ctx);
   const chosen = (id: string) => sim.selectedAids === undefined || sim.selectedAids.includes(id);
   const eligible = (c: Computation, id: string) => c.aids.find((a) => a.id === id)?.eligible === true;
   // Searches one duration at a time (PEL first, then Action Logement given the PEL): a joint search would be 14 x 25 plans.
@@ -807,20 +811,29 @@ export function computeSimulation(
     key: 'pelYears' | 'alYears',
   ) => {
     let best: { years: number; c: Computation; score: [number, number] } | null = null;
+    // Candidates are judged on the compared duration that was best so far (cheap), the winner is then computed in full.
+    const bestRow = from.rows.reduce<DurationRow | null>(
+      (b, r) =>
+        !b || r.shortfall < b.shortfall || (r.shortfall === b.shortfall && r.creditCost < b.creditCost)
+          ? r
+          : b,
+      null,
+    );
+    const quick = bestRow ? { comparedYears: [bestRow.years] } : {};
     for (let y = range.max; y >= range.min; y--) {
-      const c = computeOnce({ ...s0, [key]: y }, date, ctx);
+      const c = computeOnce({ ...s0, ...quick, [key]: y }, date, ctx);
       if (!eligible(c, id)) continue;
       const score = planScore(c);
       // Longer terms are tried first and a tie keeps them: the lowest payment.
       if (!best || score[0] < best.score[0] || (score[0] === best.score[0] && score[1] < best.score[1]))
         best = { years: y, c, score };
     }
-    return best
-      ? { years: best.years, c: best.c, sim: { ...s0, [key]: best.years } }
-      : { years: null, c: from, sim: s0 };
+    if (!best) return { years: null, c: from, sim: s0 };
+    const chosenSim = { ...s0, [key]: best.years };
+    return { years: best.years, c: computeOnce(chosenSim, date, ctx), sim: chosenSim };
   };
   let out = first;
-  let cur = sim;
+  let cur = withYears;
   let pelAuto: Computation['pelAuto'] = null;
   let alAuto: Computation['alAuto'] = null;
   const pelRange = pelYearsRange(date);
@@ -837,4 +850,21 @@ export function computeSimulation(
     if (r.years !== null) alAuto = { years: r.years };
   }
   return { ...out, pelAuto, alAuto };
+}
+
+// The result only depends on the arguments, and the pages ask for the same plan many times per render (cards, summary,
+// comparison, results): keep the latest ones. Pure memoisation, nothing is persisted.
+const memo = new Map<string, Computation>();
+export function computeSimulation(
+  sim: SimulationInput,
+  date: string,
+  ctx: { zone?: Zone | null } = {},
+): Computation {
+  const key = JSON.stringify([sim, date, ctx.zone ?? null]);
+  const hit = memo.get(key);
+  if (hit) return hit;
+  const c = computeWithSearch(sim, date, ctx);
+  memo.set(key, c);
+  if (memo.size > 32) memo.delete(memo.keys().next().value as string);
+  return c;
 }
