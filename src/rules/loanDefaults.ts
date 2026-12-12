@@ -24,7 +24,7 @@ export function averageRate(years: number, date: string): LoanDefault {
   };
 }
 
-/** Default borrower insurance rate (percent of the initial capital per year). Always `unverified` for now. */
+/** Default borrower insurance rate (percent of the initial capital per year). Secondary: no official average exists. */
 export function defaultInsuranceRate(date: string): LoanDefault {
   const v = getRuleVersion(INSURANCE, date);
   if (!v) return { value: null, confidence: 'unverified', sourceUrl: null };

@@ -10,16 +10,27 @@
       "validFrom": "2026-12-12",
       "validTo": null,
       "verifiedAt": "2026-12-12",
-      "confidence": "unverified",
+      "confidence": "secondary",
       "sources": [
         {
-          "title": "Selectra : taux moyens d'assurance emprunteur par profil (source non officielle, recoupement : 0,15 % pour 25-35 ans, 2,09 % au-delà de 60 ans)",
+          "title": "Meilleurtaux : taux moyens indicatifs d'assurance de prêt immobilier en 2026 (non-fumeur : 25 ans 0,10 %, 35 ans 0,13 %, 45 ans 0,24 %, 55 ans 0,47 %)",
+          "url": "https://www.meilleurtaux.com/assurance-de-pret/le-guide-de-l-assurance-de-pret/taux-assurance-pret-immobilier.html",
+          "retrievedAt": "2026-12-12"
+        },
+        {
+          "title": "Macif : taux moyen d'assurance emprunteur, tarifs constatés par Securimut en 2025 (moins de 35 ans 0,10 % à 0,40 % ; 35-50 ans 0,20 % à 0,60 % ; 50-60 ans jusqu'à 0,90 %)",
+          "url": "https://www.macif.fr/assurance/particuliers/assurance-habitation-et-vie-quotidienne/garantie-emprunteur/taux-assurance-pret-immobilier",
+          "retrievedAt": "2026-12-12"
+        },
+        {
+          "title": "Selectra : taux moyens d'assurance emprunteur par profil (25-35 ans 0,15 %, plus de 60 ans 2,09 %)",
           "url": "https://selectra.info/assurance/assurance-emprunteur/taux",
           "retrievedAt": "2026-12-12"
         }
       ],
       "notes": [
-        "NON VÉRIFIÉ. Aucune source officielle d'un taux moyen unique n'a été trouvée : le taux dépend surtout de l'âge et du profil de l'emprunteur (de 0,15 % à plus de 2 % du capital emprunté par an selon Selectra). 0,30 % est un ordre de grandeur de départ pour un emprunteur de moins de 40 ans, sans source officielle. À remplacer par le taux du contrat d'assurance."
+        "Aucune source officielle d'un taux moyen d'assurance emprunteur n'a été trouvée (rapports du CCSF 2026 non exploités) ; il n'existe pas non plus d'API publique sans clé qui le donne. Valeur de départ « secondaire » : trois sources non officielles concordantes sur l'ordre de grandeur.",
+        "Le taux dépend surtout de l'âge, du profil et du type de contrat (délégation ou contrat de la banque, plutôt autour de 0,35 % selon un comparateur) : de 0,10 % à moins de 0,50 % avant 55 ans, plus de 1 % après 60 ans. 0,30 % du capital initial par an est le milieu de la fourchette courante pour un emprunteur de 30 à 45 ans ; à remplacer par le taux du contrat."
       ],
       "parameters": {
         "annualPercentOfCapital": "0.30"

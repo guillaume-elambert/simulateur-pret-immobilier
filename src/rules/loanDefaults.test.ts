@@ -17,9 +17,9 @@ describe('average loan rate by term (Banque de France, 3e trimestre 2026)', () =
 });
 
 describe('default borrower insurance rate', () => {
-  it('is flagged unverified', () => {
+  it('is a secondary value (no official source), sourced from three non-official pages', () => {
     const d = defaultInsuranceRate('2026-12-12');
     expect(d.value).toBe(0.3);
-    expect(d.confidence).toBe('unverified');
+    expect(d.confidence).toBe('secondary');
   });
 });

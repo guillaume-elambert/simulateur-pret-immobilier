@@ -217,7 +217,7 @@
     "shareOver": "Above 100 %, the last shares are cut.",
     "comparedHint": "The compared durations apply to the longest of the loans whose amount is worked out (it keeps its rate); the others keep their term. The plan as entered is always shown.",
     "rateHint": "Indicative average rate for this term: {{rate}} % (average effective rate, Banque de France, Q3 2026). Replace it with your bank's offer.",
-    "insuranceHint": "Unverified starting value (the rate mostly depends on age). Replace it with your contract's rate."
+    "insuranceHint": "Indicative average (the rate mostly depends on age: 0.10 % to under 0.50 % before 55 according to Meilleurtaux, Securimut and Selectra). Non-official source: replace it with your contract's rate."
   },
   "loanKind": {
     "bank": "Bank loan",
