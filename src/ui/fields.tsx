@@ -17,6 +17,7 @@ import {
   TextField,
   ToggleGroup,
   TriState,
+  Hint,
 } from './kit';
 import { alMaxYears } from '../rules/actionLogement';
 import { pelYearsRange } from '../rules/pel';
@@ -218,7 +219,7 @@ export function FinancingCostFields({ value, onChange }: FieldsProps) {
         onChange={(v) => onChange({ brokerFeeCents: v || undefined })}
       />
       {hints && (
-        <p className="field-hint wide">
+        <Hint wide>
           {t('editor.finCostsHints', {
             app: eur(hints.applicationFeeAverageCents),
             basis: eur(hints.applicationFeeAverageBasisCents),
@@ -226,7 +227,7 @@ export function FinancingCostFields({ value, onChange }: FieldsProps) {
             max: eur(hints.brokerFlatMaxCents),
             confidence: hints.confidence,
           })}
-        </p>
+        </Hint>
       )}
     </>
   );
@@ -360,13 +361,13 @@ export function LoansFields({
           </Card>
         );
       })}
-      {remaining >= 2 && <p className="field-hint wide">{t('editor.splitHint')}</p>}
-      {sizedLoans >= 2 && <p className="field-hint wide">{t('editor.comparedHint')}</p>}
+      {remaining >= 2 && <Hint wide>{t('editor.splitHint')}</Hint>}
+      {sizedLoans >= 2 && <Hint wide>{t('editor.comparedHint')}</Hint>}
       {shareTotal > 0 && (
-        <p className="field-hint wide">
+        <Hint wide>
           {t('editor.shareTotal', { total: shareTotal })}
           {shareTotal > 100 ? ` ${t('editor.shareOver')}` : ''}
-        </p>
+        </Hint>
       )}
       <div className="wide">
         <Button

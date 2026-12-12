@@ -8,6 +8,8 @@ export function Card({
   as: Tag = 'div',
   flush,
   subtle,
+  title,
+  note,
   className,
   children,
   ...rest
@@ -15,12 +17,17 @@ export function Card({
   as?: 'div' | 'section' | 'li' | 'aside' | 'figure';
   flush?: boolean;
   subtle?: boolean;
+  /** Heading (h3) of the card, and an optional explanatory note under it. */
+  title?: ReactNode;
+  note?: ReactNode;
   className?: string;
   children: ReactNode;
   'aria-label'?: string;
 }) {
   return (
     <Tag className={cx('card', flush && 'flush', subtle && 'subtle', className)} {...rest}>
+      {title && <h3>{title}</h3>}
+      {note && <p className="note">{note}</p>}
       {children}
     </Tag>
   );
@@ -103,7 +110,7 @@ export function PageHeader({
           </nav>
         )}
         <h1>{title}</h1>
-        {subtitle && <p className="muted">{subtitle}</p>}
+        {subtitle && <p className="note">{subtitle}</p>}
       </div>
       {actions && <div className="row wrap">{actions}</div>}
     </header>
@@ -257,4 +264,51 @@ export function toneOf(id: string): number {
   let h = 0;
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return h % 5;
+}
+
+/** A data table in its card: scrolls horizontally on small screens. `className` styles the table itself. */
+export function DataTable({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <Card flush className="table-scroll">
+      <table className={cx('table', className)}>{children}</table>
+    </Card>
+  );
+}
+
+/** Vertical rhythm: children separated by the standard gap. */
+export function Stack({ gap, children }: { gap?: 'tight'; children: ReactNode }) {
+  return <div className={cx('stack', gap === 'tight' && 'tight')}>{children}</div>;
+}
+
+/** A key/value table in its own card (fees, financing costs, recap). */
+export function KeyValueCard({ rows }: { rows: Row[] }) {
+  return (
+    <Card flush>
+      <KeyValueTable rows={rows} />
+    </Card>
+  );
+}
+
+/** Title of a block of a page (h2), the same everywhere. */
+export function SectionTitle({ children }: { children: ReactNode }) {
+  return <h2>{children}</h2>;
+}
+
+/** Nothing to show yet: a title, a sentence and the next action. */
+export function EmptyState({
+  title,
+  text,
+  action,
+}: {
+  title?: ReactNode;
+  text: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <Card className="empty">
+      {title && <h2>{title}</h2>}
+      <p className="note">{text}</p>
+      {action && <div className="empty-action">{action}</div>}
+    </Card>
+  );
 }

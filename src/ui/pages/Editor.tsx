@@ -33,6 +33,9 @@ import {
   ToggleGroup,
   TriState,
   AutoToggle,
+  Hint,
+  SubTitle,
+  Note,
 } from '../kit';
 
 const YEARS = [10, 15, 20, 25, 30];
@@ -129,7 +132,7 @@ export function Editor({ id }: { id: string }) {
 
   // Automatic durations run dozens of plans: the summary follows the typing without blocking it.
   const deferred = useDeferredValue(data);
-  if (data === undefined) return <p className="muted">{t('home.loading')}</p>;
+  if (data === undefined) return <Note>{t('home.loading')}</Note>;
   if (data === null)
     return (
       <p>
@@ -305,7 +308,7 @@ export function Editor({ id }: { id: string }) {
 
           <Section {...step(3)} title={t('editor.s3')}>
             <HouseholdFields value={data} onChange={update} />
-            <p className="field-hint wide">{t('editor.householdSoon')}</p>
+            <Hint wide>{t('editor.householdSoon')}</Hint>
           </Section>
 
           <Section {...step(4)} title={t('editor.s4')}>
@@ -321,17 +324,17 @@ export function Editor({ id }: { id: string }) {
               options={YEARS.map((y) => ({ value: String(y), label: t('chart.years', { n: y }) }))}
               onChange={(v) => update({ comparedYears: v.map(Number).sort((a, b) => a - b) })}
             />
-            <h3 className="sub-title">{t('editor.loans')}</h3>
+            <SubTitle>{t('editor.loans')}</SubTitle>
             <LoansFields loans={data.loans} onChange={(loans) => update({ loans })} />
-            <h3 className="sub-title">{t('editor.targetTitle')}</h3>
+            <SubTitle>{t('editor.targetTitle')}</SubTitle>
             <TargetMonthlyFields value={data} onChange={(targetMonthly) => update({ targetMonthly })} />
             <TriState
               label={t('editor.smoothDeferral')}
               value={data.smoothDeferral}
               onChange={(v) => update({ smoothDeferral: v })}
             />
-            <p className="field-hint wide">{t('editor.smoothDeferralHint')}</p>
-            <h3 className="sub-title">{t('editor.finCostsTitle')}</h3>
+            <Hint wide>{t('editor.smoothDeferralHint')}</Hint>
+            <SubTitle>{t('editor.finCostsTitle')}</SubTitle>
             <FinancingCostFields value={data} onChange={update} />
             <MoneyField
               label={t('editor.guaranteeOverride')}
@@ -341,18 +344,18 @@ export function Editor({ id }: { id: string }) {
           </Section>
 
           <Section {...step(5)} title={t('editor.s5')}>
-            <p className="field-hint wide">{t('editor.aidsIntro')}</p>
+            <Hint wide>{t('editor.aidsIntro')}</Hint>
             {data.usage !== 'primary' ? (
-              <p className="field-hint wide">{t('editor.aidsPrimaryOnly')}</p>
+              <Hint wide>{t('editor.aidsPrimaryOnly')}</Hint>
             ) : (
               <>
-                <h3 className="sub-title">{t('editor.pelTitle')}</h3>
+                <SubTitle>{t('editor.pelTitle')}</SubTitle>
                 <PelFields value={data} onChange={update} withAuto />
-                <h3 className="sub-title">{t('editor.alTitle')}</h3>
+                <SubTitle>{t('editor.alTitle')}</SubTitle>
                 <AlYearsField value={data} onChange={update} />
                 {data.worksCents > 0 && (
                   <>
-                    <h3 className="sub-title">{t('editor.alwTitle')}</h3>
+                    <SubTitle>{t('editor.alwTitle')}</SubTitle>
                     <TriState
                       label={t('editor.alwEligible')}
                       value={data.alWorksEligible}
@@ -366,7 +369,7 @@ export function Editor({ id }: { id: string }) {
                       suffix={t('editor.yearsUnit')}
                       onChange={(v) => update({ alWorksYears: v })}
                     />
-                    <h3 className="sub-title">{t('editor.ecoTitle')}</h3>
+                    <SubTitle>{t('editor.ecoTitle')}</SubTitle>
                     <SelectField
                       label={t('editor.ecoCategory')}
                       value={data.ecoWorksCategory ?? ''}
@@ -405,7 +408,7 @@ export function Editor({ id }: { id: string }) {
                         onChange={(v) => update({ ecoGlobalConditionsMet: v })}
                       />
                     )}
-                    <h3 className="sub-title">{t('editor.mprTitle')}</h3>
+                    <SubTitle>{t('editor.mprTitle')}</SubTitle>
                     <MoneyField
                       label={t('editor.mprWorks')}
                       cents={data.mprWorksHtCents ?? 0}
@@ -464,9 +467,7 @@ export function Editor({ id }: { id: string }) {
             ]}
           />
           {c.financingCosts.total > 0 && (
-            <p className="field-hint">
-              {t('editor.includesFinCosts', { amount: eur(c.financingCosts.total) })}
-            </p>
+            <Hint>{t('editor.includesFinCosts', { amount: eur(c.financingCosts.total) })}</Hint>
           )}
           <div className="row between">
             <span className="kicker">{t('editor.toFinance')}</span>
@@ -478,12 +479,12 @@ export function Editor({ id }: { id: string }) {
                 <p className="kicker">{t('editor.monthlyEstimate', { n: row.years })}</p>
                 <p>
                   <strong className="big num">{eur(row.peakMonthlyWithInsurance)}</strong>{' '}
-                  <span className="muted">{t('editor.perMonth')}</span>
+                  <Note as="span">{t('editor.perMonth')}</Note>
                 </p>
-                <p className="field-hint">{t('editor.insuranceIncluded')}</p>
+                <Hint>{t('editor.insuranceIncluded')}</Hint>
               </>
             ) : (
-              <p className="field-hint">{t('editor.noLoanYet')}</p>
+              <Hint>{t('editor.noLoanYet')}</Hint>
             )}
           </div>
           {c.uncoveredNeed > 0 && (
@@ -497,11 +498,11 @@ export function Editor({ id }: { id: string }) {
           <Button variant="primary" block href={href.results(id)}>
             {t('editor.fullAnalysis')}
           </Button>
-          <p className="field-hint">{t('calc', { date: today })}</p>
+          <Hint>{t('calc', { date: today })}</Hint>
         </Card>
         <Card subtle>
           <p className="row">
-            <Icon name="shield" /> <span className="field-hint">{t('editor.privacy')}</span>
+            <Icon name="shield" /> <Hint as="span">{t('editor.privacy')}</Hint>
           </p>
         </Card>
       </aside>

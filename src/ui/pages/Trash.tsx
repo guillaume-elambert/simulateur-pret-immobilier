@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StoredSimulation } from '../../domain/simulation';
+import { href } from '../router';
 import { adapter } from '../store';
-import { Button, Card, PageHeader } from '../kit';
+import { Button, Card, EmptyState, Note, PageHeader } from '../kit';
 
 export function Trash() {
   const { t, i18n } = useTranslation();
@@ -15,22 +16,21 @@ export function Trash() {
   };
   return (
     <section>
-      <PageHeader title={t('trash.title')} />
-      {items === null && <p className="muted">{t('home.loading')}</p>}
-      {items?.length === 0 && (
-        <Card className="empty">
-          <p className="muted">{t('trash.empty')}</p>
-        </Card>
-      )}
+      <PageHeader
+        breadcrumb={[{ label: t('nav.home'), href: href.home() }, { label: t('trash.title') }]}
+        title={t('trash.title')}
+      />
+      {items === null && <Note>{t('home.loading')}</Note>}
+      {items?.length === 0 && <EmptyState text={t('trash.empty')} />}
       <ul className="grid cards">
         {items?.map((s) => (
           <Card as="li" key={s.id} className="sim-card">
             <h3>{s.data.name}</h3>
-            <p className="muted">
+            <Note>
               {t('trash.deletedOn', {
                 date: s.deletedAt ? new Intl.DateTimeFormat(i18n.language).format(new Date(s.deletedAt)) : '',
               })}
-            </p>
+            </Note>
             <div>
               <Button onClick={() => void restore(s)}>{t('trash.restore')}</Button>
             </div>

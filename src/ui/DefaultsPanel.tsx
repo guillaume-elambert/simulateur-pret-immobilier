@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_KEYS, SharedDefaultsSchema, type SharedDefaults } from '../domain/defaults';
-import { Button, Icon, MoneyField, ToggleGroup } from './kit';
+import { Button, Icon, MoneyField, ToggleGroup, Hint, SubTitle, Note } from './kit';
 import { FinancingCostFields, HouseholdFields, LoansFields, PelFields, TargetMonthlyFields } from './fields';
 import { useDefaults } from './store';
 
@@ -29,17 +29,15 @@ export function DefaultsPanel() {
           <Icon name="coins" />
           <strong>{t('defaults.title')}</strong>
         </span>
-        <span className="muted stat-sub">
-          {filled > 0 ? t('defaults.filled', { count: filled }) : t('defaults.empty')}
-        </span>
+        <Note as="span">{filled > 0 ? t('defaults.filled', { count: filled }) : t('defaults.empty')}</Note>
       </summary>
       <div className="defaults-body">
-        <p className="field-hint">{t('defaults.intro')}</p>
-        <h3 className="sub-title">{t('editor.s3')}</h3>
+        <Hint>{t('defaults.intro')}</Hint>
+        <SubTitle>{t('editor.s3')}</SubTitle>
         <div className="form-grid">
           <HouseholdFields value={defaults} onChange={set} />
         </div>
-        <h3 className="sub-title">{t('editor.s4')}</h3>
+        <SubTitle>{t('editor.s4')}</SubTitle>
         <div className="form-grid">
           <MoneyField
             label={t('editor.contribution')}
@@ -56,23 +54,23 @@ export function DefaultsPanel() {
             }
           />
         </div>
-        <h3 className="sub-title">{t('editor.loans')}</h3>
-        <p className="field-hint">{t('defaults.loansHint')}</p>
+        <SubTitle>{t('editor.loans')}</SubTitle>
+        <Hint>{t('defaults.loansHint')}</Hint>
         <div className="form-grid">
           <LoansFields
             loans={defaults.loans ?? []}
             onChange={(loans) => set({ loans: loans.length ? loans : undefined })}
           />
         </div>
-        <h3 className="sub-title">{t('editor.targetTitle')}</h3>
+        <SubTitle>{t('editor.targetTitle')}</SubTitle>
         <div className="form-grid">
           <TargetMonthlyFields value={defaults} onChange={(targetMonthly) => set({ targetMonthly })} />
         </div>
-        <h3 className="sub-title">{t('editor.finCostsTitle')}</h3>
+        <SubTitle>{t('editor.finCostsTitle')}</SubTitle>
         <div className="form-grid">
           <FinancingCostFields value={defaults} onChange={set} />
         </div>
-        <h3 className="sub-title">{t('editor.pelTitle')}</h3>
+        <SubTitle>{t('editor.pelTitle')}</SubTitle>
         <div className="form-grid">
           <PelFields value={defaults} onChange={set} />
         </div>

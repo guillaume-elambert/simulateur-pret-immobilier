@@ -22,6 +22,12 @@ export {
   Stepper,
   KeyValueTable,
   Menu,
+  DataTable,
+  KeyValueCard,
+  SectionTitle,
+  EmptyState,
+  Stack,
   toneOf,
   type Row,
 } from './layout';
+export { Hint, Note, SubTitle } from './text';

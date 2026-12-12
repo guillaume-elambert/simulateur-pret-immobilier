@@ -6,7 +6,7 @@ import { formatEuros } from '../money';
 import { useCommunes } from '../../geo/snapshot';
 import { zoneLabel } from '../CommunePicker';
 import { computeFor, headlineRow } from '../summary';
-import { Badge, Button, Card, Icon, Menu, PageHeader, Stat, toneOf } from '../kit';
+import { Badge, Button, Card, EmptyState, Icon, Menu, Note, PageHeader, Stat, toneOf } from '../kit';
 import { DefaultsPanel } from '../DefaultsPanel';
 import type { StoredSimulation } from '../../domain/simulation';
 import type { Index } from '../../geo/search';
@@ -62,17 +62,17 @@ export function Home() {
         }
       />
       <DefaultsPanel />
-      {items === null && <p className="muted">{t('home.loading')}</p>}
+      {items === null && <Note>{t('home.loading')}</Note>}
       {items?.length === 0 && (
-        <Card className="empty">
-          <h2>{t('home.emptyTitle')}</h2>
-          <p className="muted">{t('home.emptyText')}</p>
-          <p>
+        <EmptyState
+          title={t('home.emptyTitle')}
+          text={t('home.emptyText')}
+          action={
             <Button variant="primary" icon="plus" onClick={() => void create()}>
               {t('home.start')}
             </Button>
-          </p>
-        </Card>
+          }
+        />
       )}
       <ul className="grid cards">
         {items?.map((s) => {
@@ -114,7 +114,7 @@ export function Home() {
                 />
               </div>
               <div className="row between">
-                <span className="muted stat-sub">{t('home.computedOn', { date: today })}</span>
+                <Note as="span">{t('home.computedOn', { date: today })}</Note>
                 <a href={href.results(s.id)}>
                   {t('results.title')} <Icon name="chevronRight" size={14} />
                 </a>

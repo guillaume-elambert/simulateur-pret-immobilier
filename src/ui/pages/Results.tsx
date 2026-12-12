@@ -20,12 +20,14 @@ import {
   Button,
   Switch,
   Card,
-  Icon,
-  KeyValueTable,
+  KeyValueCard,
+  SectionTitle,
   Notice,
   PageHeader,
   Stat,
   ToggleGroup,
+  DataTable,
+  Note,
 } from '../kit';
 
 export function Results({ id }: { id: string }) {
@@ -51,7 +53,7 @@ export function Results({ id }: { id: string }) {
     });
   };
   const saveAids = (next: string[] | undefined) => save({ selectedAids: next });
-  if (data === undefined) return <p className="muted">{t('home.loading')}</p>;
+  if (data === undefined) return <Note>{t('home.loading')}</Note>;
   if (data === null)
     return (
       <p>
@@ -186,11 +188,9 @@ export function Results({ id }: { id: string }) {
             </p>
           )}
           {c.postWorksMonthly > 0 && (
-            <p className="stat-sub">{t('results.worksLoanMonthly', { amount: eur(c.postWorksMonthly) })}</p>
+            <Note>{t('results.worksLoanMonthly', { amount: eur(c.postWorksMonthly) })}</Note>
           )}
-          {c.cashAdvance > 0 && (
-            <p className="stat-sub">{t('results.cashAdvance', { amount: eur(c.cashAdvance) })}</p>
-          )}
+          {c.cashAdvance > 0 && <Note>{t('results.cashAdvance', { amount: eur(c.cashAdvance) })}</Note>}
         </Card>
         <Card>
           <Stat
@@ -198,7 +198,7 @@ export function Results({ id }: { id: string }) {
             value={last ? eur(last.creditCost) : tbc}
             sub={last ? t('results.creditSub', { n: last.years }) : t('results.noLoanRows')}
           />
-          <p className="stat-sub">{t('results.creditIncludes')}</p>
+          <Note>{t('results.creditIncludes')}</Note>
         </Card>
       </div>
 
@@ -221,19 +221,18 @@ export function Results({ id }: { id: string }) {
 
       {c.fees && (
         <>
-          <h2>{t(c.fees.partial ? 'results.feesTitleNew' : 'results.feesTitle')}</h2>
-          <Card flush>
-            <KeyValueTable
-              rows={[
-                { label: t('results.emoluments'), value: c.fees.partial ? tbc : eur(c.fees.emolumentsHt) },
-                { label: t('results.vat'), value: c.fees.partial ? tbc : eur(c.fees.vat) },
-                { label: t('results.csi'), value: eur(c.fees.csi) },
-                { label: t('results.dmto'), value: eur(c.fees.dmto) },
-                { label: t('results.formalities'), value: c.fees.partial ? tbc : eur(c.fees.formalities) },
-                { label: t('results.total'), value: eur(c.fees.total), strong: true },
-              ]}
-            />
-          </Card>
+          <SectionTitle>{t(c.fees.partial ? 'results.feesTitleNew' : 'results.feesTitle')}</SectionTitle>
+          <KeyValueCard
+            rows={[
+              { label: t('results.emoluments'), value: c.fees.partial ? tbc : eur(c.fees.emolumentsHt) },
+              { label: t('results.vat'), value: c.fees.partial ? tbc : eur(c.fees.vat) },
+              { label: t('results.csi'), value: eur(c.fees.csi) },
+              { label: t('results.dmto'), value: eur(c.fees.dmto) },
+              { label: t('results.formalities'), value: c.fees.partial ? tbc : eur(c.fees.formalities) },
+              { label: t('results.total'), value: eur(c.fees.total), strong: true },
+            ]}
+          />
+
           {c.fees.warnings.map((w) => (
             <Notice key={w} tone="warn">
               {w.startsWith('special_regime')
@@ -245,7 +244,7 @@ export function Results({ id }: { id: string }) {
                     : t('results.warnFlat')}
             </Notice>
           ))}
-          <p className="muted stat-sub">
+          <Note>
             {c.fees.confidence !== 'official' && <Badge tone="amber">{c.fees.confidence}</Badge>}{' '}
             {t('results.sourcesFees')} :{' '}
             {c.fees.sources.map((x, i) => (
@@ -256,254 +255,246 @@ export function Results({ id }: { id: string }) {
                 </a>
               </span>
             ))}
-          </p>
+          </Note>
         </>
       )}
 
-      <h2>{t('results.finCosts')}</h2>
-      <Card flush>
-        <KeyValueTable
-          rows={[
-            {
-              label: t('results.finGuarantee'),
-              detail: g.manual ? (
-                t('results.finGuaranteeManual')
-              ) : g.kind === null ? (
-                <Badge tone="amber">{t('results.finGuaranteeUnset')}</Badge>
-              ) : g.ratePercent === null ? (
-                <Badge tone="amber">{t('results.finGuaranteeTbc')}</Badge>
-              ) : g.kind === 'none' ? (
-                t('editor.guarantee.none')
-              ) : (
-                <>
-                  {t('results.finGuaranteeEstimate', {
-                    kind: t(`editor.guarantee.${g.kind}`),
-                    rate: nf.format(g.ratePercent),
-                    base: eur(g.base),
-                  })}{' '}
-                  <Badge tone="amber">{g.confidence}</Badge>
-                </>
-              ),
-              value: eur(g.amount),
-            },
-            { label: t('results.finApplication'), value: eur(c.financingCosts.application) },
-            { label: t('results.finBroker'), value: eur(c.financingCosts.broker) },
-            { label: t('results.finTotal'), value: eur(c.financingCosts.total), strong: true },
-          ]}
-        />
-      </Card>
-      <p className="muted stat-sub">{t('results.finNote')}</p>
+      <SectionTitle>{t('results.finCosts')}</SectionTitle>
+      <KeyValueCard
+        rows={[
+          {
+            label: t('results.finGuarantee'),
+            detail: g.manual ? (
+              t('results.finGuaranteeManual')
+            ) : g.kind === null ? (
+              <Badge tone="amber">{t('results.finGuaranteeUnset')}</Badge>
+            ) : g.ratePercent === null ? (
+              <Badge tone="amber">{t('results.finGuaranteeTbc')}</Badge>
+            ) : g.kind === 'none' ? (
+              t('editor.guarantee.none')
+            ) : (
+              <>
+                {t('results.finGuaranteeEstimate', {
+                  kind: t(`editor.guarantee.${g.kind}`),
+                  rate: nf.format(g.ratePercent),
+                  base: eur(g.base),
+                })}{' '}
+                <Badge tone="amber">{g.confidence}</Badge>
+              </>
+            ),
+            value: eur(g.amount),
+          },
+          { label: t('results.finApplication'), value: eur(c.financingCosts.application) },
+          { label: t('results.finBroker'), value: eur(c.financingCosts.broker) },
+          { label: t('results.finTotal'), value: eur(c.financingCosts.total), strong: true },
+        ]}
+      />
 
-      <h2>{t('results.aids')}</h2>
-      <Card flush className="table-scroll">
-        <table className="table aid-table">
-          <thead>
+      <Note>{t('results.finNote')}</Note>
+
+      <SectionTitle>{t('results.aids')}</SectionTitle>
+      <DataTable className="aid-table">
+        <thead>
+          <tr>
+            <th>{t('results.aidName')}</th>
+            <th>{t('results.aidStatus')}</th>
+            <th className="num">{t('results.aidAmount')}</th>
+          </tr>
+        </thead>
+        {c.aids.map((a) => (
+          <tbody key={a.id}>
             <tr>
-              <th>{t('results.aidName')}</th>
-              <th>{t('results.aidStatus')}</th>
-              <th className="num">{t('results.aidAmount')}</th>
-            </tr>
-          </thead>
-          {c.aids.map((a) => (
-            <tbody key={a.id}>
-              <tr>
-                <td>
-                  <strong>{t(`aid.name.${a.id}`)}</strong>
-                  <div className="muted stat-sub">{kind(a.id)}</div>
-                  {a.id === 'al_pret_accession' && a.eligible === true && (
-                    <>
-                      <AutoYears
-                        label={t('editor.alYears')}
-                        auto={data.alYearsAuto}
-                        years={data.alYears}
-                        min={1}
-                        max={alMaxYears(iso) ?? 25}
-                        placeholder={String(alMaxYears(iso) ?? 25)}
-                        onChange={(v) => save({ alYearsAuto: v.auto, alYears: v.years })}
-                      />
-                      {c.alAuto && (
-                        <div className="muted stat-sub">
-                          {t('results.pelAutoNote', { years: t('chart.years', { n: c.alAuto.years }) })}
-                        </div>
-                      )}
-                    </>
-                  )}
-                  {a.id === 'pel_loan' && a.eligible === true && (
-                    <>
-                      <AutoYears
-                        label={t('editor.pelYears')}
-                        auto={data.pelYearsAuto}
-                        years={data.pelYears}
-                        min={pelYearsRange(iso)?.min ?? 2}
-                        max={pelYearsRange(iso)?.max ?? 15}
-                        onChange={(v) => save({ pelYearsAuto: v.auto, pelYears: v.years })}
-                      />
-                      {c.pelAuto && (
-                        <div className="muted stat-sub">
-                          {t('results.pelAutoNote', { years: t('chart.years', { n: c.pelAuto.years }) })}
-                        </div>
-                      )}
-                    </>
-                  )}
-                  {a.eligible === true && (
-                    <Switch
-                      label={t('results.inPlan')}
-                      checked={data.selectedAids === undefined || data.selectedAids.includes(a.id)}
-                      onChange={(on) => {
-                        const current =
-                          data.selectedAids ?? c.aids.filter((x) => x.eligible === true).map((x) => x.id);
-                        saveAids(on ? [...new Set([...current, a.id])] : current.filter((x) => x !== a.id));
-                      }}
+              <td>
+                <strong>{t(`aid.name.${a.id}`)}</strong>
+                <Note as="div">{kind(a.id)}</Note>
+                {a.id === 'al_pret_accession' && a.eligible === true && (
+                  <>
+                    <AutoYears
+                      label={t('editor.alYears')}
+                      auto={data.alYearsAuto}
+                      years={data.alYears}
+                      min={1}
+                      max={alMaxYears(iso) ?? 25}
+                      placeholder={String(alMaxYears(iso) ?? 25)}
+                      onChange={(v) => save({ alYearsAuto: v.auto, alYears: v.years })}
                     />
-                  )}
-                </td>
-                <td>
-                  {a.eligible === true && (
-                    <Badge tone="sage" icon="check">
-                      {t('results.eligible')}
-                    </Badge>
-                  )}
-                  {a.eligible === false && <Badge>{t('results.notEligible')}</Badge>}
-                  {a.eligible === null && (
-                    <Badge tone="amber" icon="alert">
-                      {t('results.tbcStatus')}
-                    </Badge>
-                  )}
-                </td>
-                <td className="num">{a.amount === null ? tbc : eur(a.amount)}</td>
-              </tr>
-              <tr>
-                <td colSpan={3} className="explain-cell">
-                  <details>
-                    <summary>{t('results.why')}</summary>
-                    <ul className="explain">
-                      {a.reasons.map((r, i) => (
-                        <li key={`r${i}`}>{t(`aid.${r.code}`, localized(r.params))}</li>
-                      ))}
-                      {a.steps.map((s, i) => (
-                        <li key={`s${i}`} className="muted">
-                          {t(`aid.${s.code}`, localized(s.params))}
-                        </li>
-                      ))}
-                      <li className="muted stat-sub">
-                        {t('results.sourcesFees')} ({a.confidence}) :{' '}
-                        {a.sources.map((x, i) => (
-                          <span key={x.url}>
-                            {i > 0 && ' · '}
-                            <a href={x.url} rel="noreferrer" target="_blank">
-                              {x.title.slice(0, 50)}
-                            </a>
-                          </span>
-                        ))}
+                    {c.alAuto && (
+                      <Note as="div">
+                        {t('results.pelAutoNote', { years: t('chart.years', { n: c.alAuto.years }) })}
+                      </Note>
+                    )}
+                  </>
+                )}
+                {a.id === 'pel_loan' && a.eligible === true && (
+                  <>
+                    <AutoYears
+                      label={t('editor.pelYears')}
+                      auto={data.pelYearsAuto}
+                      years={data.pelYears}
+                      min={pelYearsRange(iso)?.min ?? 2}
+                      max={pelYearsRange(iso)?.max ?? 15}
+                      onChange={(v) => save({ pelYearsAuto: v.auto, pelYears: v.years })}
+                    />
+                    {c.pelAuto && (
+                      <Note as="div">
+                        {t('results.pelAutoNote', { years: t('chart.years', { n: c.pelAuto.years }) })}
+                      </Note>
+                    )}
+                  </>
+                )}
+                {a.eligible === true && (
+                  <Switch
+                    label={t('results.inPlan')}
+                    checked={data.selectedAids === undefined || data.selectedAids.includes(a.id)}
+                    onChange={(on) => {
+                      const current =
+                        data.selectedAids ?? c.aids.filter((x) => x.eligible === true).map((x) => x.id);
+                      saveAids(on ? [...new Set([...current, a.id])] : current.filter((x) => x !== a.id));
+                    }}
+                  />
+                )}
+              </td>
+              <td>
+                {a.eligible === true && (
+                  <Badge tone="sage" icon="check">
+                    {t('results.eligible')}
+                  </Badge>
+                )}
+                {a.eligible === false && <Badge>{t('results.notEligible')}</Badge>}
+                {a.eligible === null && (
+                  <Badge tone="amber" icon="alert">
+                    {t('results.tbcStatus')}
+                  </Badge>
+                )}
+              </td>
+              <td className="num">{a.amount === null ? tbc : eur(a.amount)}</td>
+            </tr>
+            <tr>
+              <td colSpan={3} className="explain-cell">
+                <details>
+                  <summary>{t('results.why')}</summary>
+                  <ul className="explain">
+                    {a.reasons.map((r, i) => (
+                      <li key={`r${i}`}>{t(`aid.${r.code}`, localized(r.params))}</li>
+                    ))}
+                    {a.steps.map((s, i) => (
+                      <li key={`s${i}`} className="muted">
+                        {t(`aid.${s.code}`, localized(s.params))}
                       </li>
-                    </ul>
-                  </details>
-                </td>
-              </tr>
-            </tbody>
-          ))}
-        </table>
-      </Card>
-      <p className="muted stat-sub">
+                    ))}
+                    <li className="muted stat-sub">
+                      {t('results.sourcesFees')} ({a.confidence}) :{' '}
+                      {a.sources.map((x, i) => (
+                        <span key={x.url}>
+                          {i > 0 && ' · '}
+                          <a href={x.url} rel="noreferrer" target="_blank">
+                            {x.title.slice(0, 50)}
+                          </a>
+                        </span>
+                      ))}
+                    </li>
+                  </ul>
+                </details>
+              </td>
+            </tr>
+          </tbody>
+        ))}
+      </DataTable>
+      <Note>
         {data.selectedAids === undefined ? t('results.aidsAuto') : t('results.aidsManual')}{' '}
         {data.selectedAids !== undefined && (
           <Button variant="ghost" onClick={() => saveAids(undefined)}>
             {t('results.aidsReset')}
           </Button>
         )}
-      </p>
-      <p className="muted stat-sub">{t('results.sources')}</p>
+      </Note>
+      <Note>{t('results.sources')}</Note>
 
-      <h2>{t('results.comparison')}</h2>
+      <SectionTitle>{t('results.comparison')}</SectionTitle>
       {c.rows.length === 0 ? (
-        <p className="muted">{t('results.noLoanRows')}</p>
+        <Note>{t('results.noLoanRows')}</Note>
       ) : (
-        <Card flush className="table-scroll">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>{t('results.duration')}</th>
-                <th className="num">{t('results.monthly')}</th>
-                <th className="num">{t('results.withIns')}</th>
-                <th className="num">{t('results.interestCol')}</th>
-                <th className="num">{t('results.insuranceCol')}</th>
-                <th className="num">{t('results.taeg')}</th>
-                <th>{t('results.debt')}</th>
+        <DataTable>
+          <thead>
+            <tr>
+              <th>{t('results.duration')}</th>
+              <th className="num">{t('results.monthly')}</th>
+              <th className="num">{t('results.withIns')}</th>
+              <th className="num">{t('results.interestCol')}</th>
+              <th className="num">{t('results.insuranceCol')}</th>
+              <th className="num">{t('results.taeg')}</th>
+              <th>{t('results.debt')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {c.rows.map((r) => (
+              <tr key={r.years} className={optimal === r ? 'highlight' : undefined}>
+                <td>
+                  <strong>{t('chart.years', { n: r.years })}</strong>
+                  {optimal === r && (
+                    <>
+                      {' '}
+                      <Badge tone="sage">{t('results.optimal')}</Badge>
+                    </>
+                  )}
+                </td>
+                <td className="num">{eur(r.monthlyWithoutInsurance)}</td>
+                <td className="num">
+                  {eur(r.peakMonthlyWithInsurance)}
+                  {r.peakMonthlyWithInsurance !== r.monthlyWithInsurance && (
+                    <Note as="div">
+                      {t('results.duringDeferral', { amount: eur(r.monthlyWithInsurance) })}
+                    </Note>
+                  )}
+                  {r.postWorksMonthly > 0 && (
+                    <Note as="div">{t('results.afterWorks', { amount: eur(r.postWorksMonthly) })}</Note>
+                  )}
+                </td>
+                <td className="num">{eur(r.totalInterest)}</td>
+                <td className="num">{eur(r.totalInsurance)}</td>
+                <td className="num">{pct(r.taegPercent)}</td>
+                <td>
+                  {pct(r.debtRatioPercent)}
+                  {r.alerts.map((a) => (
+                    <div key={a.code}>
+                      <Badge tone="amber" icon="alert">
+                        {a.code === 'debt_ratio'
+                          ? t('results.alertDebt', { limit: a.limit })
+                          : a.code === 'usury'
+                            ? t('results.alertUsury', {
+                                rate: nf2.format(a.value),
+                                limit: nf2.format(a.limit),
+                              })
+                            : t('results.alertYears', { limit: a.limit })}
+                      </Badge>
+                    </div>
+                  ))}
+                  {r.shortfall > 0 && (
+                    <div>
+                      <Badge tone="amber" icon="alert">
+                        {t('results.rowShortfall', {
+                          amount: eur(r.shortfall),
+                          limit: eur(c.paymentLimit?.cents ?? 0),
+                        })}
+                      </Badge>
+                    </div>
+                  )}
+                  {r.remainingIncome !== null && (
+                    <Note as="div">
+                      {t('results.remainingIncome')} {eur(r.remainingIncome)}
+                    </Note>
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {c.rows.map((r) => (
-                <tr key={r.years} className={optimal === r ? 'highlight' : undefined}>
-                  <td>
-                    <strong>{t('chart.years', { n: r.years })}</strong>
-                    {optimal === r && (
-                      <>
-                        {' '}
-                        <Badge tone="sage">{t('results.optimal')}</Badge>
-                      </>
-                    )}
-                  </td>
-                  <td className="num">{eur(r.monthlyWithoutInsurance)}</td>
-                  <td className="num">
-                    {eur(r.peakMonthlyWithInsurance)}
-                    {r.peakMonthlyWithInsurance !== r.monthlyWithInsurance && (
-                      <div className="muted stat-sub">
-                        {t('results.duringDeferral', { amount: eur(r.monthlyWithInsurance) })}
-                      </div>
-                    )}
-                    {r.postWorksMonthly > 0 && (
-                      <div className="muted stat-sub">
-                        {t('results.afterWorks', { amount: eur(r.postWorksMonthly) })}
-                      </div>
-                    )}
-                  </td>
-                  <td className="num">{eur(r.totalInterest)}</td>
-                  <td className="num">{eur(r.totalInsurance)}</td>
-                  <td className="num">{pct(r.taegPercent)}</td>
-                  <td>
-                    {pct(r.debtRatioPercent)}
-                    {r.alerts.map((a) => (
-                      <div key={a.code}>
-                        <Badge tone="amber" icon="alert">
-                          {a.code === 'debt_ratio'
-                            ? t('results.alertDebt', { limit: a.limit })
-                            : a.code === 'usury'
-                              ? t('results.alertUsury', {
-                                  rate: nf2.format(a.value),
-                                  limit: nf2.format(a.limit),
-                                })
-                              : t('results.alertYears', { limit: a.limit })}
-                        </Badge>
-                      </div>
-                    ))}
-                    {r.shortfall > 0 && (
-                      <div>
-                        <Badge tone="amber" icon="alert">
-                          {t('results.rowShortfall', {
-                            amount: eur(r.shortfall),
-                            limit: eur(c.paymentLimit?.cents ?? 0),
-                          })}
-                        </Badge>
-                      </div>
-                    )}
-                    {r.remainingIncome !== null && (
-                      <div className="muted stat-sub">
-                        {t('results.remainingIncome')} {eur(r.remainingIncome)}
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+            ))}
+          </tbody>
+        </DataTable>
       )}
-      <p className="muted stat-sub">{t('results.taegNote')}</p>
-      <p className="muted stat-sub">{t('results.usuryNote')}</p>
+      <Note>{t('results.taegNote')}</Note>
+      <Note>{t('results.usuryNote')}</Note>
 
       {smoothable && (
-        <Card>
-          <h3>{t('results.smoothTitle')}</h3>
+        <Card title={t('results.smoothTitle')}>
           <Switch
             label={t('editor.smoothDeferral')}
             checked={smoothOn}
@@ -511,20 +502,20 @@ export function Results({ id }: { id: string }) {
           />
           <Switch label={t('results.smoothCompare')} checked={compareSmooth} onChange={setCompareSmooth} />
           {c.smoothing && (
-            <p className="muted stat-sub">
+            <Note>
               {t('results.smoothNote', {
                 months: c.smoothing.months,
                 amount: eur(c.paymentLimit?.cents ?? 0),
               })}
-            </p>
+            </Note>
           )}
-          {!c.smoothing && <p className="muted stat-sub">{t('editor.smoothDeferralHint')}</p>}
+          {!c.smoothing && <Note>{t('editor.smoothDeferralHint')}</Note>}
         </Card>
       )}
 
       {shown && shown.loans.length > 0 && (
         <div className="results-loans">
-          <h2>{t('results.loansTitle')}</h2>
+          <SectionTitle>{t('results.loansTitle')}</SectionTitle>
           {c.rows.length > 1 && (
             <ToggleGroup
               label={t('results.loansDuration')}
@@ -542,40 +533,37 @@ export function Results({ id }: { id: string }) {
               // Nothing is substituted when the shown duration is the one typed for that loan.
               const typed = data.loans.find((x) => x.id === c.comparedLoanId)?.years;
               return l && typed !== undefined && typed !== l.years ? (
-                <p className="muted stat-sub">{t('results.comparedLoanNote', { loan: loanLabelBase(l) })}</p>
+                <Note>{t('results.comparedLoanNote', { loan: loanLabelBase(l) })}</Note>
               ) : null;
             })()}
           <div className="results-loans-body">
-            <Card flush className="table-scroll">
-              <table className="table loans-table">
-                <thead>
-                  <tr>
-                    <th>{t('results.loanCol')}</th>
-                    <th className="num">{t('results.principalCol')}</th>
-                    <th className="num">{t('results.shareCol')}</th>
-                    <th className="num">{t('results.monthlyCol')}</th>
-                    <th className="num">{t('results.endsCol')}</th>
+            <DataTable className="loans-table">
+              <thead>
+                <tr>
+                  <th>{t('results.loanCol')}</th>
+                  <th className="num">{t('results.principalCol')}</th>
+                  <th className="num">{t('results.shareCol')}</th>
+                  <th className="num">{t('results.monthlyCol')}</th>
+                  <th className="num">{t('results.endsCol')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.loans.map((l, i) => (
+                  <tr key={l.id}>
+                    <td>
+                      <span className={`swatch seg-${i % 5}`} aria-hidden="true" /> {loanLabel(l)}
+                    </td>
+                    <td className="num">{eur(l.principal)}</td>
+                    <td className="num">
+                      {pct((l.principal / shown.loans.reduce((a, x) => a + x.principal, 0)) * 100)}
+                    </td>
+                    <td className="num">{eur(l.monthly)}</td>
+                    <td className="num">{t('chart.years', { n: l.years })}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {shown.loans.map((l, i) => (
-                    <tr key={l.id}>
-                      <td>
-                        <span className={`swatch seg-${i % 5}`} aria-hidden="true" /> {loanLabel(l)}
-                      </td>
-                      <td className="num">{eur(l.principal)}</td>
-                      <td className="num">
-                        {pct((l.principal / shown.loans.reduce((a, x) => a + x.principal, 0)) * 100)}
-                      </td>
-                      <td className="num">{eur(l.monthly)}</td>
-                      <td className="num">{t('chart.years', { n: l.years })}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
-            <Card>
-              <h3>{t('chart.splitTitle')}</h3>
+                ))}
+              </tbody>
+            </DataTable>
+            <Card title={t('chart.splitTitle')}>
               <StackedBars
                 title={t('chart.splitTitle')}
                 format={eur}
@@ -593,9 +581,7 @@ export function Results({ id }: { id: string }) {
               />
             </Card>
           </div>
-          <Card>
-            <h3>{t('chart.timelineTitle')}</h3>
-            <p className="muted stat-sub">{t('chart.timelineNote')}</p>
+          <Card title={t('chart.timelineTitle')} note={t('chart.timelineNote')}>
             <TimelineChart
               title={t('chart.timelineTitle')}
               format={eur}
@@ -633,8 +619,7 @@ export function Results({ id }: { id: string }) {
                   <h3>{t('results.smoothCompareTitle', { years: t('chart.years', { n: shown.years }) })}</h3>
                   <div className="results-loans-body">
                     {variants.map((v) => (
-                      <Card key={v.key}>
-                        <h3>{v.title}</h3>
+                      <Card key={v.key} title={v.title}>
                         <TimelineChart
                           title={v.title}
                           format={eur}
@@ -652,45 +637,40 @@ export function Results({ id }: { id: string }) {
                       </Card>
                     ))}
                   </div>
-                  <Card flush className="table-scroll">
-                    <table className="table">
-                      <thead>
-                        <tr>
-                          <th />
-                          <th className="num">{t('results.smoothWithout')}</th>
-                          <th className="num">{t('results.smoothWith')}</th>
-                          <th className="num">{t('results.smoothDelta')}</th>
+                  <DataTable>
+                    <thead>
+                      <tr>
+                        <th />
+                        <th className="num">{t('results.smoothWithout')}</th>
+                        <th className="num">{t('results.smoothWith')}</th>
+                        <th className="num">{t('results.smoothDelta')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[
+                        ['results.smoothPeak', off.peakMonthlyWithInsurance, on.peakMonthlyWithInsurance],
+                        ['results.smoothInterest', off.totalInterest, on.totalInterest],
+                        ['results.smoothCost', off.creditCost, on.creditCost],
+                        ['results.smoothShortfall', off.shortfall, on.shortfall],
+                      ].map(([k, a, b]) => (
+                        <tr key={k as string}>
+                          <td>{t(k as string)}</td>
+                          <td className="num">{eur(a as number)}</td>
+                          <td className="num">{eur(b as number)}</td>
+                          <td className="num">{delta(a as number, b as number)}</td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {[
-                          ['results.smoothPeak', off.peakMonthlyWithInsurance, on.peakMonthlyWithInsurance],
-                          ['results.smoothInterest', off.totalInterest, on.totalInterest],
-                          ['results.smoothCost', off.creditCost, on.creditCost],
-                          ['results.smoothShortfall', off.shortfall, on.shortfall],
-                        ].map(([k, a, b]) => (
-                          <tr key={k as string}>
-                            <td>{t(k as string)}</td>
-                            <td className="num">{eur(a as number)}</td>
-                            <td className="num">{eur(b as number)}</td>
-                            <td className="num">{delta(a as number, b as number)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </Card>
+                      ))}
+                    </tbody>
+                  </DataTable>
                 </>
               );
             })()}
         </div>
       )}
 
-      <h2>
-        <Icon name="chart" /> {t('results.chart')}
-      </h2>
+      <SectionTitle>{t('results.chart')}</SectionTitle>
       <div className="grid cards">
-        <Card>
-          <h3>{t('chart.planTitle')}</h3>
+        <Card title={t('chart.planTitle')}>
           <StackedBars
             title={t('chart.planTitle')}
             format={eur}
@@ -725,8 +705,7 @@ export function Results({ id }: { id: string }) {
           />
         </Card>
         {c.rows.length > 0 && (
-          <Card>
-            <h3>{t('chart.monthlyTitle')}</h3>
+          <Card title={t('chart.monthlyTitle')}>
             <BarChart
               title={t('chart.monthlyTitle')}
               format={eur}
@@ -739,8 +718,7 @@ export function Results({ id }: { id: string }) {
           </Card>
         )}
         {c.rows.length > 0 && (
-          <Card>
-            <h3>{t('chart.costTitle')}</h3>
+          <Card title={t('chart.costTitle')}>
             <BarChart
               title={t('chart.costTitle')}
               format={eur}
@@ -750,36 +728,34 @@ export function Results({ id }: { id: string }) {
         )}
       </div>
 
-      <h2>{t('results.recap')}</h2>
-      <Card flush>
-        <KeyValueTable
-          rows={[
-            {
-              label: t('editor.s2'),
-              value: commune ? `${commune.name} (${commune.postalCodes[0]})` : (data.communeInsee ?? '—'),
-            },
-            { label: t('editor.zoneOfficial'), value: commune?.zone ? zoneLabel(commune.zone) : tbc },
-            ...(data.zoneOverride
-              ? [
-                  {
-                    label: t('editor.zoneManual'),
-                    value: (
-                      <>
-                        {zoneLabel(data.zoneOverride)}{' '}
-                        {commune?.zone && commune.zone !== data.zoneOverride && (
-                          <Badge tone="amber">≠ {zoneLabel(commune.zone)}</Badge>
-                        )}
-                      </>
-                    ),
-                  },
-                ]
-              : []),
-            { label: t('editor.price'), value: eur(data.priceCents) },
-            { label: t('editor.works'), value: eur(data.worksCents) },
-            { label: t('editor.contribution'), value: eur(data.contributionCents) },
-          ]}
-        />
-      </Card>
+      <SectionTitle>{t('results.recap')}</SectionTitle>
+      <KeyValueCard
+        rows={[
+          {
+            label: t('editor.s2'),
+            value: commune ? `${commune.name} (${commune.postalCodes[0]})` : (data.communeInsee ?? '—'),
+          },
+          { label: t('editor.zoneOfficial'), value: commune?.zone ? zoneLabel(commune.zone) : tbc },
+          ...(data.zoneOverride
+            ? [
+                {
+                  label: t('editor.zoneManual'),
+                  value: (
+                    <>
+                      {zoneLabel(data.zoneOverride)}{' '}
+                      {commune?.zone && commune.zone !== data.zoneOverride && (
+                        <Badge tone="amber">≠ {zoneLabel(commune.zone)}</Badge>
+                      )}
+                    </>
+                  ),
+                },
+              ]
+            : []),
+          { label: t('editor.price'), value: eur(data.priceCents) },
+          { label: t('editor.works'), value: eur(data.worksCents) },
+          { label: t('editor.contribution'), value: eur(data.contributionCents) },
+        ]}
+      />
     </section>
   );
 }

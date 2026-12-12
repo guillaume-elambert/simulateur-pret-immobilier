@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { search, type Commune } from '../geo/search';
 import { useCommunes } from '../geo/snapshot';
+import { Note } from './kit';
 
 export function zoneLabel(z: Commune['zone']): string {
   return z ? z.replace('_', ' ') : '—';
@@ -57,9 +58,9 @@ export function CommunePicker({
                 }}
               >
                 {c.name} ({c.postalCodes[0]}) — {c.department}{' '}
-                <span className="muted">
+                <Note as="span">
                   · {t('editor.zone')} {zoneLabel(c.zone)}
-                </span>
+                </Note>
               </button>
             </li>
           ))}
@@ -77,7 +78,7 @@ export function CommunePicker({
                   <span className="badge amber">{t('editor.zoneUnsupported')}</span>
                 </>
               )}
-              {data && <span className="muted"> · {data.meta.zoningColumn}</span>}
+              {data && <Note as="span"> · {data.meta.zoningColumn}</Note>}
             </>
           ) : (
             <>

@@ -1,0 +1,79 @@
+:root {
+  --bg: #fbf6ef;
+  --surface: #fff;
+  --input: #f8f1e6;
+  --primary: #b4533a;
+  --on-primary: #fff;
+  --fg: #3a2a22;
+  --muted: #7a6a60;
+  --sage: #6b8f71;
+  --border: #e8ddd0;
+  --amber: #c98a1b;
+  --red: #b3392f;
+  --blue: #4f7596;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgb(58 42 34 / 0.06);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='auto'] {
+    --bg: #1e1613;
+    --surface: #2a1f1a;
+    --input: #35281f;
+    --primary: #d9795d;
+    --on-primary: #1e1613;
+    --fg: #f3e9e0;
+    --muted: #b3a398;
+    --sage: #8fb296;
+    --border: #43342c;
+    --amber: #e0a93f;
+    --red: #ec8479;
+    --blue: #86abc9;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #1e1613;
+  --surface: #2a1f1a;
+  --input: #35281f;
+  --primary: #d9795d;
+  --on-primary: #1e1613;
+  --fg: #f3e9e0;
+  --muted: #b3a398;
+  --sage: #8fb296;
+  --border: #43342c;
+  --amber: #e0a93f;
+  --red: #ec8479;
+  --blue: #86abc9;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+/* Charte graphique : échelles communes (voir docs/charte-graphique.md). Aucune valeur de rem/px en dur ailleurs. */
+:root {
+  /* Espacements */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 2rem;
+  --space-8: 3rem;
+  /* Typographie */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.15rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2rem;
+  /* Formes */
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+  --control-h: 2.6rem;
+  --page-max: 72rem;
+}
