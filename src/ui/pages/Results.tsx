@@ -101,8 +101,13 @@ export function Results({ id }: { id: string }) {
       `${t('results.endsCol')} : ${t('chart.years', { n: l.years })}`,
     ];
   };
-  const loanLabelBase = (l: { kind: string; ratePercent: number }) =>
-    `${t(`loanKind.${l.kind}`)} · ${nf.format(l.ratePercent)} %`;
+  // Names the loan as entered (kind, rate, term typed) so two loans with the same rate cannot be confused.
+  const loanLabelBase = (l: { id: string; kind: string; ratePercent: number }) => {
+    const typed = data.loans.find((x) => x.id === l.id)?.years;
+    return `${t(`loanKind.${l.kind}`)} · ${nf.format(l.ratePercent)} %${
+      typed !== undefined ? ` · ${t('chart.years', { n: typed })}` : ''
+    }`;
+  };
   // The loan whose term the compared duration replaces says so, with the term the user typed.
   const loanLabel = (l: { id?: string; kind: string; ratePercent: number; years: number }) => {
     const typed = data.loans.find((x) => x.id === l.id && x.id === c.comparedLoanId)?.years;

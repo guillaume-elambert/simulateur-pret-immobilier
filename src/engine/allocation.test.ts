@@ -84,4 +84,25 @@ describe('splitRemaining', () => {
     expect(r.amounts.get('zero')).toBe(6_593_800);
     expect(r.amounts.get('four')).toBe(0);
   });
+
+  it('with the ceiling not binding for the cheapest loan, it keeps that loan alone instead of mixing up to the ceiling', () => {
+    // 3.51 % and 4.05 % over 15 years: the 4.05 % loan is the heavier one, but the 3.51 % loan fits under the target alone.
+    const cheap = { months: 180, annualRatePercent: 3.51, insuranceRatePercent: 0.3 };
+    const dear = { months: 180, annualRatePercent: 4.05, insuranceRatePercent: 0.3 };
+    const two = [
+      { id: 'cheap', factor: monthlyFactor(cheap), cost: lifetimeCostFactor(cheap) },
+      { id: 'dear', factor: monthlyFactor(dear), cost: lifetimeCostFactor(dear) },
+    ];
+    const total = cents(6_593_800);
+    const target = Math.round(total * two[1]!.factor) - 100; // just under the dear loan alone
+    const r = splitRemaining(total, two, target);
+    expect(r.amounts.get('cheap')).toBe(total);
+    expect(r.amounts.get('dear')).toBe(0);
+  });
+  it('mixes up to the ceiling when the heavier loan is also the cheaper over its life', () => {
+    const r = splitRemaining(cents(27_000_000), loans, 160_000);
+    expect(r.outcome).toBe('exact');
+    expect(r.amounts.get('short')!).toBeGreaterThan(0);
+    expect(r.amounts.get('long')!).toBeGreaterThan(0);
+  });
 });
