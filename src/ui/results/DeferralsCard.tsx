@@ -39,8 +39,6 @@ export function DeferralsCard({
   pct2,
   loanName,
   smoothable,
-  compareSmooth,
-  onCompareSmooth,
 }: {
   sim: SimulationInput;
   save: (patch: Partial<SimulationInput>) => void;
@@ -50,8 +48,6 @@ export function DeferralsCard({
   pct2: (v: number) => string;
   loanName: (l: SimulationInput['loans'][number]) => string;
   smoothable: boolean;
-  compareSmooth: boolean;
-  onCompareSmooth: (v: boolean) => void;
 }) {
   const { t } = useTranslation();
   const bd = sim.bankDeferral;
@@ -200,7 +196,6 @@ export function DeferralsCard({
                 checked={sim.smoothDeferral === true}
                 onChange={(on) => save({ smoothDeferral: on })}
               />
-              <Switch label={t('results.smoothCompare')} checked={compareSmooth} onChange={onCompareSmooth} />
               {c.smoothing ? (
                 <Note>
                   {t('results.smoothNote', {

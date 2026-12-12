@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { stack } from './scales';
 import { useChartTip } from './Tooltip';
 
@@ -14,7 +15,7 @@ export interface StackRow {
   segments: Segment[];
 }
 
-const W = 420;
+const MIN_W = 280;
 const BAR_H = 26;
 
 /** Horizontal stacked bars sharing one scale, each with a legend that spells out every amount. */
@@ -28,6 +29,18 @@ export function StackedBars({
   format: (v: number) => string;
 }) {
   const tip = useChartTip();
+  // The bars use the whole width of their container: the drawing is measured, never scaled.
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [W, setW] = useState(420);
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const measure = () => setW(Math.max(MIN_W, Math.round(el.getBoundingClientRect().width)));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const max = Math.max(...rows.map((r) => r.segments.reduce((s, x) => s + Math.max(0, x.value), 0)), 1);
   const content = (s: Segment, i: number) => ({
     title: s.label,
@@ -46,7 +59,8 @@ export function StackedBars({
   return (
     <figure className="chart-figure" ref={tip.ref}>
       <svg
-        className="chart"
+        ref={svgRef}
+        className="chart fluid"
         viewBox={`0 0 ${W} ${rows.length * (BAR_H + 22)}`}
         role="img"
         aria-label={`${title}. ${summary}`}

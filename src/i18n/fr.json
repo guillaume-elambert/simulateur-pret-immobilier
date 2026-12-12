@@ -351,7 +351,6 @@
     "comparedTag": "durée comparée, saisie : {{n}} ans",
     "smoothNote": "Lissage des prêts différés : pendant les {{months}} premiers mois (différé), les prêts bancaires sont remboursés plus vite pour garder la mensualité à {{amount}}. Leur échéance baisse ensuite.",
     "smoothTitle": "Options avancées",
-    "smoothCompare": "Comparer avec et sans lissage",
     "smoothCompareTitle": "Avec et sans lissage ({{years}})",
     "smoothWithout": "Sans lissage",
     "smoothWith": "Avec lissage",
@@ -411,7 +410,8 @@
     "chartsSummary": "Emplois et ressources, mensualité et coût selon la durée",
     "inputsSummary": "Ce que vous avez saisi",
     "detailTitle": "Plan détaillé : {{years}}",
-    "durationsTitle": "Comparaison des durées"
+    "durationsTitle": "Comparaison des durées",
+    "smoothCompareOpen": "Comparer avec et sans lissage"
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",
@@ -621,7 +621,9 @@
     "tipMonthly": "Mensualité maximale : {{amount}}",
     "tipTaeg": "TAEG : {{rate}} %",
     "currentCharges": "Charges actuelles",
-    "timelineChargesNote": "Pendant le différé des prêts standards, les charges actuelles comptées (loyer…) s'ajoutent à la colonne et au taux d'endettement."
+    "timelineChargesNote": "Pendant le différé des prêts standards, les charges actuelles comptées (loyer…) s'ajoutent à la colonne et au taux d'endettement.",
+    "fullscreen": "Plein écran",
+    "close": "Fermer"
   },
   "warning": {
     "guarantee_on_surplus": "Les prêts à montant fixe et les aides dépassent le besoin : la garantie est tout de même calculée sur le capital bancaire saisi en entier, elle peut donc être surévaluée.",

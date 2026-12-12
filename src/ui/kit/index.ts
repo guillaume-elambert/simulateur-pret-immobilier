@@ -37,3 +37,4 @@ export {
   type Row,
 } from './layout';
 export { Hint, Note, SubTitle } from './text';
+export { Dialog } from './dialog';

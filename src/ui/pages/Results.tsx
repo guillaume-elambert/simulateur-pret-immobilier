@@ -31,6 +31,7 @@ import { hcsfLimits } from '../../rules/hcsf';
 import { BarChart } from '../charts/BarChart';
 import { StackedBars } from '../charts/StackedBars';
 import { TimelineChart } from '../charts/TimelineChart';
+import { ChartCard } from '../charts/ChartCard';
 import { Warnings } from '../Warnings';
 import {
   Badge,
@@ -38,6 +39,7 @@ import {
   Button,
   Card,
   Disclosure,
+  Dialog,
   KeyValueTable,
   SubTitle,
   SectionTitle,
@@ -438,8 +440,6 @@ export function Results({ id }: { id: string }) {
                 pct2={pct2}
                 loanName={loanName}
                 smoothable={smoothable}
-                compareSmooth={compareSmooth}
-                onCompareSmooth={setCompareSmooth}
               />
             </div>
           )}
@@ -639,7 +639,7 @@ export function Results({ id }: { id: string }) {
                     ))}
                   </tbody>
                 </DataTable>
-                <Card title={t('chart.splitTitle')}>
+                <ChartCard title={t('chart.splitTitle')}>
                   <StackedBars
                     title={t('chart.splitTitle')}
                     format={eur}
@@ -655,10 +655,17 @@ export function Results({ id }: { id: string }) {
                       },
                     ]}
                   />
-                </Card>
+                </ChartCard>
               </div>
-              <Card
+              <ChartCard
                 title={t('chart.timelineTitle')}
+                actions={
+                  smoothable ? (
+                    <button type="button" className="chart-link" onClick={() => setCompareSmooth(true)}>
+                      {t('results.smoothCompareOpen')}
+                    </button>
+                  ) : undefined
+                }
                 note={`${t('chart.timelineNote')}${shown.deferralWindow && shown.deferralWindow.charges > 0 ? ` ${t('chart.timelineChargesNote')}` : ''}`}
               >
                 <TimelineChart
@@ -671,79 +678,89 @@ export function Results({ id }: { id: string }) {
                   values={timelineOf(shown).values}
                   reference={monthlyLimit}
                 />
-              </Card>
+              </ChartCard>
 
-              {smoothable &&
-                compareSmooth &&
-                (() => {
-                  const pick = (x: typeof c) => x.rows.find((r) => r.years === shown.years) ?? x.rows[0];
-                  const off = pick(withoutSmooth);
-                  const on = pick(withSmooth);
-                  if (!off || !on) return null;
-                  const total = (r: typeof off) =>
-                    Math.max(
-                      ...timelineOf(r).values.map((y) => y.reduce((a, b) => a + Math.max(0, b), 0)),
-                      0,
-                    );
-                  const scaleMax = Math.max(total(off), total(on));
-                  const variants = [
-                    { key: 'without', row: off, title: t('results.smoothWithout') },
-                    { key: 'with', row: on, title: t('results.smoothWith') },
-                  ];
-                  const delta = (a: number, b: number) => {
-                    const d = b - a;
-                    return d === 0 ? '=' : `${d > 0 ? '+' : '−'}${eur(Math.abs(d))}`;
-                  };
-                  return (
-                    <>
-                      <h3>
-                        {t('results.smoothCompareTitle', { years: t('chart.years', { n: shown.years }) })}
-                      </h3>
-                      <div className="results-loans-body">
-                        {variants.map((v) => (
-                          <Card key={v.key} title={v.title}>
-                            <TimelineChart
-                              title={v.title}
-                              format={eur}
-                              yearLabel={(n) => (n === 0 ? t('chart.yearAxis') : t('chart.yearN', { n }))}
-                              series={timelineOf(v.row).series}
-                              totalLabel={t('chart.tipTotal')}
-                              ratioLine={ratioLine}
-                              values={timelineOf(v.row).values}
-                              reference={monthlyLimit}
-                              scaleMax={scaleMax}
-                            />
-                          </Card>
-                        ))}
-                      </div>
-                      <DataTable>
-                        <thead>
-                          <tr>
-                            <th />
-                            <th className="num">{t('results.smoothWithout')}</th>
-                            <th className="num">{t('results.smoothWith')}</th>
-                            <th className="num">{t('results.smoothDelta')}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {[
-                            ['results.smoothPeak', off.peakMonthlyWithInsurance, on.peakMonthlyWithInsurance],
-                            ['results.smoothInterest', off.totalInterest, on.totalInterest],
-                            ['results.smoothCost', off.creditCost, on.creditCost],
-                            ['results.smoothShortfall', off.shortfall, on.shortfall],
-                          ].map(([k, a, b]) => (
-                            <tr key={k as string}>
-                              <td>{t(k as string)}</td>
-                              <td className="num">{eur(a as number)}</td>
-                              <td className="num">{eur(b as number)}</td>
-                              <td className="num">{delta(a as number, b as number)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </DataTable>
-                    </>
-                  );
-                })()}
+              {smoothable && compareSmooth && (
+                <Dialog
+                  title={t('results.smoothCompareTitle', { years: t('chart.years', { n: shown.years }) })}
+                  onClose={() => setCompareSmooth(false)}
+                >
+                  {rAlt === undefined ? (
+                    <Note>{t('home.loading')}</Note>
+                  ) : (
+                    (() => {
+                      const pick = (x: typeof c) => x.rows.find((r) => r.years === shown.years) ?? x.rows[0];
+                      const off = pick(withoutSmooth);
+                      const on = pick(withSmooth);
+                      if (!off || !on) return null;
+                      const total = (r: typeof off) =>
+                        Math.max(
+                          ...timelineOf(r).values.map((y) => y.reduce((a, b) => a + Math.max(0, b), 0)),
+                          0,
+                        );
+                      const scaleMax = Math.max(total(off), total(on));
+                      const variants = [
+                        { key: 'without', row: off, title: t('results.smoothWithout') },
+                        { key: 'with', row: on, title: t('results.smoothWith') },
+                      ];
+                      const delta = (a: number, b: number) => {
+                        const d = b - a;
+                        return d === 0 ? '=' : `${d > 0 ? '+' : '−'}${eur(Math.abs(d))}`;
+                      };
+                      return (
+                        <>
+                          <div className="compare-grid">
+                            {variants.map((v) => (
+                              <Card key={v.key} title={v.title}>
+                                <TimelineChart
+                                  title={v.title}
+                                  format={eur}
+                                  yearLabel={(n) => (n === 0 ? t('chart.yearAxis') : t('chart.yearN', { n }))}
+                                  series={timelineOf(v.row).series}
+                                  totalLabel={t('chart.tipTotal')}
+                                  ratioLine={ratioLine}
+                                  values={timelineOf(v.row).values}
+                                  reference={monthlyLimit}
+                                  scaleMax={scaleMax}
+                                />
+                              </Card>
+                            ))}
+                          </div>
+                          <DataTable>
+                            <thead>
+                              <tr>
+                                <th />
+                                <th className="num">{t('results.smoothWithout')}</th>
+                                <th className="num">{t('results.smoothWith')}</th>
+                                <th className="num">{t('results.smoothDelta')}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {[
+                                [
+                                  'results.smoothPeak',
+                                  off.peakMonthlyWithInsurance,
+                                  on.peakMonthlyWithInsurance,
+                                ],
+                                ['results.smoothInterest', off.totalInterest, on.totalInterest],
+                                ['results.smoothCost', off.creditCost, on.creditCost],
+                                ['results.smoothShortfall', off.shortfall, on.shortfall],
+                              ].map(([k, a, b]) => (
+                                <tr key={k as string}>
+                                  <td>{t(k as string)}</td>
+                                  <td className="num">{eur(a as number)}</td>
+                                  <td className="num">{eur(b as number)}</td>
+                                  <td className="num">{delta(a as number, b as number)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </DataTable>
+                        </>
+                      );
+                    })()
+                  )}
+                </Dialog>
+              )}
             </div>
           )}
           <Disclosure
@@ -951,7 +968,7 @@ export function Results({ id }: { id: string }) {
             summary={t('results.chartsSummary')}
           >
             <div className="grid cards">
-              <Card title={t('chart.planTitle')}>
+              <ChartCard title={t('chart.planTitle')}>
                 <StackedBars
                   title={t('chart.planTitle')}
                   format={eur}
@@ -987,9 +1004,9 @@ export function Results({ id }: { id: string }) {
                     },
                   ]}
                 />
-              </Card>
+              </ChartCard>
               {chartRows.length > 0 && (
-                <Card title={t('chart.monthlyTitle')}>
+                <ChartCard title={t('chart.monthlyTitle')}>
                   <BarChart
                     title={t('chart.monthlyTitle')}
                     format={eur}
@@ -1003,10 +1020,10 @@ export function Results({ id }: { id: string }) {
                     }))}
                     reference={monthlyLimit}
                   />
-                </Card>
+                </ChartCard>
               )}
               {chartRows.length > 0 && (
-                <Card title={t('chart.costTitle')}>
+                <ChartCard title={t('chart.costTitle')}>
                   <BarChart
                     title={t('chart.costTitle')}
                     format={eur}
@@ -1023,7 +1040,7 @@ export function Results({ id }: { id: string }) {
                       ],
                     }))}
                   />
-                </Card>
+                </ChartCard>
               )}
             </div>
           </Disclosure>

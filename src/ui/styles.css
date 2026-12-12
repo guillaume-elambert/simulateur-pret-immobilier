@@ -835,6 +835,9 @@ input[type='checkbox'] {
   max-width: 640px;
   height: auto;
 }
+.chart.fluid {
+  max-width: none;
+}
 .chart-figure {
   margin: 0;
 }
@@ -1038,9 +1041,6 @@ input[type='checkbox'] {
 .results-loans-body {
   display: grid;
   gap: var(--space-6);
-}
-.results-loans-body .chart {
-  max-width: 720px;
 }
 
 /* "Auto" / "No" pills: the second one becomes the input for the value. */
@@ -1475,4 +1475,89 @@ input[type='number']::-webkit-outer-spin-button {
   .deferral-row > .note:last-child {
     text-align: right;
   }
+}
+
+/* Chart cards: title row with its actions, and the full-screen window. */
+.chart-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.chart-head h3 {
+  margin: 0;
+}
+.chart-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.chart-expand {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--space-6);
+  height: var(--space-6);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-lg);
+  cursor: pointer;
+}
+.chart-expand:hover {
+  color: var(--fg);
+  border-color: var(--muted);
+}
+.chart-link {
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.dialog {
+  width: min(96vw, 90rem);
+  max-height: 94vh;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+}
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.dialog-head h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.dialog-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+.dialog .chart {
+  max-width: none;
+  max-height: 70vh;
+}
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(28rem, 100%), 1fr));
+  gap: var(--space-5);
 }

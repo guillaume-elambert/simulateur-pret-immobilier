@@ -351,7 +351,6 @@
     "comparedTag": "compared term, entered: {{n}} years",
     "smoothNote": "Deferred-loan smoothing: during the first {{months}} months (deferral) the bank loans are repaid faster to keep the payment at {{amount}}. Their instalment falls afterwards.",
     "smoothTitle": "Advanced options",
-    "smoothCompare": "Compare with and without smoothing",
     "smoothCompareTitle": "With and without smoothing ({{years}})",
     "smoothWithout": "Without smoothing",
     "smoothWith": "With smoothing",
@@ -411,7 +410,8 @@
     "chartsSummary": "Uses and resources, payment and cost by term",
     "inputsSummary": "What you entered",
     "detailTitle": "Plan in detail: {{years}}",
-    "durationsTitle": "Term comparison"
+    "durationsTitle": "Term comparison",
+    "smoothCompareOpen": "Compare with and without smoothing"
   },
   "wizard": {
     "title": "Where to store your simulations?",
@@ -621,7 +621,9 @@
     "tipMonthly": "Peak monthly payment: {{amount}}",
     "tipTaeg": "APR: {{rate}} %",
     "currentCharges": "Current charges",
-    "timelineChargesNote": "During the deferral of the standard loans, the current charges counted (rent…) are added to the column and to the debt ratio."
+    "timelineChargesNote": "During the deferral of the standard loans, the current charges counted (rent…) are added to the column and to the debt ratio.",
+    "fullscreen": "Full screen",
+    "close": "Close"
   },
   "warning": {
     "guarantee_on_surplus": "Fixed-amount loans and aids exceed the need: the guarantee is still computed on the whole bank principal entered, so it may be overstated.",
