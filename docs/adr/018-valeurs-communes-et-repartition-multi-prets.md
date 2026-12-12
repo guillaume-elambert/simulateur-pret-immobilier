@@ -26,6 +26,12 @@
 ### 4. Lecture des résultats
 - Chaque ligne expose `loans` (capital, durée, taux, mensualité de chaque prêt) et `timeline` (mensualité de chaque prêt au début de chaque année). La page de résultats affiche le tableau de répartition, une barre de répartition du capital et un graphique de la mensualité année après année, empilée par prêt, où l'on voit la baisse quand un prêt s'éteint (`TimelineChart`, SVG, ADR-017).
 
+### 5. Parts en % et comparaison des durées avec plusieurs prêts (ajout)
+- Un prêt peut être réglé en **part du reste à emprunter** (`amountMode: 'share'`, `sharePercent`) : l'utilisateur recopie les taux de sa banque par durée (par exemple 5 % sur 10 ans, 5 % sur 20 ans, 90 % sur 25 ans). Les parts sont prélevées d'abord ; les prêts « reste à financer » se répartissent le solde (cible de mensualité comprise). Parts < 100 % sans prêt « reste à financer » : le solde est signalé comme non couvert ; > 100 % : avertissement, les dernières parts sont réduites.
+- Les durées comparées s'appliquent au **plus long des prêts dont le montant est calculé** (il garde son taux) ; les autres gardent leur durée. Le plan tel que saisi est toujours une ligne du tableau. La répartition vers la cible est refaite pour chaque durée comparée.
+- **Alternative écartée :** faire varier toutes les durées ensemble (un prêt de 10 ans resterait à 10 ans, puis 15, 20…) : cela contredit des taux saisis par durée.
+- **Limite :** le plan de financement (frais de garantie) est calculé avec les durées saisies ; si un prêt calculé n'est pas un prêt bancaire, la base de la garantie ne suit pas la durée comparée.
+
 ## Limites connues
 - La répartition vise le **pic** de mensualité. Avec un différé ou un prêt travaux remboursé plus tard, la mensualité varie dans le temps et la cible porte sur le maximum.
 - La chronologie omet la mensualité du prêt remboursé après travaux (`postWorksMonthly`), comme le tableau de comparaison la sépare.

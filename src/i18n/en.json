@@ -210,7 +210,12 @@
     "aligned": "This simulation matches the common values.",
     "notAligned": "This simulation differs from the common values.",
     "realign": "Realign on common values",
-    "includesFinCosts": "The project cost includes {{amount}} of financing fees (guarantee, application, brokerage)."
+    "includesFinCosts": "The project cost includes {{amount}} of financing fees (guarantee, application, brokerage).",
+    "share": "As % of the amount to borrow",
+    "sharePercent": "Share of the amount to borrow",
+    "shareTotal": "Shares entered: {{total}} % of the amount to borrow.",
+    "shareOver": "Above 100 %, the last shares are cut.",
+    "comparedHint": "The compared durations apply to the longest of the loans whose amount is worked out (it keeps its rate); the others keep their term. The plan as entered is always shown."
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -311,7 +316,8 @@
     "noFullFinancingTitle": "100 % financing is not possible within the payment limit.",
     "noFullFinancingTarget": "With the figures entered, no compared term keeps you under {{limit}} a month (desired payment) while borrowing the whole need. Even at {{years}} years, you would have to borrow {{amount}} less (bigger contribution, lower price…). The simulation below still finances 100 % of the project cost: the amount to find elsewhere is flagged on each term.",
     "noFullFinancingMax": "With the figures entered, no compared term keeps you under {{limit}} a month (maximum debt ratio) while borrowing the whole need. Even at {{years}} years, you would have to borrow {{amount}} less (bigger contribution, lower price…). The simulation below still finances 100 % of the project cost: the amount to find elsewhere is flagged on each term.",
-    "rowShortfall": "To stay under {{limit}} a month, you would have to borrow {{amount}} less"
+    "rowShortfall": "To stay under {{limit}} a month, you would have to borrow {{amount}} less",
+    "comparedLoanNote": "The compared duration applies to the loan: {{loan}}. The other loans keep their term."
   },
   "wizard": {
     "title": "Where to store your simulations?",
@@ -521,7 +527,8 @@
     "split_equal": "Several loans are set to 'remaining' with no desired monthly payment: the amount is shared equally. Set a desired monthly payment so the simulator adjusts the split.",
     "target_unreachable": "The desired monthly payment is lower than these loans can produce: the closest split is used.",
     "target_capped": "The desired monthly payment was above the maximum debt ratio: it is capped at that ratio.",
-    "target_above_need": "The desired monthly payment is more than the project needs: the whole amount goes on the loan that costs the least over its term."
+    "target_above_need": "The desired monthly payment is more than the project needs: the whole amount goes on the loan that costs the least over its term.",
+    "shares_over_100": "The shares entered add up to more than 100 % of the amount to borrow: the last ones are cut."
   },
   "defaults": {
     "title": "Common values",

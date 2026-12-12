@@ -101,6 +101,8 @@ export function Results({ id }: { id: string }) {
       `${t('results.endsCol')} : ${t('chart.years', { n: l.years })}`,
     ];
   };
+  const loanLabelBase = (l: { kind: string; ratePercent: number }) =>
+    `${t(`loanKind.${l.kind}`)} · ${nf.format(l.ratePercent)} %`;
   const loanLabel = (l: { kind: string; ratePercent: number; years: number }) =>
     `${t(`loanKind.${l.kind}`)} · ${nf.format(l.ratePercent)} % · ${t('chart.years', { n: l.years })}`;
 
@@ -454,6 +456,13 @@ export function Results({ id }: { id: string }) {
               onChange={(v) => setShownYears(Number(v))}
             />
           )}
+          {c.rows.length > 1 &&
+            (() => {
+              const l = shown.loans.find((x) => x.id === c.comparedLoanId);
+              return l ? (
+                <p className="muted stat-sub">{t('results.comparedLoanNote', { loan: loanLabelBase(l) })}</p>
+              ) : null;
+            })()}
           <div className="results-loans-body">
             <Card flush className="table-scroll">
               <table className="table loans-table">

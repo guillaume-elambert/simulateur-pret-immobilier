@@ -91,11 +91,18 @@ export interface Computation {
   cashAdvance: Cents;
   /** Remaining to borrow that no loan of the simulation is set to cover (no "remaining" loan): shown as a warning. */
   uncoveredNeed: Cents;
+  /** The loan whose duration the compared durations replace (the longest loan whose amount is worked out), if any. */
+  comparedLoanId: string | null;
   /** The monthly payment the new loans must stay under (desired payment, else the maximum debt ratio); null if unknown. */
   paymentLimit: { cents: Cents; kind: 'target' | 'max_ratio' } | null;
   /** Non-blocking notices about the loan set-up (codes, translated by the UI). */
   warnings: (
-    'split_equal' | 'target_unreachable' | 'target_above_need' | 'target_capped' | 'guarantee_on_surplus'
+    | 'split_equal'
+    | 'target_unreachable'
+    | 'target_above_need'
+    | 'target_capped'
+    | 'shares_over_100'
+    | 'guarantee_on_surplus'
   )[];
   /** Guarantee, application and brokerage fees: part of the financing need (SPEC 5.1), not of the project cost. */
   financingCosts: FinancingCosts;
@@ -288,7 +295,15 @@ export function computeSimulation(
   // Several loans on "remaining to finance" share that amount (ADR-018). One loan takes all of it (and its
   // duration is then compared over the compared durations, as before).
   const remainingLoans = loans.filter((l) => l.amountMode === 'remaining');
+  const shareLoans = loans.filter((l) => l.amountMode === 'share');
   const splitMode = remainingLoans.length >= 2;
+  // Loans whose amount is worked out by the engine. The compared durations apply to the longest of them (it keeps
+  // its own rate); the others keep their duration.
+  const variable = [...remainingLoans, ...shareLoans];
+  const varyId = variable.length > 0 ? variable.reduce((a, b) => (b.years > a.years ? b : a)).id : null;
+  const yearsOf = (l: SimulationInput['loans'][number], y: number) =>
+    l.id === varyId && y > 0 ? y : l.years;
+  const sharePercentTotal = shareLoans.reduce((a, l) => a + (l.sharePercent ?? 0), 0);
   const income = sim.netMonthlyIncomeCents ?? 0;
   const debt = sim.existingMonthlyDebtCents ?? 0;
   const hcsf = hcsfLimits(date, sim.acquisition !== 'existing');
@@ -296,43 +311,50 @@ export function computeSimulation(
   const target = resolveTarget(sim.targetMonthly, income, debt, hcsf?.maxDebtRatioPercent ?? null);
   const targetCents = target.cents;
   const targetCapped = target.capped;
-  const factors = new Map(
-    remainingLoans.map((l) => [
-      l.id,
-      monthlyFactor({
-        months: l.years * 12,
-        annualRatePercent: l.annualRatePercent,
-        insuranceRatePercent: l.insuranceRatePercent ?? 0,
-        ...(l.deferral ? { deferral: l.deferral } : {}),
-      }),
-    ]),
-  );
-  const lifetimeCosts = new Map(
-    remainingLoans.map((l) => [
-      l.id,
-      lifetimeCostFactor({
-        months: l.years * 12,
-        annualRatePercent: l.annualRatePercent,
-        insuranceRatePercent: l.insuranceRatePercent ?? 0,
-        ...(l.deferral ? { deferral: l.deferral } : {}),
-      }),
-    ]),
-  );
-  const allocate = (
-    remaining: Cents,
-    splitTarget: number | null,
-  ): { amounts: Map<string, Cents>; outcome: SplitOutcome } =>
-    splitMode
-      ? splitRemaining(
-          remaining,
-          remainingLoans.map((l) => ({
-            id: l.id,
-            factor: factors.get(l.id)!,
-            cost: lifetimeCosts.get(l.id)!,
-          })),
-          splitTarget,
-        )
-      : { amounts: new Map(remainingLoans.slice(0, 1).map((l) => [l.id, remaining])), outcome: 'equal' };
+  const factorsFor = (y: number) =>
+    new Map(
+      remainingLoans.map((l) => [
+        l.id,
+        {
+          factor: monthlyFactor({
+            months: yearsOf(l, y) * 12,
+            annualRatePercent: l.annualRatePercent,
+            insuranceRatePercent: l.insuranceRatePercent ?? 0,
+            ...(l.deferral ? { deferral: l.deferral } : {}),
+          }),
+          cost: lifetimeCostFactor({
+            months: yearsOf(l, y) * 12,
+            annualRatePercent: l.annualRatePercent,
+            insuranceRatePercent: l.insuranceRatePercent ?? 0,
+            ...(l.deferral ? { deferral: l.deferral } : {}),
+          }),
+        },
+      ]),
+    );
+  type Split = { amounts: Map<string, Cents>; outcome: SplitOutcome; uncovered: Cents };
+  const allocate = (remaining: Cents, splitTarget: number | null, y = 0): Split => {
+    const amounts = new Map<string, Cents>();
+    // Share loans first (a share of what is left to borrow), never more than what is left.
+    let left: number = remaining;
+    for (const l of shareLoans) {
+      const part = Math.min(left, Math.round((remaining * (l.sharePercent ?? 0)) / 100));
+      amounts.set(l.id, cents(part));
+      left -= part;
+    }
+    if (remainingLoans.length === 0) return { amounts, outcome: 'equal', uncovered: cents(left) };
+    if (!splitMode) {
+      amounts.set(remainingLoans[0]!.id, cents(left));
+      return { amounts, outcome: 'equal', uncovered: cents(0) };
+    }
+    const f = factorsFor(y);
+    const r = splitRemaining(
+      cents(left),
+      remainingLoans.map((l) => ({ id: l.id, factor: f.get(l.id)!.factor, cost: f.get(l.id)!.cost })),
+      splitTarget,
+    );
+    r.amounts.forEach((v, k) => amounts.set(k, v));
+    return { amounts, outcome: r.outcome, uncovered: cents(0) };
+  };
   const bankCapital = (alloc: Map<string, Cents>): Cents =>
     cents(
       loans.reduce(
@@ -383,14 +405,11 @@ export function computeSimulation(
     years: number;
   };
   const partsFor = (alloc: Map<string, Cents>, y: number): Part[] => {
-    let remainingUsed = false;
     const parts: Part[] = [];
     for (const l of loans) {
-      const isRemaining = l.amountMode === 'remaining' && !remainingUsed;
-      if (l.amountMode === 'remaining') remainingUsed = true;
       const principal = l.amountMode === 'fixed' ? cents(l.amountCents ?? 0) : (alloc.get(l.id) ?? cents(0));
       if (principal <= 0) continue;
-      const months = (isRemaining && !splitMode && y > 0 ? y : l.years) * 12;
+      const months = yearsOf(l, y) * 12;
       parts.push({
         id: l.id,
         kind: l.kind,
@@ -424,21 +443,25 @@ export function computeSimulation(
 
   // Target for the split loans = desired total minus what the other loans (and the works loan) already cost.
   // The first guess adds the others' exact peak; then the exact peak of the whole plan corrects it (few passes).
-  let splitTarget: number | null = null;
-  if (splitMode && targetCents !== null) {
-    splitTarget = targetCents - postWorksMonthly - Math.max(0, ...regularFlow(partsFor(new Map(), 0)));
-  }
-  let solved = solve(splitTarget);
-  if (splitMode && targetCents !== null) {
-    // Correct the split until the peak sits at most one cent under the target, never above it (the cap is strict).
-    for (let pass = 0; pass < 12 && solved.split.outcome === 'exact'; pass++) {
-      const achieved = Math.max(0, ...regularFlow(partsFor(solved.split.amounts, 0))) + postWorksMonthly;
-      const delta = targetCents - achieved;
-      if (delta >= 0 && delta <= 1) break;
-      splitTarget = (splitTarget ?? 0) + (delta > 1 ? delta - 1 : delta);
-      solved = solve(splitTarget);
+  const tune = <T extends { split: Split }>(y: number, run: (t: number | null) => T): T => {
+    let t: number | null = null;
+    if (splitMode && targetCents !== null) {
+      t = targetCents - postWorksMonthly - Math.max(0, ...regularFlow(partsFor(new Map(), y)));
     }
-  }
+    let res = run(t);
+    if (splitMode && targetCents !== null) {
+      // Correct the split until the peak sits at most one cent under the target, never above it (the cap is strict).
+      for (let pass = 0; pass < 12 && res.split.outcome === 'exact'; pass++) {
+        const achieved = Math.max(0, ...regularFlow(partsFor(res.split.amounts, y))) + postWorksMonthly;
+        const delta = targetCents - achieved;
+        if (delta >= 0 && delta <= 1) break;
+        t = (t ?? 0) + (delta > 1 ? delta - 1 : delta);
+        res = run(t);
+      }
+    }
+    return res;
+  };
+  const solved = tune(0, (t) => solve(t));
   const { costs, plan } = solved;
   const guaranteeBase = bankCapital(solved.split.amounts);
   const financingCosts: FinancingCosts = {
@@ -460,7 +483,13 @@ export function computeSimulation(
   // TAEG: guarantee and application fee are lender-linked costs (brokerage is not imposed by the lender: excluded).
   const upfrontTaegCosts = cents(financingCosts.guarantee.amount + financingCosts.application);
   const years = sim.comparedYears ?? [10, 15, 20, 25, 30];
-  const hasRemaining = remainingLoans.length > 0;
+  const hasVariable = variable.length > 0;
+  // With several loans to size, the plan as the user entered it (its longest loan keeps its term) is a row too.
+  const enteredYears = variable.find((l) => l.id === varyId)?.years;
+  const compared =
+    hasVariable && (variable.length >= 2 || shareLoans.length > 0) && enteredYears !== undefined
+      ? [...new Set([...years, enteredYears])].sort((a, b) => a - b)
+      : years;
   const limitCents = targetCents ?? target.capCents;
   const paymentLimit: Computation['paymentLimit'] =
     limitCents === null
@@ -468,8 +497,13 @@ export function computeSimulation(
       : { cents: cents(limitCents), kind: targetCents !== null ? 'target' : 'max_ratio' };
   const rows: DurationRow[] = [];
   if (plan.remainingToFinance > 0 || loans.some((l) => (l.amountCents ?? 0) > 0)) {
-    for (const y of hasRemaining && !splitMode ? years : [0]) {
-      const parts = partsFor(solved.split.amounts, y);
+    for (const y of hasVariable ? compared : [0]) {
+      // Each compared duration gets its own split (the rates and terms change what each loan costs per month).
+      const split =
+        y === 0 || !splitMode
+          ? solved.split
+          : tune(y, (t) => ({ split: allocate(plan.remainingToFinance, t, y) })).split;
+      const parts = partsFor(split.amounts, y);
       if (parts.length === 0) continue;
       const longest = Math.max(...parts.map((p) => p.a.schedule.length));
       const outflows = Array.from({ length: longest }, (_, k) =>
@@ -523,7 +557,7 @@ export function computeSimulation(
         }
         s = Math.max(0, s);
         if (s < 1) {
-          const borrowedVar = sum(remainingLoans.map((l) => solved.split.amounts.get(l.id) ?? cents(0)));
+          const borrowedVar = sum(variable.map((l) => split.amounts.get(l.id) ?? cents(0)));
           shortfall = Math.round(borrowedVar * (1 - s));
         }
       }
@@ -572,7 +606,8 @@ export function computeSimulation(
     cashAdvance,
     postWorksMonthly,
     financingCosts,
-    uncoveredNeed: hasRemaining ? cents(0) : plan.remainingToFinance,
+    uncoveredNeed: solved.split.uncovered,
+    comparedLoanId: varyId,
     paymentLimit,
     warnings: [
       // Several "remaining" loans without a target: the amount is shared equally.
@@ -581,6 +616,8 @@ export function computeSimulation(
       ...(splitMode && solved.split.outcome === 'below_range' ? (['target_unreachable'] as const) : []),
       // The desired payment is more than the project needs: everything is placed on the cheapest loan.
       ...(splitMode && solved.split.outcome === 'above_range' ? (['target_above_need'] as const) : []),
+      // The shares typed add up to more than the amount to borrow: the last ones are cut.
+      ...(sharePercentTotal > 100 ? (['shares_over_100'] as const) : []),
       // The desired payment was above the maximum debt ratio.
       ...(targetCapped ? (['target_capped'] as const) : []),
       // The guarantee is charged on the whole bank capital, even when fixed loans and aids exceed the need.

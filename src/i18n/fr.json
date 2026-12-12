@@ -210,7 +210,12 @@
     "aligned": "Cette simulation est alignée sur les valeurs communes.",
     "notAligned": "Cette simulation diffère des valeurs communes.",
     "realign": "Réaligner sur les valeurs communes",
-    "includesFinCosts": "Le coût du projet comprend {{amount}} de frais de financement (garantie, dossier, courtage)."
+    "includesFinCosts": "Le coût du projet comprend {{amount}} de frais de financement (garantie, dossier, courtage).",
+    "share": "En % du reste à emprunter",
+    "sharePercent": "Part du reste à emprunter",
+    "shareTotal": "Parts saisies : {{total}} % du reste à emprunter.",
+    "shareOver": "Au-delà de 100 %, les dernières parts sont réduites.",
+    "comparedHint": "Les durées comparées s'appliquent au plus long des prêts dont le montant est calculé (il garde son taux) ; les autres gardent leur durée. Le plan tel que saisi est toujours affiché."
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -311,7 +316,8 @@
     "noFullFinancingTitle": "Financement à 100 % impossible dans la limite de mensualité.",
     "noFullFinancingTarget": "Avec les chiffres saisis, aucune durée comparée ne permet de rester sous {{limit}} par mois (mensualité souhaitée) en finançant l'intégralité du projet par emprunt. Même à {{years}} ans, il faudrait emprunter {{amount}} de moins (apport plus élevé, prix plus bas…). La simulation ci-dessous finance quand même 100 % du coût du projet : le montant à trouver ailleurs est signalé sur chaque durée.",
     "noFullFinancingMax": "Avec les chiffres saisis, aucune durée comparée ne permet de rester sous {{limit}} par mois (taux d'endettement maximum) en finançant l'intégralité du projet par emprunt. Même à {{years}} ans, il faudrait emprunter {{amount}} de moins (apport plus élevé, prix plus bas…). La simulation ci-dessous finance quand même 100 % du coût du projet : le montant à trouver ailleurs est signalé sur chaque durée.",
-    "rowShortfall": "Pour rester sous {{limit}} par mois, il faudrait emprunter {{amount}} de moins"
+    "rowShortfall": "Pour rester sous {{limit}} par mois, il faudrait emprunter {{amount}} de moins",
+    "comparedLoanNote": "La durée comparée s'applique au prêt : {{loan}}. Les autres prêts gardent leur durée."
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",
@@ -521,7 +527,8 @@
     "split_equal": "Plusieurs prêts sont réglés sur « reste à financer » sans mensualité souhaitée : le montant est réparti à parts égales. Indiquez une mensualité souhaitée pour que le simulateur ajuste la répartition.",
     "target_unreachable": "La mensualité souhaitée est inférieure à ce que ces prêts peuvent produire : la répartition la plus proche est utilisée.",
     "target_capped": "La mensualité souhaitée dépassait le taux d'endettement maximum : elle est plafonnée à ce taux.",
-    "target_above_need": "La mensualité souhaitée dépasse ce dont le projet a besoin : tout le montant est placé sur le prêt qui coûte le moins cher sur sa durée."
+    "target_above_need": "La mensualité souhaitée dépasse ce dont le projet a besoin : tout le montant est placé sur le prêt qui coûte le moins cher sur sa durée.",
+    "shares_over_100": "Les parts saisies dépassent 100 % du reste à emprunter : les dernières sont réduites."
   },
   "defaults": {
     "title": "Valeurs communes",

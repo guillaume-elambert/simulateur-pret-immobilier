@@ -914,7 +914,7 @@ describe('several loans on "remaining to finance" and a desired monthly payment'
     L('33333333-3333-4333-8333-333333333333', 25, 4),
   ];
   const run = (over: Partial<SimulationInput>) =>
-    computeSimulation(sim({ loans: two, selectedAids: [], comparedYears: [20], ...over }), '2026-12-11');
+    computeSimulation(sim({ loans: two, selectedAids: [], comparedYears: [25], ...over }), '2026-12-11');
   // Reference: Python Decimal, half-up per instalment, insurance 0,3 % of the initial capital.
   it('splits the amount so the monthly payment hits an amount target (1 600 €: 613,92 + 986,07)', () => {
     const c = run({ targetMonthly: { kind: 'euros', cents: 160_000 } });
@@ -998,6 +998,7 @@ describe('several loans on "remaining to finance" and a desired monthly payment'
       pelRightsCents: 200_000,
       pelYears: 15,
       pelPlanTermReached: true,
+      comparedYears: [20],
       selectedAids: ['pel_loan'],
       priceCents: 30_000_000,
       communeInsee: undefined,
@@ -1093,5 +1094,75 @@ describe('financing the whole need: what does not fit under the payment limit', 
     const none = computeSimulation({ ...single, netMonthlyIncomeCents: undefined }, '2026-12-11', {});
     expect(none.paymentLimit).toBeNull();
     expect(none.rows.every((r) => r.shortfall === 0)).toBe(true);
+  });
+});
+
+describe('loans sized as a share of the amount to borrow, and compared durations', () => {
+  const S = (id: string, years: number, rate: number, pct: number) =>
+    ({
+      id,
+      kind: 'bank',
+      amountMode: 'share',
+      sharePercent: pct,
+      years,
+      annualRatePercent: rate,
+      insuranceRatePercent: 0.3,
+    }) as const;
+  const loans = [
+    S('22222222-2222-4222-8222-222222222222', 10, 3, 5),
+    S('33333333-3333-4333-8333-333333333333', 20, 3.5, 5),
+    S('44444444-4444-4444-8444-444444444444', 25, 4, 90),
+  ];
+  const run = (over: Partial<SimulationInput> = {}) =>
+    computeSimulation(
+      sim({ loans: [...loans], selectedAids: [], comparedYears: [20, 25], ...over }),
+      '2026-12-11',
+    );
+  // Python Decimal, half-up per instalment, insurance 0,3 % on the initial capital, 240 339,95 € to borrow.
+  it('5 % over 10 years, 5 % over 20 years and 90 % over 25 years (13 875,50 € a month at the longest term)', () => {
+    const c = run();
+    const r25 = c.rows.find((r) => r.years === 25)!;
+    expect(r25.loans.map((l) => [l.principal, l.years, l.monthly])).toEqual([
+      [1_201_700, 10, 11_904],
+      [1_201_700, 20, 7_269],
+      [21_630_595, 25, 119_582],
+    ]);
+    expect(r25.peakMonthlyWithInsurance).toBe(138_755);
+    expect(c.uncoveredNeed).toBe(0);
+  });
+  it('compares durations on the longest loan: 20 years instead of 25 for the 90 % part', () => {
+    const c = run();
+    expect(c.comparedLoanId).toBe('44444444-4444-4444-8444-444444444444');
+    expect(c.rows.map((r) => r.years)).toEqual([20, 25]);
+    const r20 = c.rows.find((r) => r.years === 20)!;
+    expect(r20.peakMonthlyWithInsurance).toBe(155_658); // 119,04 + 72,69 + 1 364,85
+    expect(r20.loans.map((l) => l.years)).toEqual([10, 20, 20]);
+  });
+  it('keeps the plan as entered as a row even when it is not a compared duration', () => {
+    const c = run({ comparedYears: [10, 15] });
+    expect(c.rows.map((r) => r.years)).toEqual([10, 15, 25]);
+  });
+  it('shares that do not add up to 100 % leave the rest uncovered, and more than 100 % is flagged and cut', () => {
+    const less = run({ loans: [loans[0]!, loans[1]!] });
+    expect(less.uncoveredNeed).toBe(24_033_995 - 2 * 1_201_700);
+    const over = run({ loans: [loans[0]!, { ...loans[2]!, sharePercent: 100 }] });
+    expect(over.warnings).toContain('shares_over_100');
+    expect(over.rows[0]!.loans.reduce((a, l) => a + l.principal, 0)).toBe(24_033_995);
+  });
+  it('a "remaining" loan takes what the shares leave, and the target still splits several of them', () => {
+    const rest = { ...S('55555555-5555-4555-8555-555555555555', 15, 3, 0), amountMode: 'remaining' } as const;
+    const rest2 = {
+      ...S('66666666-6666-4666-8666-666666666666', 25, 4, 0),
+      amountMode: 'remaining',
+    } as const;
+    const c = run({
+      loans: [loans[0]!, rest, rest2],
+      comparedYears: [25],
+      targetMonthly: { kind: 'euros', cents: 160_000 },
+    });
+    const r = c.rows.find((x) => x.years === 25)!;
+    expect(r.loans.reduce((a, l) => a + l.principal, 0)).toBe(24_033_995);
+    expect(r.peakMonthlyWithInsurance).toBeLessThanOrEqual(160_000);
+    expect(160_000 - r.peakMonthlyWithInsurance).toBeLessThanOrEqual(1);
   });
 });

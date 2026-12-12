@@ -13,8 +13,14 @@ export const LoanInputSchema = z
     id: z.string().uuid(),
     kind: z.enum(['bank', 'ptz', 'action_logement', 'eco_ptz', 'pel', 'other']),
     /** `fixed`: amount typed by the user; `remaining`: rule "= remaining to finance" (no stored value). */
-    amountMode: z.enum(['fixed', 'remaining']),
+    /**
+     * `fixed`: amount typed; `share`: a percentage of the amount left to borrow; `remaining`: what is left once the
+     * fixed and share loans are set (several such loans are split to approach the desired monthly payment).
+     */
+    amountMode: z.enum(['fixed', 'remaining', 'share']),
     amountCents: cents.optional(),
+    /** Percentage of the amount left to borrow, for `share` loans. */
+    sharePercent: z.number().min(0).max(100).optional(),
     years: z.number().int().min(1).max(40),
     annualRatePercent: z.number().min(0).max(30),
     insuranceRatePercent: z.number().min(0).max(5).optional(),

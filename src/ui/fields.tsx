@@ -162,6 +162,8 @@ export function LoansFields({
   const patch = (i: number, p: Partial<Loan>) =>
     onChange(loans.map((l, k) => (k === i ? { ...l, ...p } : l)));
   const remaining = loans.filter((l) => l.amountMode === 'remaining').length;
+  const sizedLoans = loans.filter((l) => l.amountMode !== 'fixed').length;
+  const shareTotal = loans.reduce((a, l) => (l.amountMode === 'share' ? a + (l.sharePercent ?? 0) : a), 0);
   return (
     <>
       {loans.map((l, i) => (
@@ -181,10 +183,35 @@ export function LoansFields({
               value={l.amountMode}
               options={[
                 { value: 'remaining', label: t('editor.remaining') },
+                { value: 'share', label: t('editor.share') },
                 { value: 'fixed', label: t('editor.fixed') },
               ]}
-              onChange={(v) => patch(i, { amountMode: v as Loan['amountMode'] })}
+              onChange={(v) => {
+                const mode = v as Loan['amountMode'];
+                // A new share starts at what the other shares leave.
+                const others = loans.reduce(
+                  (a, x, k) => (k !== i && x.amountMode === 'share' ? a + (x.sharePercent ?? 0) : a),
+                  0,
+                );
+                patch(i, {
+                  amountMode: mode,
+                  ...(mode === 'share' && l.sharePercent === undefined
+                    ? { sharePercent: Math.max(0, 100 - others) }
+                    : {}),
+                });
+              }}
             />
+            {l.amountMode === 'share' && (
+              <NumberField
+                label={t('editor.sharePercent')}
+                value={l.sharePercent}
+                min={0}
+                max={100}
+                step={1}
+                suffix="%"
+                onChange={(v) => patch(i, { sharePercent: v ?? 0 })}
+              />
+            )}
             {l.amountMode === 'fixed' && (
               <MoneyField
                 label={t('editor.amount')}
@@ -225,6 +252,13 @@ export function LoansFields({
         </Card>
       ))}
       {remaining >= 2 && <p className="field-hint wide">{t('editor.splitHint')}</p>}
+      {sizedLoans >= 2 && <p className="field-hint wide">{t('editor.comparedHint')}</p>}
+      {shareTotal > 0 && (
+        <p className="field-hint wide">
+          {t('editor.shareTotal', { total: shareTotal })}
+          {shareTotal > 100 ? ` ${t('editor.shareOver')}` : ''}
+        </p>
+      )}
       <div className="wide">
         <Button
           icon="plus"
