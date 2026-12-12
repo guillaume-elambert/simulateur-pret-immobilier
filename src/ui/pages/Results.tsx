@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SimulationInput } from '../../domain/simulation';
-import { computeSimulation } from '../../engine/compute';
+import { computeAlternatives, computeSimulation } from '../../engine/compute';
 import { debtRatioPercent, rankRows } from '../../engine/ratios';
 import { cents } from '../../engine/cents';
 import { alMaxYears } from '../../rules/actionLogement';
@@ -39,6 +39,8 @@ export function Results({ id }: { id: string }) {
   const { data: communes } = useCommunes();
   const rev = useRef(0);
   const [shownYears, setShownYears] = useState<number | null>(null);
+  // Alternative plan chosen for the shown duration (loan ids joined); null = the best one. A view choice, never saved.
+  const [variantKey, setVariantKey] = useState<string | null>(null);
   useEffect(() => {
     void adapter.get(id).then((s) => {
       rev.current = s?.rev ?? 0;
@@ -68,13 +70,23 @@ export function Results({ id }: { id: string }) {
   const iso = new Date().toISOString().slice(0, 10);
   const today = new Intl.DateTimeFormat(i18n.language).format(new Date());
   const commune = data.communeInsee ? communes?.index.byCode.get(data.communeInsee) : undefined;
-  const c = computeSimulation(data, iso, { zone: commune?.zone ?? null });
+  const zoneCtx = { zone: commune?.zone ?? null };
+  const c0 = computeSimulation(data, iso, zoneCtx);
+  // Duration shown (picked, else the most advisable one) and the three best ways to finance it (ADR-023).
+  const years0 = (c0.rows.find((r) => r.years === shownYears) ?? rankRows(c0.rows)[0])?.years;
+  const alts = years0 === undefined ? [] : computeAlternatives(data, iso, zoneCtx, years0);
+  const altSel = alts.find((a) => a.loanIds.join(',') === variantKey) ?? alts[0];
+  const variantCtx =
+    altSel && years0 !== undefined
+      ? { ...zoneCtx, variant: { years: years0, loanIds: altSel.loanIds } }
+      : zoneCtx;
+  const c = altSel ? computeSimulation(data, iso, variantCtx) : c0;
   // The same simulation with the smoothing flipped: lets the user switch it here and compare both plans.
   const smoothOn = data.smoothDeferral === true;
   const smoothable = c.smoothable;
   const alt =
     smoothable && compareSmooth
-      ? computeSimulation({ ...data, smoothDeferral: !smoothOn }, iso, { zone: commune?.zone ?? null })
+      ? computeSimulation({ ...data, smoothDeferral: !smoothOn }, iso, variantCtx)
       : c;
   const withSmooth = smoothOn ? c : alt;
   const withoutSmooth = smoothOn ? alt : c;
@@ -117,12 +129,10 @@ export function Results({ id }: { id: string }) {
     closest && closest.shortfall > 0 && c.paymentLimit ? { row: closest, limit: c.paymentLimit } : null;
   const g = c.financingCosts.guarantee;
   const optimal = c.rows.find((r) => r.alerts.length === 0) ?? null;
-  // The three most advisable durations, even when none respects the limits; the chosen one drives the whole page.
   const ranked = rankRows(c.rows);
-  const best = ranked.slice(0, 3);
   const kind = (id: string) => (id.startsWith('maprimerenov') ? t('results.grant') : t('results.loan'));
   // Loan breakdown: the compared duration the user picked, else the best one, else the middle one.
-  const shown = c.rows.find((r) => r.years === shownYears) ?? ranked[0];
+  const shown = c.rows.find((r) => r.years === years0) ?? ranked[0];
   const alertBadge = (a: (typeof c.rows)[number]['alerts'][number]) => (
     <Badge key={a.code} tone="amber" icon="alert">
       {a.code === 'debt_ratio'
@@ -433,46 +443,6 @@ export function Results({ id }: { id: string }) {
       </Note>
       <Note>{t('results.sources')}</Note>
 
-      {best.length > 1 && shown && (
-        <>
-          <SectionTitle>{t('results.bestTitle')}</SectionTitle>
-          <OptionCards
-            label={t('results.bestLabel')}
-            hint={t('results.bestHint')}
-            value={String(shown.years)}
-            onChange={(v) => setShownYears(Number(v))}
-            options={best.map((r, i) => ({
-              value: String(r.years),
-              title: t('chart.years', { n: r.years }),
-              lines: [
-                t('results.bestMonthly', { amount: eur(r.peakMonthlyWithInsurance + r.postWorksMonthly) }),
-                t('results.bestRatio', {
-                  ratio: r.debtRatioPercent === null ? '—' : nf2.format(r.debtRatioPercent),
-                }),
-                t('results.bestCost', { amount: eur(r.creditCost) }),
-              ],
-              badges: (
-                <>
-                  {i === 0 && <Badge tone="sage">{t('results.bestFirst')}</Badge>}
-                  {r.alerts.length === 0 && r.shortfall === 0 && (
-                    <Badge tone="sage">{t('results.bestFits')}</Badge>
-                  )}
-                  {r.alerts.map(alertBadge)}
-                  {r.shortfall > 0 && (
-                    <Badge tone="amber" icon="alert">
-                      {t('results.rowShortfall', {
-                        amount: eur(r.shortfall),
-                        limit: eur(c.paymentLimit?.cents ?? 0),
-                      })}
-                    </Badge>
-                  )}
-                </>
-              ),
-            }))}
-          />
-        </>
-      )}
-
       <SectionTitle>{t('results.comparison')}</SectionTitle>
       {c.rows.length === 0 ? (
         <Note>{t('results.noLoanRows')}</Note>
@@ -576,7 +546,56 @@ export function Results({ id }: { id: string }) {
                 value: String(r.years),
                 label: t('chart.years', { n: r.years }),
               }))}
-              onChange={(v) => setShownYears(Number(v))}
+              onChange={(v) => {
+                setShownYears(Number(v));
+                setVariantKey(null);
+              }}
+            />
+          )}
+          {alts.length > 1 && (
+            <OptionCards
+              label={t('results.altLabel', { n: shown.years })}
+              hint={t('results.altHint')}
+              value={(altSel ?? alts[0]!).loanIds.join(',')}
+              onChange={setVariantKey}
+              options={alts.map((a, i) => {
+                const principal = a.row.loans.reduce((acc, l) => acc + l.principal, 0);
+                const used = a.row.loans.filter((l) => a.loanIds.includes(l.id));
+                return {
+                  value: a.loanIds.join(','),
+                  title: used.map((l) => loanLabel(l)).join(' + '),
+                  lines: [
+                    ...(used.length > 1
+                      ? used.map(
+                          (l) =>
+                            `${eur(l.principal)} (${pct(principal > 0 ? (l.principal / principal) * 100 : 0)}) · ${loanLabelBase(l)}`,
+                        )
+                      : []),
+                    t('results.bestMonthly', {
+                      amount: eur(a.row.peakMonthlyWithInsurance + a.row.postWorksMonthly),
+                    }),
+                    t('results.bestRatio', {
+                      ratio: a.row.debtRatioPercent === null ? '—' : nf2.format(a.row.debtRatioPercent),
+                    }),
+                    t('results.bestCost', { amount: eur(a.row.creditCost) }),
+                  ],
+                  badges: (
+                    <>
+                      {i === 0 && <Badge tone="sage">{t('results.bestFirst')}</Badge>}
+                      {a.viable && <Badge tone="sage">{t('results.bestFits')}</Badge>}
+                      {a.row.alerts.map(alertBadge)}
+                      {a.row.shortfall > 0 && (
+                        <Badge tone="amber" icon="alert">
+                          {t('results.rowShortfall', {
+                            amount: eur(a.row.shortfall),
+                            limit: eur(c.paymentLimit?.cents ?? 0),
+                          })}
+                        </Badge>
+                      )}
+                    </>
+                  ),
+                };
+              })}
             />
           )}
           {c.rows.length > 1 &&

@@ -7,7 +7,7 @@ La page de résultats affichait par défaut la première durée sans alerte, sin
 
 ## Décision
 - `rankRows` (`src/engine/ratios.ts`) classe les durées : d'abord celles sans alerte (la plus courte, donc la moins chère, en premier), puis par écart relatif aux limites (somme de (valeur − limite) / limite sur les alertes taux d'endettement, durée maximale, usure), le coût du crédit départageant les égalités.
-- La page de résultats propose les trois premières comme « Meilleures options », même si aucune ne respecte les limites. L'option choisie (par défaut la première) pilote l'en-tête (coût du crédit), la comparaison, les prêts, les graphiques et la comparaison avec/sans lissage. Les durées restent toutes accessibles dans le sélecteur « Durée comparée ».
+- La durée affichée par défaut sur la page de résultats est la mieux classée (et non plus celle du milieu) ; le coût du crédit de l'en-tête suit la durée affichée. Le choix des alternatives pour une durée est décrit dans l'ADR 023.
 - `headlineRow` (cartes de l'accueil, récapitulatif de l'éditeur) garde la durée du milieu si elle respecte les limites, sinon prend la mieux classée.
 
 ## Alternatives écartées

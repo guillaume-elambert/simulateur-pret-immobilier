@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SimulationInput } from '../domain/simulation';
 import { alerts, cents, debtRatioPercent } from './index';
 import { amortize } from './amortization';
-import { computeSimulation } from './compute';
+import { computeAlternatives, computeSimulation } from './compute';
 
 const sim = (over: Partial<SimulationInput> = {}): SimulationInput => ({
   id: '11111111-1111-4111-8111-111111111111',
@@ -1350,4 +1350,51 @@ describe('automatic Action Logement duration', () => {
       expect(s0 < s || (s0 === s && c0 <= c)).toBe(true);
     }
   });
+});
+
+describe('alternatives for one compared duration (ADR-023)', () => {
+  const loan = (id: string, years: number, rate: number) => ({
+    id,
+    kind: 'bank' as const,
+    amountMode: 'remaining' as const,
+    years,
+    annualRatePercent: rate,
+    insuranceRatePercent: 0.3,
+  });
+  const A = '11111111-1111-4111-8111-111111111111';
+  const B = '22222222-2222-4222-8222-222222222222';
+  const C = '33333333-3333-4333-8333-333333333333';
+  const base = () =>
+    sim({
+      communeInsee: undefined,
+      acquisition: 'existing',
+      priceCents: 25_000_000,
+      worksCents: 0,
+      contributionCents: 3_000_000,
+      netMonthlyIncomeCents: 400_000,
+      loans: [loan(A, 15, 3.51), loan(B, 20, 4.05), loan(C, 25, 4.05)],
+      comparedYears: [25],
+      targetMonthly: undefined,
+    });
+  it('lists at most three distinct plans, each financing the whole amount, viable ones first', () => {
+    const alts = computeAlternatives(base(), '2026-12-11', {}, 25);
+    expect(alts.length).toBeGreaterThan(1);
+    expect(alts.length).toBeLessThanOrEqual(3);
+    const need = computeSimulation(base(), '2026-12-11').plan.remainingToFinance;
+    for (const a of alts) {
+      expect(a.row.years).toBe(25);
+      expect(a.row.loans.reduce((s, l) => s + l.principal, 0)).toBe(need);
+      expect(a.row.loans.every((l) => a.loanIds.includes(l.id))).toBe(true);
+    }
+    const flags = alts.map((a) => a.viable);
+    expect(flags).toEqual([...flags].sort((x, y) => Number(y) - Number(x)));
+    expect(new Set(alts.map((a) => JSON.stringify(a.row.loans))).size).toBe(alts.length);
+  });
+  it('a variant puts the amount on the chosen loan only', () => {
+    const c = computeSimulation(base(), '2026-12-11', { variant: { years: 25, loanIds: [A] } });
+    const row = c.rows.find((r) => r.years === 25)!;
+    expect(row.loans.map((l) => l.id)).toEqual([A]);
+  });
+  it('is empty with a single loan to size', () =>
+    expect(computeAlternatives(sim(), '2026-12-11', {}, 20)).toEqual([]));
 });

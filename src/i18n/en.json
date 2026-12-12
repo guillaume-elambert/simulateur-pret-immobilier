@@ -340,14 +340,13 @@
     "smoothCost": "Credit cost",
     "smoothShortfall": "Capital to borrow less to stay under the limit",
     "pelAutoNote": "Duration chosen automatically: {{years}} (the best under the payment limit).",
-    "bestTitle": "Best options",
-    "bestLabel": "Option shown",
-    "bestHint": "The three durations closest to your limits (debt ratio, maximum term), even when none respects them. The credit cost, loans, payments and charts below describe the chosen option.",
     "bestMonthly": "Peak monthly payment: {{amount}}",
     "bestRatio": "Debt ratio: {{ratio}} %",
     "bestCost": "Credit cost: {{amount}}",
     "bestFirst": "Recommended",
-    "bestFits": "Within limits"
+    "bestFits": "Within limits",
+    "altLabel": "Alternatives for {{n}} years",
+    "altHint": "The three best ways to finance this duration with your loans: one loan alone, or two loans combined up to the payment limit. The payments, loans and charts on the page follow the chosen alternative."
   },
   "wizard": {
     "title": "Where to store your simulations?",

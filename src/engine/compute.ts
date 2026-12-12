@@ -117,9 +117,22 @@ export interface Computation {
   financingCosts: FinancingCosts;
 }
 
+/**
+ * Restricts, for one compared duration, the loans that share the amount to borrow (an alternative plan for that
+ * duration, ADR-023). A view choice: it is never persisted.
+ */
+export interface Variant {
+  years: number;
+  loanIds: string[];
+}
+interface ComputeCtx {
+  zone?: Zone | null;
+  variant?: Variant;
+}
+
 /** Pure: everything derived from inputs + rules + reference date (ADR-016). Nothing here is ever persisted. */
 /** `ctx.zone`: zone of the commune from the reference data; a manual override on the simulation takes precedence. */
-function computeOnce(sim: SimulationInput, date: string, ctx: { zone?: Zone | null } = {}): Computation {
+function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): Computation {
   const firstTimeBuyer = sim.firstTimeBuyer ?? false;
   const zone = sim.zoneOverride ?? ctx.zone ?? null;
   const price = cents(sim.priceCents);
@@ -350,7 +363,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: { zone?: Zone | nu
       ]),
     );
   type Split = { amounts: Map<string, Cents>; outcome: SplitOutcome; uncovered: Cents };
-  const allocate = (remaining: Cents, splitTarget: number | null, y = 0): Split => {
+  const allocate = (remaining: Cents, splitTarget: number | null, y = 0, only?: string[]): Split => {
     const amounts = new Map<string, Cents>();
     // Share loans first (a share of what is left to borrow), never more than what is left.
     let left: number = remaining;
@@ -365,9 +378,14 @@ function computeOnce(sim: SimulationInput, date: string, ctx: { zone?: Zone | nu
       return { amounts, outcome: 'equal', uncovered: cents(0) };
     }
     const f = factorsFor(y);
+    const restricted = only ? remainingLoans.filter((l) => only.includes(l.id)) : [];
     const r = splitRemaining(
       cents(left),
-      remainingLoans.map((l) => ({ id: l.id, factor: f.get(l.id)!.factor, cost: f.get(l.id)!.cost })),
+      (restricted.length > 0 ? restricted : remainingLoans).map((l) => ({
+        id: l.id,
+        factor: f.get(l.id)!.factor,
+        cost: f.get(l.id)!.cost,
+      })),
       splitTarget,
     );
     r.amounts.forEach((v, k) => amounts.set(k, v));
@@ -575,7 +593,14 @@ function computeOnce(sim: SimulationInput, date: string, ctx: { zone?: Zone | nu
       const split =
         y === 0 || !splitMode
           ? solved.split
-          : tune(y, (t) => ({ split: allocate(plan.remainingToFinance, t, y) })).split;
+          : tune(y, (t) => ({
+              split: allocate(
+                plan.remainingToFinance,
+                t,
+                y,
+                ctx.variant?.years === y ? ctx.variant.loanIds : undefined,
+              ),
+            })).split;
       const parts = partsFor(split.amounts, y);
       if (parts.length === 0) continue;
       const longest = Math.max(...parts.map((p) => p.a.schedule.length));
@@ -790,11 +815,13 @@ function planScore(c: Computation): [number, number] {
  * Pure entry point. With `pelYearsAuto` the PEL loan duration is the allowed one that gives the best plan: its total
  * interest is fixed by the acquired rights, so a shorter term lends more at the same interest, at a higher payment.
  */
-function computeWithSearch(
+function searchPlan(
   sim: SimulationInput,
   date: string,
-  ctx: { zone?: Zone | null } = {},
-): Computation {
+  fullCtx: ComputeCtx = {},
+): { c: Computation; sim: SimulationInput } {
+  // The automatic durations are searched on the plan as the engine sizes it; a chosen alternative is applied after.
+  const { variant, ...ctx } = fullCtx;
   // With the automatic PEL duration, the typed one is not needed: start from the longest allowed to test eligibility.
   const pelRange0 = pelYearsRange(date);
   const withYears =
@@ -847,24 +874,85 @@ function computeWithSearch(
   if (sim.alYearsAuto && alMax && chosen('al_pret_accession') && eligible(first, 'al_pret_accession')) {
     const r = search(out, cur, 'al_pret_accession', { min: 1, max: alMax }, 'alYears');
     out = r.c;
+    cur = r.sim;
     if (r.years !== null) alAuto = { years: r.years };
   }
-  return { ...out, pelAuto, alAuto };
+  if (variant) out = computeOnce(cur, date, fullCtx);
+  return { c: { ...out, pelAuto, alAuto }, sim: cur };
 }
 
 // The result only depends on the arguments, and the pages ask for the same plan many times per render (cards, summary,
 // comparison, results): keep the latest ones. Pure memoisation, nothing is persisted.
 const memo = new Map<string, Computation>();
-export function computeSimulation(
-  sim: SimulationInput,
-  date: string,
-  ctx: { zone?: Zone | null } = {},
-): Computation {
-  const key = JSON.stringify([sim, date, ctx.zone ?? null]);
+export function computeSimulation(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): Computation {
+  const key = JSON.stringify([sim, date, ctx.zone ?? null, ctx.variant ?? null]);
   const hit = memo.get(key);
   if (hit) return hit;
-  const c = computeWithSearch(sim, date, ctx);
+  const c = searchPlan(sim, date, ctx).c;
   memo.set(key, c);
   if (memo.size > 32) memo.delete(memo.keys().next().value as string);
   return c;
+}
+
+/** One way to share the amount to borrow between the typed loans for a given compared duration. */
+export interface Alternative {
+  /** Loans that receive the amount (one alone, or two mixed up to the payment limit). */
+  loanIds: string[];
+  row: DurationRow;
+  /** Respects the payment limit and every alert limit. */
+  viable: boolean;
+}
+
+const altMemo = new Map<string, Alternative[]>();
+
+/**
+ * The three best ways to finance a compared duration (ADR-023): the amount to borrow goes to one typed loan alone, or to
+ * two of them mixed up to the payment limit. Viable plans first (cheapest credit first), then the ones that come
+ * closest to the limits. Empty when fewer than two loans share the amount to borrow.
+ */
+export function computeAlternatives(
+  sim: SimulationInput,
+  date: string,
+  ctx: { zone?: Zone | null },
+  years: number,
+): Alternative[] {
+  const key = JSON.stringify([sim, date, ctx.zone ?? null, years]);
+  const hit = altMemo.get(key);
+  if (hit) return hit;
+  const resolved = searchPlan(sim, date, ctx).sim;
+  const ids = resolved.loans.filter((l) => l.amountMode === 'remaining').map((l) => l.id);
+  const out: Alternative[] = [];
+  if (ids.length >= 2) {
+    const subsets = [...ids.map((a) => [a]), ...ids.flatMap((a, i) => ids.slice(i + 1).map((b) => [a, b]))];
+    const seen = new Set<string>();
+    for (const loanIds of subsets) {
+      const c = computeOnce({ ...resolved, comparedYears: [years] }, date, {
+        ...ctx,
+        variant: { years, loanIds },
+      });
+      const row = c.rows.find((r) => r.years === years);
+      if (!row) continue;
+      const sig = JSON.stringify(row.loans.map((l) => [l.id, l.principal]));
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      out.push({ loanIds, row, viable: row.alerts.length === 0 && row.shortfall === 0 });
+    }
+    const violationOf = (r: DurationRow) =>
+      r.alerts.reduce((s, a) => s + Math.max(0, (a.value - a.limit) / a.limit), 0);
+    out.sort((a, b) =>
+      a.viable !== b.viable
+        ? a.viable
+          ? -1
+          : 1
+        : a.viable
+          ? a.row.creditCost - b.row.creditCost
+          : a.row.shortfall - b.row.shortfall ||
+            violationOf(a.row) - violationOf(b.row) ||
+            a.row.creditCost - b.row.creditCost,
+    );
+  }
+  const top = out.slice(0, 3);
+  altMemo.set(key, top);
+  if (altMemo.size > 32) altMemo.delete(altMemo.keys().next().value as string);
+  return top;
 }
