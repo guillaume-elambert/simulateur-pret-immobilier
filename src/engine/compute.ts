@@ -102,6 +102,7 @@ export interface Computation {
     | 'target_above_need'
     | 'target_capped'
     | 'shares_over_100'
+    | 'ptz_shortened'
     | 'guarantee_on_surplus'
   )[];
   /** Guarantee, application and brokerage fees: part of the financing need (SPEC 5.1), not of the project cost. */
@@ -403,14 +404,27 @@ export function computeSimulation(
     a: Amortization;
     bank: boolean;
     years: number;
+    /** Term of the loan as the rules set it, when the other loans force it to be shorter (PTZ). */
+    shortenedFrom?: number;
   };
   const partsFor = (alloc: Map<string, Cents>, y: number): Part[] => {
     const parts: Part[] = [];
-    for (const l of loans) {
-      const principal = l.amountMode === 'fixed' ? cents(l.amountCents ?? 0) : (alloc.get(l.id) ?? cents(0));
-      if (principal <= 0) continue;
-      const months = yearsOf(l, y) * 12;
+    const used = loans
+      .map((l) => ({
+        l,
+        principal: l.amountMode === 'fixed' ? cents(l.amountCents ?? 0) : (alloc.get(l.id) ?? cents(0)),
+      }))
+      .filter((x) => x.principal > 0);
+    for (const { l, principal } of used) {
+      // PTZ: the repayment period cannot exceed the longest of the other loans (ANIL, offers from 2025-04-01).
+      // It costs nothing (0 %), so the longest term the rules allow is also the one with the lowest monthly payment.
+      const deferralYears = l.deferral ? l.deferral.months / 12 : 0;
+      const longestOther = Math.max(0, ...used.filter((x) => x.l !== l).map((x) => yearsOf(x.l, y)));
+      const capped = l.id === 'aid:ptz' && longestOther > 0 && l.years - deferralYears > longestOther;
+      const termYears = capped ? deferralYears + longestOther : yearsOf(l, y);
+      const months = termYears * 12;
       parts.push({
+        ...(capped ? { shortenedFrom: l.years } : {}),
         id: l.id,
         kind: l.kind,
         ratePercent: l.annualRatePercent,
@@ -618,6 +632,10 @@ export function computeSimulation(
       ...(splitMode && solved.split.outcome === 'above_range' ? (['target_above_need'] as const) : []),
       // The shares typed add up to more than the amount to borrow: the last ones are cut.
       ...(sharePercentTotal > 100 ? (['shares_over_100'] as const) : []),
+      // The PTZ repayment period is cut to the longest of the other loans (as entered).
+      ...(partsFor(solved.split.amounts, 0).some((p) => p.shortenedFrom !== undefined)
+        ? (['ptz_shortened'] as const)
+        : []),
       // The desired payment was above the maximum debt ratio.
       ...(targetCapped ? (['target_capped'] as const) : []),
       // The guarantee is charged on the whole bank capital, even when fixed loans and aids exceed the need.

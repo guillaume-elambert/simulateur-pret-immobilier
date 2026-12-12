@@ -245,6 +245,22 @@ describe('PTZ in the financing plan', () => {
     const on = computeSimulation(ptzSim({ selectedAids: ['ptz'] }), '2026-12-11', { zone: 'B1' });
     expect(on.plan.remainingToFinance).toBe(off.plan.remainingToFinance - 8_100_000);
   });
+  it('the PTZ repayment period is cut to the longest other loan (tranche 3: 2 + 13 years, bank loan of 10 years)', () => {
+    const short = ptzSim({
+      selectedAids: ['ptz'],
+      loans: [{ ...bank, years: 10 }],
+      comparedYears: [10],
+    });
+    const c = computeSimulation(short, '2026-12-11', { zone: 'B1' });
+    const ptzPart = c.rows[0]!.loans.find((l) => l.kind === 'ptz')!;
+    expect(ptzPart.years).toBe(12); // 2 years of deferral + 10 years of repayment instead of 13
+    expect(ptzPart.monthly).toBe(67_500); // 81 000 € / 120 months (Python Decimal reference)
+    expect(c.warnings).toContain('ptz_shortened');
+    // with a 20-year bank loan nothing is cut
+    const long = computeSimulation(ptzSim({ selectedAids: ['ptz'] }), '2026-12-11', { zone: 'B1' });
+    expect(long.rows[0]!.loans.find((l) => l.kind === 'ptz')!.years).toBe(15);
+    expect(long.warnings).not.toContain('ptz_shortened');
+  });
   it('a deferred PTZ does not weigh on month 1 but on the peak payment', () => {
     const on = computeSimulation(ptzSim({ selectedAids: ['ptz'] }), '2026-12-11', { zone: 'B1' }).rows[0]!;
     const off = computeSimulation(

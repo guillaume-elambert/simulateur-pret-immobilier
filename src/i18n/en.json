@@ -531,7 +531,8 @@
     "target_unreachable": "The desired monthly payment is lower than these loans can produce: the closest split is used.",
     "target_capped": "The desired monthly payment was above the maximum debt ratio: it is capped at that ratio.",
     "target_above_need": "The desired monthly payment is more than the project needs: the whole amount goes on the loan that costs the least over its term.",
-    "shares_over_100": "The shares entered add up to more than 100 % of the amount to borrow: the last ones are cut."
+    "shares_over_100": "The shares entered add up to more than 100 % of the amount to borrow: the last ones are cut.",
+    "ptz_shortened": "The PTZ repayment period cannot exceed the longest of the other loans: it is shortened accordingly (the PTZ costs nothing, so the longest allowed term is always used)."
   },
   "defaults": {
     "title": "Common values",

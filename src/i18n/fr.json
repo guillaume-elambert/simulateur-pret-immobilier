@@ -531,7 +531,8 @@
     "target_unreachable": "La mensualité souhaitée est inférieure à ce que ces prêts peuvent produire : la répartition la plus proche est utilisée.",
     "target_capped": "La mensualité souhaitée dépassait le taux d'endettement maximum : elle est plafonnée à ce taux.",
     "target_above_need": "La mensualité souhaitée dépasse ce dont le projet a besoin : tout le montant est placé sur le prêt qui coûte le moins cher sur sa durée.",
-    "shares_over_100": "Les parts saisies dépassent 100 % du reste à emprunter : les dernières sont réduites."
+    "shares_over_100": "Les parts saisies dépassent 100 % du reste à emprunter : les dernières sont réduites.",
+    "ptz_shortened": "La période de remboursement du PTZ ne peut pas dépasser la plus longue durée des autres prêts : elle est raccourcie en conséquence (le PTZ ne coûte rien, la durée maximale autorisée est toujours retenue)."
   },
   "defaults": {
     "title": "Valeurs communes",
