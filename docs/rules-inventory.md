@@ -255,3 +255,10 @@ Non relus à la source : arrêté du 25 février 2026 (Légifrance 403), décisi
 
 ### `differe_prets_standards` · implemented (indicatif) · unverified
 Différé d'amortissement des prêts bancaires (ADR-027) : partiel (intérêts + assurance) ou total (assurance, intérêts capitalisés), 12 à 24 mois en VEFA, jusqu'à 36 mois selon des courtiers (non officiel). **Non vérifié** : (1) le loyer entre-t-il dans les 35 % ? plan-immobilier.fr dit non (taux d'effort HCSF = charges de crédit), Pretto dit oui (loyer + mensualités) : traité par une option par simulation ; (2) calcul du ratio pendant le différé (intérêts intercalaires comptés selon Pretto) ; (3) remboursement anticipé pendant le différé et indemnités ; (4) plafond de durée du différé. Sources lues le 2026-12-12 : Pretto « différé d'amortissement » et « prêt immobilier VEFA », plan-immobilier.fr « taux d'effort » ; SeLoger : 403 ; décision HCSF non lue à la source.
+
+
+### Différé de remboursement par aide · constat du 2026-12-12 · secondary
+Question : quelles aides permettent légalement un différé ? Lu : Service-Public F19905 (éco-PTZ), ANIL « éco-prêt à taux zéro », Service-Public F16142 (PEL), actionlogement.fr « le prêt accession », ANIL « prêt accession Action Logement », Service-Public F10871 (PTZ). Les pages longues (éco-PTZ, ANIL, PTZ) n'ont été lues qu'en partie ; le reste vient d'un résumé, donc `secondary`.
+- **PTZ** : différé prévu, **imposé par la tranche de revenus** (10, 8, 2 ou 0 an, déjà dans `ptz.json`), jamais inférieur à 2 ans quand il existe ; ce n'est pas un choix libre de l'emprunteur. Déjà modélisé.
+- **Éco-PTZ, prêt PEL/CEL, prêt accession Action Logement** : **aucun différé mentionné** (durées seules : 15/20 ans, 2 à 15 ans, 25 ans max). Non modélisé : aucune règle ne l'autorise dans les sources lues. À reconfirmer auprès de l'établissement prêteur ; non lues : fiche CEL F16139 et pages des prêts travaux Action Logement.
+- Un différé obtenu hors de ces règles (prêt de collectivité, d'employeur, offre particulière) relève de l'offre de prêt, pas d'une règle du simulateur.
