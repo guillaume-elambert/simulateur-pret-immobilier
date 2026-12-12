@@ -83,6 +83,10 @@ export function Results({ id }: { id: string }) {
       ? { value: limitCents, label: t('chart.limit', { limit: limits!.maxDebtRatioPercent }) }
       : null;
 
+  // No compared term fits under the payment limit: say it loudly. The plan still finances 100 % of the need.
+  const closest = c.rows.length > 0 ? c.rows.reduce((a, b) => (b.shortfall < a.shortfall ? b : a)) : null;
+  const fullFinancingGap =
+    closest && closest.shortfall > 0 && c.paymentLimit ? { row: closest, limit: c.paymentLimit } : null;
   const g = c.financingCosts.guarantee;
   const optimal = c.rows.find((r) => r.alerts.length === 0) ?? null;
   const kind = (id: string) => (id.startsWith('maprimerenov') ? t('results.grant') : t('results.loan'));
@@ -172,6 +176,21 @@ export function Results({ id }: { id: string }) {
         </Card>
       </div>
 
+      {fullFinancingGap && (
+        <Notice tone="warn">
+          <strong>{t('results.noFullFinancingTitle')}</strong>{' '}
+          {t(
+            fullFinancingGap.limit.kind === 'target'
+              ? 'results.noFullFinancingTarget'
+              : 'results.noFullFinancingMax',
+            {
+              limit: eur(fullFinancingGap.limit.cents),
+              years: fullFinancingGap.row.years,
+              amount: eur(fullFinancingGap.row.shortfall),
+            },
+          )}
+        </Notice>
+      )}
       <Warnings codes={c.warnings} />
 
       {c.fees && (
@@ -396,6 +415,13 @@ export function Results({ id }: { id: string }) {
                         </Badge>
                       </div>
                     ))}
+                    {r.shortfall > 0 && (
+                      <div>
+                        <Badge tone="amber" icon="alert">
+                          {t('results.rowShortfall', { amount: eur(r.shortfall) })}
+                        </Badge>
+                      </div>
+                    )}
                     {r.remainingIncome !== null && (
                       <div className="muted stat-sub">
                         {t('results.remainingIncome')} {eur(r.remainingIncome)}

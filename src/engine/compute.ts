@@ -22,6 +22,12 @@ import { usuryLimitPercent } from '../rules/usury';
 
 export interface DurationRow {
   years: number;
+  /**
+   * Part of the amount to borrow that this term cannot carry without going over the payment limit (the desired
+   * monthly payment, or the maximum debt ratio). 0 when it fits or when no limit can be worked out. The plan itself
+   * always finances 100 % of the need: this is what the user has to find elsewhere (more contribution, longer term...).
+   */
+  shortfall: Cents;
   monthlyWithoutInsurance: Cents;
   monthlyWithInsurance: Cents;
   /** Highest monthly payment (insurance included) over the whole term: differs from month 1 when a loan is deferred. */
@@ -85,6 +91,8 @@ export interface Computation {
   cashAdvance: Cents;
   /** Remaining to borrow that no loan of the simulation is set to cover (no "remaining" loan): shown as a warning. */
   uncoveredNeed: Cents;
+  /** The monthly payment the new loans must stay under (desired payment, else the maximum debt ratio); null if unknown. */
+  paymentLimit: { cents: Cents; kind: 'target' | 'max_ratio' } | null;
   /** Non-blocking notices about the loan set-up (codes, translated by the UI). */
   warnings: ('split_equal' | 'target_unreachable' | 'target_capped' | 'guarantee_on_surplus')[];
   /** Guarantee, application and brokerage fees: part of the financing need (SPEC 5.1), not of the project cost. */
@@ -436,6 +444,11 @@ export function computeSimulation(
   const upfrontTaegCosts = cents(financingCosts.guarantee.amount + financingCosts.application);
   const years = sim.comparedYears ?? [10, 15, 20, 25, 30];
   const hasRemaining = remainingLoans.length > 0;
+  const limitCents = targetCents ?? target.capCents;
+  const paymentLimit: Computation['paymentLimit'] =
+    limitCents === null
+      ? null
+      : { cents: cents(limitCents), kind: targetCents !== null ? 'target' : 'max_ratio' };
   const rows: DurationRow[] = [];
   if (plan.remainingToFinance > 0 || loans.some((l) => (l.amountCents ?? 0) > 0)) {
     for (const y of hasRemaining && !splitMode ? years : [0]) {
@@ -477,8 +490,29 @@ export function computeSimulation(
       const interest = sum(parts.map((p) => p.a.totalInterest));
       const insurance = sum(parts.map((p) => p.a.totalInsurance));
       const rowYears = y || Math.max(...parts.map((p) => p.years));
+      // Share of the borrowed amount that fits under the limit. Payments of the amount-to-borrow loans are
+      // proportional to their principal, so month by month: fixed part + s x variable part <= limit.
+      let shortfall = 0;
+      if (paymentLimit !== null) {
+        const room = paymentLimit.cents - postWorksMonthly;
+        const flowFixed = regularFlow(partsFor(new Map(), y));
+        const flowFull = regularFlow(parts);
+        let s = 1;
+        for (let k = 0; k < flowFull.length; k++) {
+          const fixedK = flowFixed[k] ?? 0;
+          const varK = flowFull[k]! - fixedK;
+          if (varK > 0) s = Math.min(s, (room - fixedK) / varK);
+          else if (fixedK > room) s = 0;
+        }
+        s = Math.max(0, s);
+        if (s < 1) {
+          const borrowedVar = sum(remainingLoans.map((l) => solved.split.amounts.get(l.id) ?? cents(0)));
+          shortfall = Math.round(borrowedVar * (1 - s));
+        }
+      }
       rows.push({
         years: rowYears,
+        shortfall: cents(shortfall),
         monthlyWithoutInsurance: sum(parts.map((p) => p.a.monthlyPayment)),
         monthlyWithInsurance: cents(outflows[0] ?? 0),
         peakMonthlyWithInsurance: peak,
@@ -522,6 +556,7 @@ export function computeSimulation(
     postWorksMonthly,
     financingCosts,
     uncoveredNeed: hasRemaining ? cents(0) : plan.remainingToFinance,
+    paymentLimit,
     warnings: [
       // Several "remaining" loans without a target: the amount is shared equally.
       ...(splitMode && targetCents === null ? (['split_equal'] as const) : []),

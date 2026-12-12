@@ -307,7 +307,11 @@
     "principalCol": "Principal",
     "shareCol": "Share",
     "monthlyCol": "Monthly (insurance included)",
-    "endsCol": "Term"
+    "endsCol": "Term",
+    "noFullFinancingTitle": "100 % financing is not possible within the payment limit.",
+    "noFullFinancingTarget": "With the figures entered, no compared term lets you repay less than {{limit}} a month (desired payment) while financing the whole project. Even at {{years}} years, {{amount}} do not fit under it. The simulation below still finances 100 % of the project cost: the excess is flagged on each term.",
+    "noFullFinancingMax": "With the figures entered, no compared term keeps you under {{limit}} a month (maximum debt ratio) while financing the whole project. Even at {{years}} years, {{amount}} do not fit under that limit. The simulation below still finances 100 % of the project cost: the excess is flagged on each term.",
+    "rowShortfall": "{{amount}} above the payment limit"
   },
   "wizard": {
     "title": "Where to store your simulations?",

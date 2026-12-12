@@ -1043,3 +1043,55 @@ describe('several loans on "remaining to finance" and a desired monthly payment'
     ]);
   });
 });
+
+describe('financing the whole need: what does not fit under the payment limit', () => {
+  const single = {
+    id: '0b62d64d-4170-4f63-9de0-3a352e12a9ac',
+    name: 'x',
+    usage: 'primary',
+    propertyType: 'apartment',
+    acquisition: 'existing',
+    priceCents: 30_000_000,
+    worksCents: 0,
+    contributionCents: 10_000_000,
+    netMonthlyIncomeCents: 400_000,
+    selectedAids: [],
+    comparedYears: [10, 20, 30],
+    loans: [
+      {
+        id: '791a6dcf-6dae-4128-8606-9b8f6cc39189',
+        kind: 'bank',
+        amountMode: 'remaining',
+        years: 20,
+        annualRatePercent: 4,
+        insuranceRatePercent: 0.3,
+      },
+    ],
+  } as unknown as SimulationInput;
+  it('always finances 100 % of the need, and reports what a term cannot carry under 35 %', () => {
+    const c = computeSimulation(single, '2026-12-11', {});
+    expect(c.plan.remainingToFinance).toBe(20_000_000); // never reduced to respect a limit
+    expect(c.paymentLimit).toEqual({ cents: 140_000, kind: 'max_ratio' });
+    const [r10, r20, r30] = c.rows;
+    // 200 000 € at 4 % + 0,3 % insurance: 10 y = 2 074,90 /m, 20 y = 1 261,96, 30 y = 1 004,83 (Python Decimal): only the 10-year term is over 1 400 €.
+    expect(r10!.peakMonthlyWithInsurance).toBeGreaterThan(140_000);
+    expect(r10!.shortfall).toBeGreaterThan(0);
+    expect(r20!.shortfall).toBe(0);
+    expect(r30!.shortfall).toBe(0);
+    // the part that fits really fits: shortfall = amount x (1 - limit / peak)
+    const fits = 20_000_000 - r10!.shortfall;
+    expect(Math.abs(fits - (20_000_000 * 140_000) / r10!.peakMonthlyWithInsurance)).toBeLessThan(100);
+  });
+  it('uses the desired payment as the limit when there is one, and nothing without income or target', () => {
+    const t = computeSimulation(
+      { ...single, targetMonthly: { kind: 'euros', cents: 100_000 } },
+      '2026-12-11',
+      {},
+    );
+    expect(t.paymentLimit).toEqual({ cents: 100_000, kind: 'target' });
+    expect(t.rows.find((r) => r.years === 30)!.shortfall).toBeGreaterThan(0); // 30 y costs more than 1 000 €
+    const none = computeSimulation({ ...single, netMonthlyIncomeCents: undefined }, '2026-12-11', {});
+    expect(none.paymentLimit).toBeNull();
+    expect(none.rows.every((r) => r.shortfall === 0)).toBe(true);
+  });
+});

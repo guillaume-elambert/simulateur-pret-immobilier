@@ -307,7 +307,11 @@
     "principalCol": "Capital",
     "shareCol": "Part",
     "monthlyCol": "Mensualité (assurance comprise)",
-    "endsCol": "Durée"
+    "endsCol": "Durée",
+    "noFullFinancingTitle": "Financement à 100 % impossible dans la limite de mensualité.",
+    "noFullFinancingTarget": "Avec les chiffres saisis, aucune durée comparée ne permet de rembourser moins de {{limit}} par mois (mensualité souhaitée) tout en finançant l'intégralité du projet. Même à {{years}} ans, {{amount}} ne tiennent pas sous cette mensualité. La simulation ci-dessous finance quand même 100 % du coût du projet : le dépassement est signalé sur chaque durée.",
+    "noFullFinancingMax": "Avec les chiffres saisis, aucune durée comparée ne permet de rester sous {{limit}} par mois (taux d'endettement maximum) tout en finançant l'intégralité du projet. Même à {{years}} ans, {{amount}} ne tiennent pas sous cette limite. La simulation ci-dessous finance quand même 100 % du coût du projet : le dépassement est signalé sur chaque durée.",
+    "rowShortfall": "{{amount}} au-dessus de la limite de mensualité"
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",
