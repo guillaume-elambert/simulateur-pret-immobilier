@@ -317,7 +317,8 @@
     "noFullFinancingTarget": "With the figures entered, no compared term keeps you under {{limit}} a month (desired payment) while borrowing the whole need. Even at {{years}} years, you would have to borrow {{amount}} less (bigger contribution, lower price…). The simulation below still finances 100 % of the project cost: the amount to find elsewhere is flagged on each term.",
     "noFullFinancingMax": "With the figures entered, no compared term keeps you under {{limit}} a month (maximum debt ratio) while borrowing the whole need. Even at {{years}} years, you would have to borrow {{amount}} less (bigger contribution, lower price…). The simulation below still finances 100 % of the project cost: the amount to find elsewhere is flagged on each term.",
     "rowShortfall": "To stay under {{limit}} a month, you would have to borrow {{amount}} less",
-    "comparedLoanNote": "The compared duration applies to the loan: {{loan}}. The other loans keep their term."
+    "comparedLoanNote": "The compared duration applies to the loan: {{loan}}. The other loans keep their term.",
+    "comparedTag": "compared term, entered: {{n}} years"
   },
   "wizard": {
     "title": "Where to store your simulations?",
