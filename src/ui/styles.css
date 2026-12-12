@@ -374,7 +374,10 @@ input[type='checkbox'] {
   display: block;
 }
 .input-wrap input {
-  padding-right: var(--space-7);
+  padding-right: var(--space-8);
+}
+.deferral-control .input-wrap {
+  min-width: 8rem;
 }
 .input-suffix {
   position: absolute;
