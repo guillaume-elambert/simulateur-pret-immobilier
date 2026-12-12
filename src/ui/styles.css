@@ -1606,3 +1606,13 @@ input[type='number']::-webkit-outer-spin-button {
 .results-loans .grid.cards > :first-child {
   grid-column: 1 / -1;
 }
+
+/* Terms section: table, term picker, alternatives and notes are separate blocks with the same gap between them. */
+.results-durations {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.results-durations > .note {
+  margin: 0;
+}

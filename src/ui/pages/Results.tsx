@@ -445,7 +445,7 @@ export function Results({ id }: { id: string }) {
               />
             </div>
           )}
-          <div id={SECTION_IDS.durations}>
+          <div id={SECTION_IDS.durations} className="results-durations">
             <SectionTitle>{t('results.durationsTitle')}</SectionTitle>
             {allRows.length === 0 ? (
               <Note>{t('results.noLoanRows')}</Note>
