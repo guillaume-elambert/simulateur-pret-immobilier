@@ -21,6 +21,7 @@ import { TimelineChart } from '../charts/TimelineChart';
 import { Warnings } from '../Warnings';
 import {
   Badge,
+  BadgeGroup,
   Button,
   Switch,
   Card,
@@ -534,10 +535,9 @@ export function Results({ id }: { id: string }) {
                     <strong>{t('chart.years', { n: r.years })}</strong>
                     <Note as="div">{aidsLine(r.aids)}</Note>
                     {optimal === r && (
-                      <>
-                        {' '}
+                      <BadgeGroup>
                         <Badge tone="sage">{t('results.optimal')}</Badge>
-                      </>
+                      </BadgeGroup>
                     )}
                   </td>
                   <td className="num">{eur(r.monthlyWithoutInsurance)}</td>
@@ -557,18 +557,18 @@ export function Results({ id }: { id: string }) {
                   <td className="num">{pct(r.taegPercent)}</td>
                   <td>
                     {pct(r.debtRatioPercent)}
-                    {r.alerts.map((a) => (
-                      <div key={a.code}>{alertBadge(a)}</div>
-                    ))}
-                    {r.shortfall > 0 && (
-                      <div>
-                        <Badge tone="amber" icon="alert">
-                          {t('results.rowShortfall', {
-                            amount: eur(r.shortfall),
-                            limit: eur(c.paymentLimit?.cents ?? 0),
-                          })}
-                        </Badge>
-                      </div>
+                    {(r.alerts.length > 0 || r.shortfall > 0) && (
+                      <BadgeGroup>
+                        {r.alerts.map(alertBadge)}
+                        {r.shortfall > 0 && (
+                          <Badge tone="amber" icon="alert">
+                            {t('results.rowShortfall', {
+                              amount: eur(r.shortfall),
+                              limit: eur(c.paymentLimit?.cents ?? 0),
+                            })}
+                          </Badge>
+                        )}
+                      </BadgeGroup>
                     )}
                     {r.remainingIncome !== null && (
                       <Note as="div">

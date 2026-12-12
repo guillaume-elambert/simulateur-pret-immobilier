@@ -7,7 +7,20 @@ import { useCommunes } from '../../geo/snapshot';
 import { zoneLabel } from '../CommunePicker';
 import { headlineRow } from '../summary';
 import { useSummaries } from '../engineClient';
-import { Badge, Button, Card, EmptyState, Icon, Loading, Menu, Note, PageHeader, Stat, toneOf } from '../kit';
+import {
+  Badge,
+  BadgeGroup,
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  Loading,
+  Menu,
+  Note,
+  PageHeader,
+  Stat,
+  toneOf,
+} from '../kit';
 import { DefaultsPanel } from '../DefaultsPanel';
 import type { StoredSimulation } from '../../domain/simulation';
 import type { Index } from '../../geo/search';
@@ -104,7 +117,7 @@ export function Home() {
                   ]}
                 />
               </div>
-              <div className="row wrap">{tags(s.data, communes?.index, t)}</div>
+              <BadgeGroup>{tags(s.data, communes?.index, t)}</BadgeGroup>
               <Loading active={!c}>
                 <div className="sim-metrics">
                   <Stat

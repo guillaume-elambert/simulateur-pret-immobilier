@@ -337,3 +337,8 @@ export function Loading({
     </div>
   );
 }
+
+/** Badges laid out with the shared gap; a long badge takes a line of its own instead of overflowing. */
+export function BadgeGroup({ children }: { children: ReactNode }) {
+  return <div className="badge-group">{children}</div>;
+}

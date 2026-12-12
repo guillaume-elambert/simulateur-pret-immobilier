@@ -16,6 +16,7 @@ export {
 export {
   Card,
   Badge,
+  BadgeGroup,
   Button,
   PageHeader,
   Stat,

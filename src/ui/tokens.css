@@ -74,6 +74,8 @@
   /* Formes */
   --radius-sm: 8px;
   --radius-pill: 999px;
+  /* Badges: a capsule on one line, a rounded block (not an oval) when a long one wraps. */
+  --radius-badge: 0.875rem;
   --control-h: 2.6rem;
   --page-max: 72rem;
 }
