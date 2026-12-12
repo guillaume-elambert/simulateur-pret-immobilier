@@ -382,7 +382,8 @@
     "deferralNote": "Indicatif. Avec le lissage, ce qui reste sous la limite pendant le différé rembourse les prêts par anticipation (indemnités éventuelles non modélisées). Règle non vérifiée : à confirmer auprès de votre banque.",
     "deferralKind": "Différé des prêts bancaires",
     "deferralNone": "Aucun",
-    "altDeferral": "Différé des prêts : {{text}}"
+    "altDeferral": "Différé des prêts : {{text}}",
+    "deferralAidAssumed": "Différé présumé pour le prêt accession Action Logement : Action Logement indique, pour ses crédits à la consommation (prêt travaux, Loca-Pass…), que le contrat « peut prévoir » un différé d'amortissement, sans préciser le type ni la durée. L'appliquer au prêt accession est une hypothèse : à confirmer dans la FIPEN et l'offre de prêt."
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",
@@ -480,6 +481,7 @@
       "step_amount": "Montant = plus petit de {{cap}} €, 40 % du coût ({{share}} €) et coût moins autres concours ({{remaining}} €) : {{amount}} €.",
       "step_loan": "Prêt à {{rate}} % sur {{years}} ans, assurance décès-invalidité obligatoire non modélisée.",
       "step_envelope": "Enveloppe nationale limitée : l'accord n'est pas garanti même si vous êtes éligible.",
+      "step_deferral": "Différé possible (hypothèse non vérifiée) : le contrat peut prévoir un différé d'amortissement, sans type ni durée publiés. Il n'est appliqué que si vos prêts démarrent avant l'emménagement.",
       "nothing_to_finance": "Le coût est déjà couvert par vos autres prêts et aides : aucun montant à financer, donc 0 €.",
       "manual_loan_present": "Vous avez déjà saisi un prêt Action Logement à la main : c'est la même aide (une seule par projet), le montant calculé n'est pas ajouté au plan."
     },

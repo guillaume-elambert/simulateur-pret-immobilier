@@ -24,7 +24,13 @@ export interface AidResult {
   confidence: 'official' | 'secondary' | 'unverified';
   paidAt: 'closing' | 'after_works' | 'monthly' | 'tax_year';
   /** For loan-type aids: how the amount enters the financing plan. */
-  loan?: { years: number; deferralYears: number; annualRatePercent?: number };
+  loan?: {
+    years: number;
+    deferralYears: number;
+    annualRatePercent?: number;
+    /** A deferral is possible but its type and length are not set by the rules: the simulator presumes one (unverified). */
+    optionalDeferral?: boolean;
+  };
   /** Loan released after the works: repaid later, not part of the plan at signing, but counted in the monthly burden. */
   repaidAfterWorks?: { years: number; annualRatePercent: number };
 }

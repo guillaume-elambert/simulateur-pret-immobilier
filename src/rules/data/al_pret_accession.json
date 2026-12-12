@@ -9,7 +9,7 @@
     {
       "validFrom": "2026-03-10",
       "validTo": null,
-      "verifiedAt": "2026-12-11",
+      "verifiedAt": "2026-12-12",
       "confidence": "official",
       "sources": [
         {
@@ -31,6 +31,11 @@
           "title": "Action Logement : taux (mis à jour le 20/11/2026)",
           "url": "https://www.actionlogement.fr/guides/taux-action-logement",
           "retrievedAt": "2026-12-11"
+        },
+        {
+          "title": "Action Logement : informations générales sur les crédits à la consommation (section 7)",
+          "url": "https://www.actionlogement.fr/informations-generales-sur-les-credits-a-la-consommation",
+          "retrievedAt": "2026-12-12"
         }
       ],
       "notes": [
@@ -40,7 +45,8 @@
         "Versement « au plus tard 3 mois après l'acquisition » : une seule source non datée, confiance secondary.",
         "Interprétation à confirmer : « autres concours » = autres prêts et aides saisis ou retenus, apport personnel exclu. Coût total = coût du projet calculé (le coût d'un neuf est partiel tant que ses émoluments ne sont pas modélisés).",
         "Plafond de ressources comparé en « inférieur ou égal » (la source dit « sous les plafonds »). L'ANIL évoque jusqu'à 20 % de bénéficiaires au-dessus des plafonds : non suivi (directive retenue).",
-        "Ancien : seulement en vente HLM (DPE A à E), non modélisé : l'ancien privé est refusé. Assurance emprunteur obligatoire non modélisée (exemple officiel : 4,17 €/mois pour 30 000 € sur 25 ans à 35 ans)."
+        "Ancien : seulement en vente HLM (DPE A à E), non modélisé : l'ancien privé est refusé. Assurance emprunteur obligatoire non modélisée (exemple officiel : 4,17 €/mois pour 30 000 € sur 25 ans à 35 ans).",
+        "Différé (hypothèse, unverified) : la section 7 des « Informations générales sur les crédits à la consommation » (prêt travaux, Loca-Pass, LPE) dit que le contrat « peut prévoir une période de différé d'amortissement », sans type (total ou partiel), ni durée maximale, ni conditions (renvoi à la FIPEN et à l'offre). Cette page ne mentionne pas le prêt accession : l'étendre au prêt accession est une présomption demandée pour le simulateur, signalée à l'utilisateur. Le différé n'est appliqué que si les prêts démarrent avant l'emménagement."
       ],
       "parameters": {
         "maxAmountCents": 3000000,
@@ -54,7 +60,13 @@
           "B1": [3614400, 4826800, 5804300, 7007300, 8243200, 9290000],
           "B2_C": [3253000, 4343900, 5223900, 6306600, 7418900, 8361100]
         },
-        "extraPersonCents": { "A_bis": 1547100, "A": 1416400, "B1": 1036400, "B2_C": 932500 }
+        "extraPersonCents": {
+          "A_bis": 1547100,
+          "A": 1416400,
+          "B1": 1036400,
+          "B2_C": 932500
+        },
+        "optionalDeferral": true
       },
       "paidAt": "closing"
     }

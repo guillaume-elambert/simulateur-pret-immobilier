@@ -651,6 +651,9 @@ export function Results({ id }: { id: string }) {
                     : []),
                 ]}
               />
+              {shown.deferralWindow.assumedDeferralAids.length > 0 && (
+                <Notice tone="warn">{t('results.deferralAidAssumed')}</Notice>
+              )}
               <Note>{t('results.deferralNote')}</Note>
             </Card>
           </>

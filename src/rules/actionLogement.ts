@@ -35,6 +35,7 @@ interface Params {
   acquisitions: string[];
   ceilingsCents: Record<string, number[]>;
   extraPersonCents: Record<string, number>;
+  optionalDeferral?: boolean;
 }
 
 export function evaluateActionLogementAccession(i: ActionLogementInput): AidResult {
@@ -101,13 +102,19 @@ export function evaluateActionLogementAccession(i: ActionLogementInput): AidResu
   });
   const years = Math.min(p.maxYears, Math.max(1, Math.round(i.years ?? p.maxYears)));
   steps.push({ code: 'al.step_loan', params: { rate: p.ratePercent, years } });
+  if (p.optionalDeferral) steps.push({ code: 'al.step_deferral' });
   return {
     ...base,
     eligible: true,
     amount,
     reasons: [],
     steps,
-    loan: { years, deferralYears: 0, annualRatePercent: Number(p.ratePercent) },
+    loan: {
+      years,
+      deferralYears: 0,
+      annualRatePercent: Number(p.ratePercent),
+      ...(p.optionalDeferral ? { optionalDeferral: true } : {}),
+    },
   };
 }
 

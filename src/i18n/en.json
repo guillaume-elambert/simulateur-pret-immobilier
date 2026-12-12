@@ -382,7 +382,8 @@
     "deferralNote": "Indicative. With smoothing, what stays under the limit during the deferral repays the loans early (any early-repayment fee is not modelled). Unverified rule: confirm with your bank.",
     "deferralKind": "Deferral of the bank loans",
     "deferralNone": "None",
-    "altDeferral": "Loan deferral: {{text}}"
+    "altDeferral": "Loan deferral: {{text}}",
+    "deferralAidAssumed": "Deferral presumed for the Action Logement accession loan: for its consumer credits (works loan, Loca-Pass…), Action Logement says the contract \"may provide\" an amortisation deferral, without giving the type or the length. Applying it to the accession loan is an assumption: confirm it in the FIPEN and the loan offer."
   },
   "wizard": {
     "title": "Where to store your simulations?",
@@ -480,6 +481,7 @@
       "step_amount": "Amount = lowest of {{cap}} €, 40 % of the cost ({{share}} €) and cost minus other support ({{remaining}} €): {{amount}} €.",
       "step_loan": "Loan at {{rate}} % over {{years}} years, mandatory death/disability insurance not modelled.",
       "step_envelope": "Limited national budget: approval is not guaranteed even if you are eligible.",
+      "step_deferral": "Possible deferral (unverified assumption): the contract may provide an amortisation deferral, with no published type or length. It only applies if your loans start before the move-in.",
       "nothing_to_finance": "The cost is already covered by your other loans and aids: nothing to finance, so €0.",
       "manual_loan_present": "You already entered an Action Logement loan by hand: it is the same aid (only one per project), the computed amount is not added to the plan."
     },

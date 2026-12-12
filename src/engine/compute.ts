@@ -68,6 +68,8 @@ export interface DurationRow {
     /** Deferral of the standard loans (null: none). */
     kind: 'partial' | 'total' | null;
     deferralMonths: number;
+    /** Aid loans given the deferral by presumption (the rules do not fix one): to be flagged as uncertain. */
+    assumedDeferralAids: string[];
     monthly: Cents;
     charges: Cents;
     ratioPercent: number | null;
@@ -342,11 +344,21 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
         ? { deferral: { kind: 'total' as const, months: a.loan!.deferralYears * 12 } }
         : {}),
     }));
+  // Aid loans for which a deferral is possible but not fixed by the rules (unverified, ADR-029).
+  const optionalDeferralIds = new Set(
+    aids.filter((a) => a.loan?.optionalDeferral === true).map((a) => `aid:${a.id}`),
+  );
   // Deferral of the standard loans (ADR-027): every bank loan without a deferral of its own gets the project's one.
   const bd = sim.bankDeferral;
   const bdLoanIds = new Set<string>();
+  const bdAidIds = new Set<string>();
   const loans: SimulationInput['loans'] = [...sim.loans, ...aidLoans].map((l) => {
-    if (!bd?.kind || !bd.months || l.kind !== 'bank' || l.deferral) return l;
+    if (!bd?.kind || !bd.months || l.deferral) return l;
+    if (optionalDeferralIds.has(l.id)) {
+      bdAidIds.add(l.id);
+      return { ...l, deferral: { kind: bd.kind, months: Math.min(bd.months, l.years * 12 - 1) } };
+    }
+    if (l.kind !== 'bank') return l;
     bdLoanIds.add(l.id);
     return { ...l, deferral: { kind: bd.kind, months: Math.min(bd.months, l.years * 12 - 1) } };
   });
@@ -393,7 +405,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
   // A deferred loan makes the payment rise when it starts to be repaid: for such plans the desired payment and the
   // legal maximum are respected within a tolerance (relative, set by the user), smoothed or not.
   // The deferral window of the standard loans, and the current charges paid during it (rent...).
-  const bdMonths = bd?.months && bdLoanIds.size > 0 ? bd.months : 0;
+  const bdMonths = bd?.months && (bdLoanIds.size > 0 || bdAidIds.size > 0) ? bd.months : 0;
   // Months before the user moves in (the current charges are paid next to the payments); at least the deferral.
   const delayMonths = bd ? Math.max(bd.delayMonths ?? 0, bdMonths) : 0;
   const chargesCounted = bd && bd.countCharges !== false ? (bd.currentChargesCents ?? 0) : 0;
@@ -792,6 +804,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
               months: delayMonths,
               kind: bdMonths > 0 ? (bd.kind ?? null) : null,
               deferralMonths: bdMonths,
+              assumedDeferralAids: [...bdAidIds],
               monthly: cents(windowMonthly),
               charges: cents(chargesCounted),
               ratioPercent:

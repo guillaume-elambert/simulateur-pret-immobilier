@@ -299,6 +299,25 @@ describe('Action Logement in the financing plan', () => {
       ...over,
     });
 
+  it('presumes the Action Logement loan deferrable: it takes the deferral of the loans starting before the move-in, and says so', () => {
+    const none = computeSimulation(alSim({ selectedAids: ['al_pret_accession'] }), '2026-12-11', {
+      zone: 'B1',
+    });
+    expect(none.rows[0]!.deferralWindow).toBeNull();
+    const withDeferral = computeSimulation(
+      alSim({
+        selectedAids: ['al_pret_accession'],
+        bankDeferral: { delayMonths: 12, kind: 'partial', months: 12 },
+      }),
+      '2026-12-11',
+      { zone: 'B1' },
+    ).rows[0]!;
+    expect(withDeferral.deferralWindow!.assumedDeferralAids).toEqual(['aid:al_pret_accession']);
+    // Partial deferral: the Action Logement loan pays interest only (1 % on 30 000 € = 25 €) during the first year.
+    const alLoan = withDeferral.loans.find((l) => l.id === 'aid:al_pret_accession')!;
+    expect(alLoan.principal).toBe(3_000_000);
+    expect(withDeferral.timeline[0]![withDeferral.loans.indexOf(alLoan)]).toBe(2_500);
+  });
   it('evaluates and, when chosen, adds a 30 000 € loan at 1 % over 25 years', () => {
     const off = computeSimulation(alSim({ selectedAids: [] }), '2026-12-11', { zone: 'B1' });
     const on = computeSimulation(alSim({ selectedAids: ['al_pret_accession'] }), '2026-12-11', {

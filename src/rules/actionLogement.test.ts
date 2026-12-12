@@ -25,7 +25,9 @@ describe('Action Logement accession loan — amount = min(30 000 €, 40 % of co
     const r = run();
     expect(r.eligible).toBe(true);
     expect(r.amount).toBe(3_000_000); // 40 % of 250 000 € = 100 000 €
-    expect(r.loan).toEqual({ years: 25, deferralYears: 0, annualRatePercent: 1 });
+    // A deferral is presumed possible (section 7 of the Action Logement credit information page), not fixed by the rules.
+    expect(r.loan).toEqual({ years: 25, deferralYears: 0, annualRatePercent: 1, optionalDeferral: true });
+    expect(r.steps.map((x) => x.code)).toContain('al.step_deferral');
   });
   it('small project: 40 % of the cost applies (60 000 € -> 24 000 €)', () =>
     expect(run({ totalCostCents: e(60_000) }).amount).toBe(2_400_000));
