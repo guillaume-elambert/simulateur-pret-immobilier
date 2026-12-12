@@ -80,7 +80,7 @@ export function compute(job: Job): Promise<Computation> {
  * unchanged before it starts. Every edit, in any field, restarts the wait, so nothing is recomputed while the user
  * is still changing values (the simulation itself is saved at once; only the recomputation waits).
  */
-export const EDIT_SETTLE_MS = 600;
+export const EDIT_SETTLE_MS = 2000;
 
 /**
  * Results of several computations (null = nothing to compute): undefined while a result is not there yet. The page
