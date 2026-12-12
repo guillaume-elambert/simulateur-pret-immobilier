@@ -42,3 +42,22 @@ export function alerts(ratio: number | null, years: number, l: AlertLimits): Ale
   if (years > l.maxYears) out.push({ code: 'duration', value: years, limit: l.maxYears });
   return out;
 }
+
+/** How far a comparison row is from respecting every limit: the sum of the relative excesses of its alerts (0 = viable). */
+export function violation(alerts: readonly Alert[]): number {
+  return alerts.reduce((sum, a) => sum + Math.max(0, (a.value - a.limit) / a.limit), 0);
+}
+
+/**
+ * Compared durations from the most to the least advisable: viable ones first (shortest, so cheapest, first), then the
+ * ones closest to the limits (smallest relative excess of the debt ratio and of the maximum term), the cheaper credit
+ * breaking ties. Pure; the input is not modified.
+ */
+export function rankRows<T extends { years: number; creditCost: number; alerts: readonly Alert[] }>(
+  rows: readonly T[],
+): T[] {
+  return rows
+    .map((r) => ({ r, v: violation(r.alerts) }))
+    .sort((a, b) => a.v - b.v || (a.v === 0 ? 0 : a.r.creditCost - b.r.creditCost) || a.r.years - b.r.years)
+    .map((x) => x.r);
+}

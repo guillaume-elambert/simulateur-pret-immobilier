@@ -8,6 +8,7 @@ export {
   ToggleGroup,
   TriState,
   AutoToggle,
+  OptionCards,
   Switch,
   type Option,
 } from './controls';

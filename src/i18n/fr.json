@@ -339,7 +339,15 @@
     "smoothInterest": "Intérêts",
     "smoothCost": "Coût du crédit",
     "smoothShortfall": "Capital à emprunter en moins pour rester sous la limite",
-    "pelAutoNote": "Durée retenue automatiquement : {{years}} (la meilleure sous la limite de mensualité)."
+    "pelAutoNote": "Durée retenue automatiquement : {{years}} (la meilleure sous la limite de mensualité).",
+    "bestTitle": "Meilleures options",
+    "bestLabel": "Option affichée",
+    "bestHint": "Les trois durées les plus proches de vos limites (endettement, durée maximale), même si aucune ne les respecte. Le coût du crédit, les prêts, les mensualités et les graphiques ci-dessous concernent l'option choisie.",
+    "bestMonthly": "Mensualité maximale : {{amount}}",
+    "bestRatio": "Endettement : {{ratio}} %",
+    "bestCost": "Coût du crédit : {{amount}}",
+    "bestFirst": "Recommandée",
+    "bestFits": "Dans les limites"
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",

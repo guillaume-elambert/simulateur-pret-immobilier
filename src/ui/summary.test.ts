@@ -12,4 +12,14 @@ describe('headlineRow', () => {
     expect(headlineRow([25].map(row))?.years).toBe(25);
     expect(headlineRow([])).toBeUndefined();
   });
+  it('falls back to the most advisable duration when the middle one breaks a limit', () => {
+    const r = (years: number, ratio: number | null) =>
+      ({
+        years,
+        creditCost: years,
+        alerts: ratio === null ? [] : [{ code: 'debt_ratio', value: ratio, limit: 35 }],
+      }) as unknown as DurationRow;
+    expect(headlineRow([r(15, 39), r(20, 38.9), r(25, 36.5)])?.years).toBe(25);
+    expect(headlineRow([r(15, 39), r(20, null), r(25, 36.5)])?.years).toBe(20);
+  });
 });

@@ -319,3 +319,41 @@ export function Switch({
     </div>
   );
 }
+
+/** A few options shown as cards, one of which is chosen (radio group): each card has a title, detail lines and badges. */
+export function OptionCards({
+  label,
+  hint,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  hint?: ReactNode;
+  value: string;
+  options: { value: string; title: ReactNode; lines: ReactNode[]; badges?: ReactNode }[];
+  onChange: (v: string) => void;
+}) {
+  return (
+    <Field label={label} hint={hint} group>
+      <div className="option-cards" role="radiogroup" aria-label={label}>
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={o.value === value}
+            className={`option-card pick${o.value === value ? ' selected' : ''}`}
+            onClick={() => onChange(o.value)}
+          >
+            <strong>{o.title}</strong>
+            {o.lines.map((l, i) => (
+              <span key={i}>{l}</span>
+            ))}
+            {o.badges && <span className="option-badges">{o.badges}</span>}
+          </button>
+        ))}
+      </div>
+    </Field>
+  );
+}

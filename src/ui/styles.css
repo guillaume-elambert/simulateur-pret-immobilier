@@ -1065,3 +1065,30 @@ input[type='checkbox'] {
 .aid-table td > * + * {
   margin-top: var(--space-2);
 }
+
+/* Best options: a few selectable cards (radio group). */
+.option-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+.option-card.pick {
+  align-items: flex-start;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  cursor: pointer;
+}
+.option-card.pick:hover {
+  border-color: var(--primary);
+}
+.option-card.pick.selected {
+  background: var(--input);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.option-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}

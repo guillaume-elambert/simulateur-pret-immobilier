@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SimulationInput } from '../../domain/simulation';
 import { computeSimulation } from '../../engine/compute';
-import { debtRatioPercent } from '../../engine/ratios';
+import { debtRatioPercent, rankRows } from '../../engine/ratios';
 import { cents } from '../../engine/cents';
 import { alMaxYears } from '../../rules/actionLogement';
 import { pelYearsRange } from '../../rules/pel';
@@ -28,6 +28,7 @@ import {
   PageHeader,
   Stat,
   ToggleGroup,
+  OptionCards,
   DataTable,
   Note,
 } from '../kit';
@@ -98,7 +99,6 @@ export function Results({ id }: { id: string }) {
     Object.fromEntries(
       Object.entries(params ?? {}).map(([k, v]) => [k, typeof v === 'number' ? nf.format(v) : v]),
     );
-  const last = c.rows[c.rows.length - 1];
   // Monthly burden the bank would accept at the HCSF debt-ratio limit (same basis as the debt ratio column).
   const limits = hcsfLimits(iso, data.acquisition !== 'existing');
   const income = data.netMonthlyIncomeCents ?? 0;
@@ -117,10 +117,21 @@ export function Results({ id }: { id: string }) {
     closest && closest.shortfall > 0 && c.paymentLimit ? { row: closest, limit: c.paymentLimit } : null;
   const g = c.financingCosts.guarantee;
   const optimal = c.rows.find((r) => r.alerts.length === 0) ?? null;
+  // The three most advisable durations, even when none respects the limits; the chosen one drives the whole page.
+  const ranked = rankRows(c.rows);
+  const best = ranked.slice(0, 3);
   const kind = (id: string) => (id.startsWith('maprimerenov') ? t('results.grant') : t('results.loan'));
   // Loan breakdown: the compared duration the user picked, else the best one, else the middle one.
-  const shown =
-    c.rows.find((r) => r.years === shownYears) ?? optimal ?? c.rows[Math.floor((c.rows.length - 1) / 2)];
+  const shown = c.rows.find((r) => r.years === shownYears) ?? ranked[0];
+  const alertBadge = (a: (typeof c.rows)[number]['alerts'][number]) => (
+    <Badge key={a.code} tone="amber" icon="alert">
+      {a.code === 'debt_ratio'
+        ? t('results.alertDebt', { limit: a.limit })
+        : a.code === 'usury'
+          ? t('results.alertUsury', { rate: nf2.format(a.value), limit: nf2.format(a.limit) })
+          : t('results.alertYears', { limit: a.limit })}
+    </Badge>
+  );
   const loanDetails = (l: { principal: number; monthly: number; years: number }) => {
     const total = shown?.loans.reduce((a, x) => a + x.principal, 0) ?? 0;
     return [
@@ -207,8 +218,8 @@ export function Results({ id }: { id: string }) {
         <Card>
           <Stat
             label={t('results.credit')}
-            value={last ? eur(last.creditCost) : tbc}
-            sub={last ? t('results.creditSub', { n: last.years }) : t('results.noLoanRows')}
+            value={shown ? eur(shown.creditCost) : tbc}
+            sub={shown ? t('results.creditSub', { n: shown.years }) : t('results.noLoanRows')}
           />
           <Note>{t('results.creditIncludes')}</Note>
         </Card>
@@ -422,6 +433,46 @@ export function Results({ id }: { id: string }) {
       </Note>
       <Note>{t('results.sources')}</Note>
 
+      {best.length > 1 && shown && (
+        <>
+          <SectionTitle>{t('results.bestTitle')}</SectionTitle>
+          <OptionCards
+            label={t('results.bestLabel')}
+            hint={t('results.bestHint')}
+            value={String(shown.years)}
+            onChange={(v) => setShownYears(Number(v))}
+            options={best.map((r, i) => ({
+              value: String(r.years),
+              title: t('chart.years', { n: r.years }),
+              lines: [
+                t('results.bestMonthly', { amount: eur(r.peakMonthlyWithInsurance + r.postWorksMonthly) }),
+                t('results.bestRatio', {
+                  ratio: r.debtRatioPercent === null ? '—' : nf2.format(r.debtRatioPercent),
+                }),
+                t('results.bestCost', { amount: eur(r.creditCost) }),
+              ],
+              badges: (
+                <>
+                  {i === 0 && <Badge tone="sage">{t('results.bestFirst')}</Badge>}
+                  {r.alerts.length === 0 && r.shortfall === 0 && (
+                    <Badge tone="sage">{t('results.bestFits')}</Badge>
+                  )}
+                  {r.alerts.map(alertBadge)}
+                  {r.shortfall > 0 && (
+                    <Badge tone="amber" icon="alert">
+                      {t('results.rowShortfall', {
+                        amount: eur(r.shortfall),
+                        limit: eur(c.paymentLimit?.cents ?? 0),
+                      })}
+                    </Badge>
+                  )}
+                </>
+              ),
+            }))}
+          />
+        </>
+      )}
+
       <SectionTitle>{t('results.comparison')}</SectionTitle>
       {c.rows.length === 0 ? (
         <Note>{t('results.noLoanRows')}</Note>
@@ -440,7 +491,7 @@ export function Results({ id }: { id: string }) {
           </thead>
           <tbody>
             {c.rows.map((r) => (
-              <tr key={r.years} className={optimal === r ? 'highlight' : undefined}>
+              <tr key={r.years} className={shown === r ? 'highlight' : undefined}>
                 <td>
                   <strong>{t('chart.years', { n: r.years })}</strong>
                   {optimal === r && (
@@ -468,18 +519,7 @@ export function Results({ id }: { id: string }) {
                 <td>
                   {pct(r.debtRatioPercent)}
                   {r.alerts.map((a) => (
-                    <div key={a.code}>
-                      <Badge tone="amber" icon="alert">
-                        {a.code === 'debt_ratio'
-                          ? t('results.alertDebt', { limit: a.limit })
-                          : a.code === 'usury'
-                            ? t('results.alertUsury', {
-                                rate: nf2.format(a.value),
-                                limit: nf2.format(a.limit),
-                              })
-                            : t('results.alertYears', { limit: a.limit })}
-                      </Badge>
-                    </div>
+                    <div key={a.code}>{alertBadge(a)}</div>
                   ))}
                   {r.shortfall > 0 && (
                     <div>
