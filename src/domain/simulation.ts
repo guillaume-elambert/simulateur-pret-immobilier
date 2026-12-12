@@ -124,6 +124,8 @@ export const SimulationInputSchema = z
      */
     bankDeferral: z
       .object({
+        /** false: the feature is switched off; every other value below is kept for when it is switched back on. */
+        enabled: z.boolean().optional(),
         delayMonths: z.number().int().min(1).max(36).optional(),
         currentChargesCents: z.number().int().nonnegative().optional(),
         countCharges: z.boolean().optional(),
@@ -159,6 +161,10 @@ export const SimulationInputSchema = z
   .strict();
 
 export type SimulationInput = z.infer<typeof SimulationInputSchema>;
+
+/** The bank-deferral settings in force: none when the feature is switched off (its values are kept in the file). */
+export const activeBankDeferral = (sim: Pick<SimulationInput, 'bankDeferral'>) =>
+  sim.bankDeferral?.enabled === false ? undefined : sim.bankDeferral;
 
 export interface StoredSimulation {
   id: string;

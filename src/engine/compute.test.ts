@@ -357,6 +357,22 @@ describe('Action Logement in the financing plan', () => {
     // No setting at all: nothing is deferred.
     expect(run({ delayMonths: 12 }).loans.every((l) => l.deferral === null)).toBe(true);
   });
+  it('a deferral switched off (enabled: false) keeps its values but has no effect', () => {
+    const run = (bankDeferral: NonNullable<SimulationInput['bankDeferral']>) =>
+      computeSimulation(alSim({ selectedAids: ['al_pret_accession'], bankDeferral }), '2026-12-11', {
+        zone: 'B1',
+      }).rows[0]!;
+    const settings = { delayMonths: 12, kind: 'partial', months: 12, currentChargesCents: 60_000 } as const;
+    expect(run(settings).deferralWindow).not.toBeNull();
+    const off = run({ ...settings, enabled: false });
+    expect(off.deferralWindow).toBeNull();
+    expect(off.loans.every((l) => l.deferral === null)).toBe(true);
+    // Same result as having no deferral setting at all.
+    const none = computeSimulation(alSim({ selectedAids: ['al_pret_accession'] }), '2026-12-11', {
+      zone: 'B1',
+    });
+    expect(off.peakMonthlyWithInsurance).toBe(none.rows[0]!.peakMonthlyWithInsurance);
+  });
   it('evaluates and, when chosen, adds a 30 000 € loan at 1 % over 25 years', () => {
     const off = computeSimulation(alSim({ selectedAids: [] }), '2026-12-11', { zone: 'B1' });
     const on = computeSimulation(alSim({ selectedAids: ['al_pret_accession'] }), '2026-12-11', {

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { SimulationInput } from '../../domain/simulation';
+import { activeBankDeferral, type SimulationInput } from '../../domain/simulation';
 import type { Computation, DurationRow } from '../../engine/compute';
 import { BankDeferralFields, ToleranceField } from '../fields';
 import {
@@ -50,7 +50,9 @@ export function DeferralsCard({
   smoothable: boolean;
 }) {
   const { t } = useTranslation();
-  const bd = sim.bankDeferral;
+  // `stored` keeps the values of a feature switched off; `bd` is what is in force.
+  const stored = sim.bankDeferral;
+  const bd = activeBankDeferral(sim);
   const items: Item[] = [
     ...c.aids
       .filter((a) => a.eligible === true && a.loan && (a.loan.deferralYears > 0 || a.loan.optionalDeferral))
@@ -82,8 +84,11 @@ export function DeferralsCard({
         months: Math.min(MAX_MONTHS, Math.max(1, months ?? items[id]?.months ?? defaultMonths)),
       };
     const needsWindow = mode === 'partial' || mode === 'total';
-    if (!bd && !needsWindow) return;
-    const base = bd ?? { delayMonths: items[id]?.months ?? defaultMonths };
+    if (!stored && !needsWindow) return;
+    // Setting a deferral on an item switches the feature back on.
+    const { enabled: _off, ...kept } = stored ?? { delayMonths: items[id]?.months ?? defaultMonths };
+    void _off;
+    const base = needsWindow || stored?.enabled !== false ? kept : { ...kept, enabled: false as const };
     const next = { ...base, ...(Object.keys(items).length > 0 ? { items } : {}) };
     if (Object.keys(items).length === 0) delete next.items;
     save({ bankDeferral: next });
@@ -170,7 +175,7 @@ export function DeferralsCard({
 
       <h4 className="deferral-sub">{t('deferrals.windowTitle')}</h4>
       <div className="form-grid">
-        <BankDeferralFields value={bd} onChange={(v) => save({ bankDeferral: v })} />
+        <BankDeferralFields value={stored} onChange={(v) => save({ bankDeferral: v })} />
       </div>
       {w && (
         <KeyValueTable

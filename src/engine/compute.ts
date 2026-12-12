@@ -1,4 +1,4 @@
-import { DEFAULT_COMPARED_YEARS, type SimulationInput } from '../domain/simulation';
+import { activeBankDeferral, DEFAULT_COMPARED_YEARS, type SimulationInput } from '../domain/simulation';
 import { existingDwellingFees, newDwellingFees, type FeesResult } from '../rules/fees';
 import { amortize, type Amortization, type LoanTerms } from './amortization';
 import { cents, sum, type Cents } from './cents';
@@ -355,7 +355,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
     aids.filter((a) => a.loan?.optionalDeferral === true).map((a) => `aid:${a.id}`),
   );
   // Deferral of the standard loans (ADR-027): every bank loan without a deferral of its own gets the project's one.
-  const bd = sim.bankDeferral;
+  const bd = activeBankDeferral(sim);
   const bdLoanIds = new Set<string>();
   const bdAidIds = new Set<string>();
   // Deferral given by the project or by the user to an item (not the ones of the loan itself nor of the rules).
@@ -1163,7 +1163,7 @@ function searchPlan(
   const compared = sim.comparedYears;
   // Automatic deferral of the standard loans (ADR-028): the user's loans start before the move-in and no deferral
   // was chosen. Candidates: no deferral, a partial or a total one over the months before the move-in.
-  const bdIn = sim.bankDeferral;
+  const bdIn = activeBankDeferral(sim);
   const delay = bdIn ? (bdIn.delayMonths ?? bdIn.months ?? 0) : 0;
   const autoDeferral = bdIn !== undefined && bdIn.kind === undefined && delay > 0;
   const deferralCandidates: SimulationInput['bankDeferral'][] = autoDeferral

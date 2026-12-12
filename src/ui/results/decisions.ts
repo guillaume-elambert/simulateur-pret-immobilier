@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import type { SimulationInput } from '../../domain/simulation';
+import { activeBankDeferral, type SimulationInput } from '../../domain/simulation';
 import type { Computation, DurationRow, Option } from '../../engine/compute';
 import type { Alert } from '../../engine/ratios';
 
@@ -176,7 +176,7 @@ export function buildDecisions(i: DecisionsInput): Decision[] {
   // 5. The deferral.
   const w = shown.deferralWindow;
   const deferred = shown.loans.filter((l) => l.deferral !== null);
-  const bd = sim.bankDeferral;
+  const bd = activeBankDeferral(sim);
   if (w && deferred.length > 0) {
     const auto = bd?.kind === undefined && !deferred.some((l) => l.deferral?.source === 'item');
     out.push({

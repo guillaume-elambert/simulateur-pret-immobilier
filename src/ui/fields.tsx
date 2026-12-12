@@ -568,7 +568,7 @@ export function BankDeferralFields({
   compact?: boolean;
 }) {
   const { t } = useTranslation();
-  const on = value !== undefined;
+  const on = value !== undefined && value.enabled !== false;
   const d = value ?? {};
   const delay = d.delayMonths ?? d.months ?? 12;
   const manual = d.kind !== undefined;
@@ -579,7 +579,13 @@ export function BankDeferralFields({
       <Switch
         label={t('editor.earlyStart')}
         checked={on}
-        onChange={(v) => onChange(v ? { delayMonths: 12 } : undefined)}
+        onChange={(v) => {
+          // Switching off keeps every value (months, charges, settings per loan): only a flag says it is off.
+          if (!v) return onChange(value ? { ...value, enabled: false } : undefined);
+          const { enabled: _on, ...rest } = value ?? {};
+          void _on;
+          onChange(value ? rest : { delayMonths: 12 });
+        }}
       />
       <Hint wide>{t('editor.earlyStartHint')}</Hint>
       {on && (
