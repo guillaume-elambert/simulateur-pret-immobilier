@@ -248,7 +248,8 @@
     "customYears": "Custom",
     "customYear": "Custom term",
     "customYearRange": "Between 1 and {{max}} years.",
-    "customYearTaken": "This term already has its own button."
+    "customYearTaken": "This term already has its own button.",
+    "removeCustomYear": "Remove the custom term"
   },
   "loanKind": {
     "bank": "Bank loan",

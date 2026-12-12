@@ -40,8 +40,7 @@ import {
   PageHeader,
   Stat,
   Loading,
-  CustomYearInput,
-  ToggleGroup,
+  YearPills,
   OptionCards,
   DataTable,
   Note,
@@ -669,37 +668,24 @@ export function Results({ id }: { id: string }) {
                 setVariantKey(null);
               };
               return (
-                <>
-                  <ToggleGroup
-                    label={t('results.loansDuration')}
-                    value={PRESET_YEARS.includes(shown.years) ? String(shown.years) : 'custom'}
-                    options={[
-                      ...PRESET_YEARS.filter((y) => allRows.some((r) => r.years === y)).map((y) => ({
-                        value: String(y),
-                        label: t('chart.years', { n: y }),
-                      })),
-                      { value: 'custom', label: t('editor.customYears') },
-                    ]}
-                    onChange={(v) => {
-                      if (v !== 'custom') return choose(Number(v));
-                      if (custom !== undefined) return choose(custom);
-                      save({ comparedYears: withCustomYear(compared, DEFAULT_CUSTOM_YEAR) });
-                      choose(DEFAULT_CUSTOM_YEAR);
-                    }}
-                  />
-                  {!PRESET_YEARS.includes(shown.years) && (
-                    <CustomYearInput
-                      label={t('editor.customYear')}
-                      value={shown.years}
-                      taken={PRESET_YEARS}
-                      max={MAX_YEAR}
-                      onCommit={(y) => {
-                        save({ comparedYears: withCustomYear(compared, y) });
-                        choose(y);
-                      }}
-                    />
-                  )}
-                </>
+                <YearPills
+                  label={t('results.loansDuration')}
+                  presets={PRESET_YEARS.filter((y) => allRows.some((r) => r.years === y))}
+                  selected={PRESET_YEARS.includes(shown.years) ? [shown.years] : []}
+                  custom={PRESET_YEARS.includes(shown.years) ? undefined : shown.years}
+                  taken={PRESET_YEARS}
+                  max={MAX_YEAR}
+                  onToggle={choose}
+                  onCustomActivate={() => {
+                    if (custom !== undefined) return choose(custom);
+                    save({ comparedYears: withCustomYear(compared, DEFAULT_CUSTOM_YEAR) });
+                    choose(DEFAULT_CUSTOM_YEAR);
+                  }}
+                  onCustomChange={(y) => {
+                    save({ comparedYears: withCustomYear(compared, y) });
+                    choose(y);
+                  }}
+                />
               );
             })()}
             {alts.length > 1 && (

@@ -29,7 +29,7 @@ import {
   Hint,
   RangeField,
   Switch,
-  CustomYearInput,
+  YearPills,
 } from './kit';
 import { alMaxYears } from '../rules/actionLogement';
 import { pelYearsRange } from '../rules/pel';
@@ -655,32 +655,21 @@ export function ComparedYearsField({
   const years = value ?? DEFAULT_COMPARED_YEARS;
   const custom = customYearOf(years);
   return (
-    <>
-      <ToggleGroup
-        multiple
-        label={t('editor.years')}
-        value={[
-          ...years.filter((y) => PRESET_YEARS.includes(y)).map(String),
-          ...(custom === undefined ? [] : ['custom']),
-        ]}
-        options={[
-          ...PRESET_YEARS.map((y) => ({ value: String(y), label: t('chart.years', { n: y }) })),
-          { value: 'custom', label: t('editor.customYears') },
-        ]}
-        onChange={(v) => {
-          const presets = v.filter((x) => x !== 'custom').map(Number);
-          onChange(withCustomYear(presets, v.includes('custom') ? (custom ?? DEFAULT_CUSTOM_YEAR) : null));
-        }}
-      />
-      {custom !== undefined && (
-        <CustomYearInput
-          label={t('editor.customYear')}
-          value={custom}
-          taken={PRESET_YEARS}
-          max={MAX_YEAR}
-          onCommit={(y) => onChange(withCustomYear(years, y))}
-        />
-      )}
-    </>
+    <YearPills
+      label={t('editor.years')}
+      presets={PRESET_YEARS}
+      selected={years}
+      custom={custom}
+      taken={PRESET_YEARS}
+      max={MAX_YEAR}
+      onToggle={(y) =>
+        onChange(
+          withCustomYear(years.includes(y) ? years.filter((x) => x !== y) : [...years, y], custom ?? null),
+        )
+      }
+      onCustomActivate={() => onChange(withCustomYear(years, DEFAULT_CUSTOM_YEAR))}
+      onCustomChange={(y) => onChange(withCustomYear(years, y))}
+      onCustomRemove={() => onChange(withCustomYear(years, null))}
+    />
   );
 }

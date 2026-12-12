@@ -248,7 +248,8 @@
     "customYears": "Personnalisé",
     "customYear": "Durée personnalisée",
     "customYearRange": "Entre 1 et {{max}} ans.",
-    "customYearTaken": "Cette durée a déjà son bouton."
+    "customYearTaken": "Cette durée a déjà son bouton.",
+    "removeCustomYear": "Retirer la durée personnalisée"
   },
   "loanKind": {
     "bank": "Prêt bancaire",

@@ -406,52 +406,119 @@ export function RangeField({
   );
 }
 
-/** A term in years typed freely (1 to `max`), kept apart from the presets: committed only when it is a valid, new term. */
-export function CustomYearInput({
-  label,
+/** The typed term of a "custom" pill: committed only when it is a valid term that has no button of its own. */
+function YearInput({
   value,
   taken,
   max,
+  label,
   onCommit,
 }: {
-  label: string;
   value: number;
-  /** Terms that already have their own button: typing one of them is refused. */
   taken: readonly number[];
   max: number;
+  label: string;
   onCommit: (v: number) => void;
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState(String(value));
   useEffect(() => setText(String(value)), [value]);
   const n = Number(text);
-  const valid = text !== '' && Number.isInteger(n) && n >= 1 && n <= max;
-  const clash = valid && taken.includes(n);
+  const ok = text !== '' && Number.isInteger(n) && n >= 1 && n <= max && !taken.includes(n);
   return (
-    <Field
-      label={label}
-      error={
-        text !== '' && (!valid || clash)
-          ? t(clash ? 'editor.customYearTaken' : 'editor.customYearRange', { max })
-          : undefined
-      }
-    >
-      <span className="input-wrap">
-        <input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={max}
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            const v = Number(e.target.value);
-            if (e.target.value !== '' && Number.isInteger(v) && v >= 1 && v <= max && !taken.includes(v))
-              onCommit(v);
-          }}
-        />
-        <span className="input-suffix">{t('editor.yearsUnit')}</span>
-      </span>
+    <>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={max}
+        aria-label={label}
+        aria-invalid={!ok}
+        title={ok ? undefined : t('editor.customYearRange', { max })}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          const v = Number(e.target.value);
+          if (e.target.value !== '' && Number.isInteger(v) && v >= 1 && v <= max && !taken.includes(v))
+            onCommit(v);
+        }}
+      />
+      <span className="input-suffix-inline">{t('editor.yearsUnit')}</span>
+    </>
+  );
+}
+
+/**
+ * Loan terms as pills: the presets, then a "Custom" pill that turns into the input for the term once chosen (like
+ * the "Manual" pill of AutoToggle). With `onCustomRemove` the active custom pill also has a button to drop it.
+ */
+export function YearPills({
+  label,
+  hint,
+  presets,
+  selected,
+  custom,
+  taken,
+  max,
+  onToggle,
+  onCustomActivate,
+  onCustomChange,
+  onCustomRemove,
+}: {
+  label: string;
+  hint?: ReactNode;
+  presets: readonly number[];
+  selected: readonly number[];
+  /** The custom term when that pill is on; undefined when it is off. */
+  custom: number | undefined;
+  taken: readonly number[];
+  max: number;
+  onToggle: (years: number) => void;
+  onCustomActivate: () => void;
+  onCustomChange: (years: number) => void;
+  onCustomRemove?: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Field label={label} hint={hint} group>
+      <div className="toggle-group">
+        {presets.map((y) => (
+          <button
+            key={y}
+            type="button"
+            className="pill"
+            aria-pressed={selected.includes(y)}
+            onClick={() => onToggle(y)}
+          >
+            {t('chart.years', { n: y })}
+          </button>
+        ))}
+        {custom === undefined ? (
+          <button type="button" className="pill" aria-pressed={false} onClick={onCustomActivate}>
+            {t('editor.customYears')}
+          </button>
+        ) : (
+          <span className="pill pill-input" aria-pressed="true">
+            <YearInput
+              value={custom}
+              taken={taken}
+              max={max}
+              label={t('editor.customYear')}
+              onCommit={onCustomChange}
+            />
+            {onCustomRemove && (
+              <button
+                type="button"
+                className="pill-remove"
+                aria-label={t('editor.removeCustomYear')}
+                onClick={onCustomRemove}
+              >
+                ×
+              </button>
+            )}
+          </span>
+        )}
+      </div>
     </Field>
   );
 }
