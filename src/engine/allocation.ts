@@ -5,6 +5,8 @@ import { cents, type Cents } from './cents';
 export interface SplitLoan {
   id: string;
   factor: number;
+  /** Interest + insurance paid over the whole term, per cent borrowed: what the loan costs. */
+  cost: number;
 }
 export type SplitOutcome =
   /** No target: the amount is shared equally. */
@@ -13,7 +15,10 @@ export type SplitOutcome =
   | 'exact'
   /** The target is lower than the cheapest split: everything goes to the loan with the lowest monthly cost. */
   | 'below_range'
-  /** The target is higher than any split can reach: everything goes to the loan with the highest monthly cost. */
+  /**
+   * The target is higher than any split can reach, i.e. the need does not require that much: the payment limit is
+   * not binding, so everything goes to the loan that costs the least over its whole life.
+   */
   | 'above_range';
 
 /**
@@ -31,6 +36,18 @@ export function monthlyFactor(t: {
   const a = amortize({ principal, ...t });
   const rows = a.schedule.length > 1 ? a.schedule.slice(0, -1) : a.schedule;
   return Math.max(...rows.map((r) => r.payment + r.insurance)) / principal;
+}
+
+/** Interest and insurance paid over the whole term, per cent borrowed (reference amortisation of 100 000 €). */
+export function lifetimeCostFactor(t: {
+  months: number;
+  annualRatePercent: number;
+  insuranceRatePercent?: number;
+  deferral?: Deferral;
+}): number {
+  const principal = cents(10_000_000);
+  const a = amortize({ principal, ...t });
+  return (a.totalInterest + a.totalInsurance) / principal;
 }
 
 /**
@@ -60,7 +77,9 @@ export function splitRemaining(
     return { amounts, outcome: 'below_range' };
   }
   if (target >= cost(highest)) {
-    amounts.set(highest.id, total);
+    // Any split fits under the limit: take the one that costs the least in interest and insurance.
+    const cheapest = loans.reduce((a, b) => (b.cost < a.cost ? b : a));
+    amounts.set(cheapest.id, total);
     return { amounts, outcome: 'above_range' };
   }
   let k = 0;

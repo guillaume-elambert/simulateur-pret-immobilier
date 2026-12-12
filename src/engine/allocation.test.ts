@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { amortize } from './amortization';
-import { monthlyFactor, splitRemaining } from './allocation';
+import { lifetimeCostFactor, monthlyFactor, splitRemaining } from './allocation';
 import { cents } from './cents';
 
 const short = { id: 'short', ...{ months: 120, annualRatePercent: 3, insuranceRatePercent: 0.3 } };
 const long = { id: 'long', ...{ months: 300, annualRatePercent: 4, insuranceRatePercent: 0.3 } };
-const loans = [short, long].map((l) => ({ id: l.id, factor: monthlyFactor(l) }));
+const loans = [short, long].map((l) => ({ id: l.id, factor: monthlyFactor(l), cost: lifetimeCostFactor(l) }));
 const monthly = (amounts: Map<string, number>) =>
   [short, long].reduce((s, l) => {
     const p = amounts.get(l.id)!;
@@ -61,7 +61,7 @@ describe('splitRemaining', () => {
     }
   });
   it('with three loans, two neighbours share the amount and the total is kept', () => {
-    const three = [...loans, { id: 'mid', factor: (loans[0]!.factor + loans[1]!.factor) / 2 }];
+    const three = [...loans, { id: 'mid', factor: (loans[0]!.factor + loans[1]!.factor) / 2, cost: 0.2 }];
     const r = splitRemaining(
       total,
       three,
@@ -69,5 +69,19 @@ describe('splitRemaining', () => {
     );
     expect([...r.amounts.values()].reduce((a, b) => a + b, 0)).toBe(total);
     expect([...r.amounts.values()].filter((v) => v > 0).length).toBeLessThanOrEqual(2);
+  });
+
+  it('a target above what the need requires puts everything on the loan that costs the least over its life', () => {
+    // 0 % over 20 years vs 4 % over 25 years: the 0 % loan has the lower monthly payment AND the lower cost.
+    const zero = { months: 240, annualRatePercent: 0, insuranceRatePercent: 0 };
+    const four = { months: 300, annualRatePercent: 4, insuranceRatePercent: 0.3 };
+    const two = [
+      { id: 'zero', factor: monthlyFactor(zero), cost: lifetimeCostFactor(zero) },
+      { id: 'four', factor: monthlyFactor(four), cost: lifetimeCostFactor(four) },
+    ];
+    const r = splitRemaining(cents(6_593_800), two, 140_000);
+    expect(r.outcome).toBe('above_range');
+    expect(r.amounts.get('zero')).toBe(6_593_800);
+    expect(r.amounts.get('four')).toBe(0);
   });
 });

@@ -519,8 +519,9 @@
   "warning": {
     "guarantee_on_surplus": "Fixed-amount loans and aids exceed the need: the guarantee is still computed on the whole bank principal entered, so it may be overstated.",
     "split_equal": "Several loans are set to 'remaining' with no desired monthly payment: the amount is shared equally. Set a desired monthly payment so the simulator adjusts the split.",
-    "target_unreachable": "The desired monthly payment is out of reach for these loans: the closest split is used.",
-    "target_capped": "The desired monthly payment was above the maximum debt ratio: it is capped at that ratio."
+    "target_unreachable": "The desired monthly payment is lower than these loans can produce: the closest split is used.",
+    "target_capped": "The desired monthly payment was above the maximum debt ratio: it is capped at that ratio.",
+    "target_above_need": "The desired monthly payment is more than the project needs: the whole amount goes on the loan that costs the least over its term."
   },
   "defaults": {
     "title": "Common values",

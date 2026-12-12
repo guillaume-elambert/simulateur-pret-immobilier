@@ -519,8 +519,9 @@
   "warning": {
     "guarantee_on_surplus": "Les prêts à montant fixe et les aides dépassent le besoin : la garantie est tout de même calculée sur le capital bancaire saisi en entier, elle peut donc être surévaluée.",
     "split_equal": "Plusieurs prêts sont réglés sur « reste à financer » sans mensualité souhaitée : le montant est réparti à parts égales. Indiquez une mensualité souhaitée pour que le simulateur ajuste la répartition.",
-    "target_unreachable": "La mensualité souhaitée est hors de portée de ces prêts : la répartition la plus proche est utilisée.",
-    "target_capped": "La mensualité souhaitée dépassait le taux d'endettement maximum : elle est plafonnée à ce taux."
+    "target_unreachable": "La mensualité souhaitée est inférieure à ce que ces prêts peuvent produire : la répartition la plus proche est utilisée.",
+    "target_capped": "La mensualité souhaitée dépassait le taux d'endettement maximum : elle est plafonnée à ce taux.",
+    "target_above_need": "La mensualité souhaitée dépasse ce dont le projet a besoin : tout le montant est placé sur le prêt qui coûte le moins cher sur sa durée."
   },
   "defaults": {
     "title": "Valeurs communes",

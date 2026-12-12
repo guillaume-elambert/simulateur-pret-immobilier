@@ -962,7 +962,7 @@ describe('several loans on "remaining to finance" and a desired monthly payment'
     expect(low.warnings).toContain('target_unreachable');
     const high = run({ targetMonthly: { kind: 'euros', cents: 900_000 } });
     expect(high.rows[0]!.loans.map((l) => [l.years, l.principal])).toEqual([[10, 24_033_995]]);
-    expect(high.warnings).toContain('target_unreachable');
+    expect(high.warnings).toContain('target_above_need');
   });
   it('accounts for the guarantee, which grows the amount to share (caution 0,6 % + 2 000 € of brokerage)', () => {
     const c = run({

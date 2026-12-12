@@ -17,7 +17,7 @@ import { departmentOf } from '../rules/fees';
 import type { Zone } from '../geo/search';
 import { taeg } from './taeg';
 import { resolveTarget } from './target';
-import { monthlyFactor, splitRemaining, type SplitOutcome } from './allocation';
+import { lifetimeCostFactor, monthlyFactor, splitRemaining, type SplitOutcome } from './allocation';
 import { usuryLimitPercent } from '../rules/usury';
 
 export interface DurationRow {
@@ -94,7 +94,9 @@ export interface Computation {
   /** The monthly payment the new loans must stay under (desired payment, else the maximum debt ratio); null if unknown. */
   paymentLimit: { cents: Cents; kind: 'target' | 'max_ratio' } | null;
   /** Non-blocking notices about the loan set-up (codes, translated by the UI). */
-  warnings: ('split_equal' | 'target_unreachable' | 'target_capped' | 'guarantee_on_surplus')[];
+  warnings: (
+    'split_equal' | 'target_unreachable' | 'target_above_need' | 'target_capped' | 'guarantee_on_surplus'
+  )[];
   /** Guarantee, application and brokerage fees: part of the financing need (SPEC 5.1), not of the project cost. */
   financingCosts: FinancingCosts;
 }
@@ -305,6 +307,17 @@ export function computeSimulation(
       }),
     ]),
   );
+  const lifetimeCosts = new Map(
+    remainingLoans.map((l) => [
+      l.id,
+      lifetimeCostFactor({
+        months: l.years * 12,
+        annualRatePercent: l.annualRatePercent,
+        insuranceRatePercent: l.insuranceRatePercent ?? 0,
+        ...(l.deferral ? { deferral: l.deferral } : {}),
+      }),
+    ]),
+  );
   const allocate = (
     remaining: Cents,
     splitTarget: number | null,
@@ -312,7 +325,11 @@ export function computeSimulation(
     splitMode
       ? splitRemaining(
           remaining,
-          remainingLoans.map((l) => ({ id: l.id, factor: factors.get(l.id)! })),
+          remainingLoans.map((l) => ({
+            id: l.id,
+            factor: factors.get(l.id)!,
+            cost: lifetimeCosts.get(l.id)!,
+          })),
           splitTarget,
         )
       : { amounts: new Map(remainingLoans.slice(0, 1).map((l) => [l.id, remaining])), outcome: 'equal' };
@@ -561,9 +578,9 @@ export function computeSimulation(
       // Several "remaining" loans without a target: the amount is shared equally.
       ...(splitMode && targetCents === null ? (['split_equal'] as const) : []),
       // The desired payment is outside what the loans can produce: the closest split is used.
-      ...(splitMode && (solved.split.outcome === 'below_range' || solved.split.outcome === 'above_range')
-        ? (['target_unreachable'] as const)
-        : []),
+      ...(splitMode && solved.split.outcome === 'below_range' ? (['target_unreachable'] as const) : []),
+      // The desired payment is more than the project needs: everything is placed on the cheapest loan.
+      ...(splitMode && solved.split.outcome === 'above_range' ? (['target_above_need'] as const) : []),
       // The desired payment was above the maximum debt ratio.
       ...(targetCapped ? (['target_capped'] as const) : []),
       // The guarantee is charged on the whole bank capital, even when fixed loans and aids exceed the need.
