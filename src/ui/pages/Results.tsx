@@ -469,7 +469,9 @@ export function Results({ id }: { id: string }) {
           {c.rows.length > 1 &&
             (() => {
               const l = shown.loans.find((x) => x.id === c.comparedLoanId);
-              return l ? (
+              // Nothing is substituted when the shown duration is the one typed for that loan.
+              const typed = data.loans.find((x) => x.id === c.comparedLoanId)?.years;
+              return l && typed !== undefined && typed !== l.years ? (
                 <p className="muted stat-sub">{t('results.comparedLoanNote', { loan: loanLabelBase(l) })}</p>
               ) : null;
             })()}
