@@ -409,22 +409,24 @@ export function Results({ id }: { id: string }) {
             </Card>
           </div>
 
-          {fullFinancingGap && (
-            <Notice tone="warn">
-              <strong>{t('results.noFullFinancingTitle')}</strong>{' '}
-              {t(
-                fullFinancingGap.limit.kind === 'target'
-                  ? 'results.noFullFinancingTarget'
-                  : 'results.noFullFinancingMax',
-                {
-                  limit: eur(fullFinancingGap.limit.cents),
-                  years: fullFinancingGap.row.years,
-                  amount: eur(fullFinancingGap.row.shortfall),
-                },
-              )}
-            </Notice>
-          )}
-          <Warnings codes={c.warnings} />
+          <div className="notice-stack">
+            {fullFinancingGap && (
+              <Notice tone="warn">
+                <strong>{t('results.noFullFinancingTitle')}</strong>{' '}
+                {t(
+                  fullFinancingGap.limit.kind === 'target'
+                    ? 'results.noFullFinancingTarget'
+                    : 'results.noFullFinancingMax',
+                  {
+                    limit: eur(fullFinancingGap.limit.cents),
+                    years: fullFinancingGap.row.years,
+                    amount: eur(fullFinancingGap.row.shortfall),
+                  },
+                )}
+              </Notice>
+            )}
+            <Warnings codes={c.warnings} />
+          </div>
 
           <div id={SECTION_IDS.decisions}>
             <DecisionsCard decisions={decisions} />

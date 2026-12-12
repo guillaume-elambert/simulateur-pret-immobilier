@@ -602,9 +602,34 @@ input[type='checkbox'] {
   padding-top: 0;
 }
 .explain-cell summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  list-style: none;
   cursor: pointer;
   color: var(--primary);
   font-size: var(--text-sm);
+}
+.explain-cell summary::-webkit-details-marker {
+  display: none;
+}
+/* The little triangle: points right when closed, down when open. */
+.explain-cell summary::before {
+  content: '';
+  border: 0.3em solid transparent;
+  border-right-width: 0;
+  border-left: 0.45em solid currentColor;
+  transition: transform 0.15s;
+}
+.explain-cell details[open] > summary::before {
+  transform: rotate(90deg);
+}
+/* Opened content: a rule on its left says it belongs to the summary above. */
+.explain-cell details[open] > .explain {
+  margin: var(--space-2) 0 0 var(--space-1);
+  padding: var(--space-1) 0 var(--space-1) var(--space-4);
+  border-left: 2px solid var(--primary);
 }
 .kv-table th {
   font-weight: 400;
@@ -1560,4 +1585,16 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(28rem, 100%), 1fr));
   gap: var(--space-5);
+}
+
+/* Notices that belong together sit together (no page gap between them). */
+.notice-stack {
+  display: grid;
+  gap: var(--space-2);
+}
+.notice-stack:empty {
+  display: none;
+}
+.notice-stack .notice {
+  margin: 0;
 }
