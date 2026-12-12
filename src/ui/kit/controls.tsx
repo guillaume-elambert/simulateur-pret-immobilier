@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { centsToEurosText, eurosToCents } from '../money';
 
@@ -389,6 +389,7 @@ export function RangeField({
     <Field label={`${label} : ${format(local)}`} hint={hint} group wide>
       <input
         className="range"
+        style={{ '--p': (local - min) / (max - min) } as CSSProperties}
         type="range"
         min={min}
         max={max}

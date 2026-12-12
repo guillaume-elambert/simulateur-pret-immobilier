@@ -367,10 +367,10 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
       .map((l) => l.deferral?.months ?? 0),
   );
   const smoothActive = sim.smoothDeferral === true && smoothLimit !== null && smoothMonths > 0;
-  // Without smoothing a deferred loan makes the payment rise when it starts to be repaid: for such plans the desired
-  // payment and the maximum debt ratio are respected within a tolerance (relative), so that they stay options.
+  // A deferred loan makes the payment rise when it starts to be repaid: for such plans the desired payment and the
+  // legal maximum are respected within a tolerance (relative, set by the user), smoothed or not.
   const tolerance =
-    smoothMonths > 0 && !smoothActive
+    smoothMonths > 0
       ? Math.min(MAX_TOLERANCE_PERCENT, Math.max(0, sim.tolerancePercent ?? DEFAULT_TOLERANCE_PERCENT)) / 100
       : 0;
   // The desired payment is tolerated, but never above the legal maximum itself tolerated.
@@ -381,6 +381,9 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
           Math.floor(targetCents * (1 + tolerance)),
           target.capCents === null ? Infinity : Math.floor(target.capCents * (1 + tolerance)),
         );
+  // Smoothing levels the payment at the tolerated limit too.
+  const smoothCeiling =
+    splitCap ?? (target.capCents === null ? null : Math.floor(target.capCents * (1 + tolerance)));
   const factorsFor = (y: number) =>
     new Map(
       remainingLoans.map((l) => [
@@ -535,7 +538,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
   /** Front-loads the amount-to-borrow bank loans during the deferral window (mutates the parts of one plan). */
   const smooth = (parts: Part[]) => {
     const targets = parts.filter((p) => p.bank && variableIds.has(p.id));
-    if (targets.length === 0 || smoothLimit === null) return;
+    if (targets.length === 0 || smoothCeiling === null) return;
     const fixedParts = parts.filter((p) => !targets.includes(p));
     const boosts = targets.map(() => [] as number[]);
     for (let k = 0; k < smoothMonths; k++) {
@@ -546,7 +549,7 @@ function computeOnce(sim: SimulationInput, date: string, ctx: ComputeCtx = {}): 
       const rows = targets.map((p) => p.a.schedule[k]);
       const natural = rows.reduce((acc, r) => acc + (r ? r.payment : 0), 0);
       const insurance = rows.reduce((acc, r) => acc + (r ? r.insurance : 0), 0);
-      const room = Math.floor(smoothLimit - postWorksMonthly - others - insurance);
+      const room = Math.floor(smoothCeiling - postWorksMonthly - others - insurance);
       targets.forEach((_, i) => {
         const r = rows[i];
         boosts[i]!.push(r && natural > 0 && room > natural ? Math.floor((room * r.payment) / natural) : 0);

@@ -521,12 +521,9 @@ export function AlYearsField({ value, onChange }: FieldsProps) {
 /** Tolerance on the payment limits for plans with a deferred loan, when the deferral is not smoothed (ADR-026). */
 export function ToleranceField({
   value,
-  smoothing,
   onChange,
 }: {
   value: number | undefined;
-  /** Smoothing is in force: the tolerance has no effect. */
-  smoothing: boolean;
   onChange: (v: number) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -540,7 +537,6 @@ export function ToleranceField({
       max={MAX_TOLERANCE_PERCENT}
       step={0.1}
       format={(v) => `${nf.format(v)} %`}
-      disabled={smoothing}
       onCommit={onChange}
     />
   );

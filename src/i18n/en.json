@@ -219,7 +219,7 @@
     "rateHint": "Indicative average rate for this term: {{rate}} % (average effective rate, Banque de France, Q3 2026). Replace it with your bank's offer.",
     "insuranceHint": "Indicative average (the rate mostly depends on age: 0.10 % to under 0.50 % before 55 according to Meilleurtaux, Securimut and Selectra). Non-official source: replace it with your contract's rate.",
     "smoothDeferral": "Smooth deferred loans",
-    "smoothDeferralHint": "Without smoothing, a deferred loan (PTZ…) is counted as it is and remains a financing option: the total payment is lower during the deferral and rises when it starts to be repaid; the tolerance below then widens the desired payment and the legal maximum (debt ratio or payment). With smoothing, the bank loans are repaid faster during the deferral so that the total payment stays at the desired payment (otherwise at the maximum debt ratio), with no tolerance; their instalment then falls, the peak is lower and interest is reduced. No effect without a deferred loan.",
+    "smoothDeferralHint": "A deferred loan (PTZ…) is always counted and remains a financing option: the total payment is lower during the deferral and rises when it starts to be repaid. With smoothing, the bank loans are repaid faster during the deferral so that the total payment stays at the desired payment (otherwise at the maximum debt ratio); their instalment then falls, the peak is lower and interest is reduced. No effect without a deferred loan.",
     "pelYearsAutoHint": "“Auto”: the simulator tries every allowed duration and keeps the one that best respects the payment limit, then costs the least (the PEL's interest is set by your acquired rights × 2.5: a shorter term lends more, at a higher payment). “Manual”: you type the duration.",
     "alYearsAutoHint": "“Auto”: the simulator tries 1 to 25 years (after the PEL one) and keeps the one that best respects the payment limit, then costs the least. “Manual”: you type the duration; when left empty, the longest allowed is used.",
     "auto": "Auto",
@@ -228,7 +228,7 @@
     "zoneHint": "Auto: the official zone of the commune. “Manual”: you force the zone (manual entry).",
     "manual": "Manual",
     "tolerance": "Tolerance on the limits",
-    "toleranceHint": "When smoothing is off, it applies to plans with a deferred loan: to the desired payment you entered and to the legal maximum (35 % debt ratio, i.e. €1,400 for an income of €4,000). Maximum 3 %. Disabled while smoothing is on."
+    "toleranceHint": "For plans with a deferred loan (smoothed or not), widens the desired payment you entered and the legal maximum (35 % debt ratio, i.e. €1,400 for an income of €4,000). Maximum 3 %."
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -330,7 +330,7 @@
     "comparedLoanNote": "The compared duration applies to the loan as entered: {{loan}}. The other loans keep their term.",
     "comparedTag": "compared term, entered: {{n}} years",
     "smoothNote": "Deferred-loan smoothing: during the first {{months}} months (deferral) the bank loans are repaid faster to keep the payment at {{amount}}. Their instalment falls afterwards.",
-    "smoothTitle": "Deferred loans: smoothing and tolerance",
+    "smoothTitle": "Advanced options",
     "smoothCompare": "Compare with and without smoothing",
     "smoothCompareTitle": "With and without smoothing ({{years}})",
     "smoothWithout": "Without smoothing",

@@ -337,11 +337,7 @@ export function Editor({ id }: { id: string }) {
               onChange={(v) => update({ smoothDeferral: v })}
             />
             <Hint wide>{t('editor.smoothDeferralHint')}</Hint>
-            <ToleranceField
-              value={data.tolerancePercent}
-              smoothing={data.smoothDeferral === true}
-              onChange={(v) => update({ tolerancePercent: v })}
-            />
+            <ToleranceField value={data.tolerancePercent} onChange={(v) => update({ tolerancePercent: v })} />
             <SubTitle>{t('editor.finCostsTitle')}</SubTitle>
             <FinancingCostFields value={data} onChange={update} />
             <MoneyField

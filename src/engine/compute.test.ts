@@ -1209,10 +1209,24 @@ describe('smoothing of deferred loans', () => {
         netMonthlyIncomeCents: 500_000,
         targetMonthly: { kind: 'euros', cents: 140_000 },
         smoothDeferral,
+        tolerancePercent: 0, // golden values below are for the exact limit
       }),
       '2026-12-11',
     );
 
+  it('with the default tolerance the smoothed window sits at the tolerated payment', () => {
+    const row = computeSimulation(
+      sim({
+        loans: [bank, ptz],
+        comparedYears: [20],
+        netMonthlyIncomeCents: 500_000,
+        targetMonthly: { kind: 'euros', cents: 140_000 },
+        smoothDeferral: true,
+      }),
+      '2026-12-11',
+    ).rows[0]!;
+    expect(row.monthlyWithInsurance).toBe(Math.floor(140_000 * (1 + DEFAULT_TOLERANCE_PERCENT / 100)));
+  });
   it('keeps the whole payment at the desired amount during the deferral, then lowers the bank instalment', () => {
     const off = run(false).rows[0]!;
     const on = run(true);

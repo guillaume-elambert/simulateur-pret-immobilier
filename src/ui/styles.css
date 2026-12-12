@@ -1093,8 +1093,61 @@ input[type='checkbox'] {
   gap: var(--space-1);
 }
 
-/* Slider (tolerance). */
+/* Slider (tolerance): the fill ends under the centre of the thumb, so the thumb sits flush at both ends. */
+.advanced {
+  margin-top: var(--space-7);
+}
 .range {
+  --thumb: 1.125rem;
+  --track: 0.375rem;
+  --fill: calc(var(--p) * 100% + (0.5 - var(--p)) * var(--thumb));
   width: 100%;
-  accent-color: var(--primary);
+  height: var(--thumb);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.range:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.range::-webkit-slider-runnable-track {
+  height: var(--track);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--primary) var(--fill), var(--border) var(--fill));
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((var(--track) - var(--thumb)) / 2);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.range::-moz-range-track {
+  height: var(--track);
+  border-radius: var(--radius-pill);
+  background: var(--border);
+}
+.range::-moz-range-progress {
+  height: var(--track);
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+}
+.range::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  box-sizing: border-box;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
 }

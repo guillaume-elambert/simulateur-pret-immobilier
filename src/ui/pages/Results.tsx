@@ -560,7 +560,7 @@ export function Results({ id }: { id: string }) {
       <Note>{t('results.usuryNote')}</Note>
 
       {smoothable && (
-        <Card title={t('results.smoothTitle')}>
+        <Card className="advanced" title={t('results.smoothTitle')}>
           <Switch
             label={t('editor.smoothDeferral')}
             checked={smoothOn}
@@ -575,11 +575,7 @@ export function Results({ id }: { id: string }) {
               })}
             </Note>
           )}
-          <ToleranceField
-            value={data.tolerancePercent}
-            smoothing={c.smoothing !== null}
-            onChange={(v) => save({ tolerancePercent: v })}
-          />
+          <ToleranceField value={data.tolerancePercent} onChange={(v) => save({ tolerancePercent: v })} />
           {!c.smoothing && <Note>{t('editor.smoothDeferralHint')}</Note>}
         </Card>
       )}

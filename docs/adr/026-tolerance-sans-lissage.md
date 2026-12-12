@@ -1,4 +1,4 @@
-# ADR 026 — Tolérance sur les limites sans lissage
+# ADR 026 — Tolérance sur les limites des plans à prêt différé
 
 Statut : accepté
 
@@ -6,9 +6,9 @@ Statut : accepté
 Sans lissage (ADR-019), un prêt différé (PTZ…) est bien pris en compte, mais la mensualité totale monte quand il commence à être remboursé. Un plan qui dépasse de peu la mensualité souhaitée ou le taux d'endettement maximal était écarté, ce qui retirait les prêts différés des options de financement.
 
 ## Décision
-- Une tolérance relative, réglable de 0 à 3 % (curseur, 1,5 % par défaut, enregistrée dans la simulation : `tolerancePercent`), s'applique quand le plan contient un prêt différé et que le lissage n'est pas actif. Elle élargit la mensualité souhaitée saisie et le maximum légal (35 % d'endettement ou la mensualité équivalente), sans jamais dépasser le maximum légal lui-même tolérée. Elle joue sur la répartition, le capital « hors limite » et l'alerte d'endettement.
-- Avec lissage, ou sans prêt différé, aucune tolérance : la limite est exacte. La durée maximale n'a pas de tolérance. Les limites affichées (ligne « Limite : 35 % », « pour rester sous … ») restent nominales.
-- Le curseur est dans l'encart « Prêts différés : lissage et tolérance » des résultats et dans l'éditeur, à côté de l'option de lissage ; il est désactivé quand le lissage est actif.
+- Une tolérance relative, réglable de 0 à 3 % (curseur, 1,5 % par défaut, enregistrée dans la simulation : `tolerancePercent`), s'applique quand le plan contient un prêt différé, avec ou sans lissage (le lissage nivelle alors la mensualité à la limite tolérée). Elle élargit la mensualité souhaitée saisie et le maximum légal (35 % d'endettement ou la mensualité équivalente), sans jamais dépasser le maximum légal lui-même tolérée. Elle joue sur la répartition, le capital « hors limite » et l'alerte d'endettement.
+- Sans prêt différé, aucune tolérance : la limite est exacte. La durée maximale n'a pas de tolérance. Les limites affichées (ligne « Limite : 35 % », « pour rester sous … ») restent nominales.
+- Le curseur est dans l'encart « Options avancées » des résultats et dans l'éditeur, à côté de l'option de lissage .
 
 ## Alternatives écartées
 - Tolérance en points d'endettement : l'écart demandé est relatif.
