@@ -1099,9 +1099,6 @@ input[type='checkbox'] {
 }
 
 /* Slider (tolerance): the fill ends under the centre of the thumb, so the thumb sits flush at both ends. */
-.advanced {
-  margin-top: var(--space-7);
-}
 .range {
   --thumb: 1.125rem;
   --track: 0.375rem;

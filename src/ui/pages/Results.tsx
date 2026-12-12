@@ -157,7 +157,9 @@ export function Results({ id }: { id: string }) {
   const ranked = [...allRows].sort(compareRows);
   const kind = (id: string) => (id.startsWith('maprimerenov') ? t('results.grant') : t('results.loan'));
   // Loan breakdown: the compared duration the user picked, else the best one, else the middle one.
+  // The duration charts follow the selected sub-simulation (its aids, its loan split for the shown duration).
   const shown = altSel?.row ?? allRows.find((r) => r.years === years0) ?? ranked[0];
+  const chartRows = c.rows.map((r) => (shown && r.years === shown.years ? shown : r));
   // Duration picked automatically for PEL / Action Logement, when that aid is part of the shown sub-simulation.
   const autoYearsOf = (
     id: string,
@@ -583,55 +585,65 @@ export function Results({ id }: { id: string }) {
         <Note>{t('results.usuryNote')}</Note>
 
         {smoothable && (
-          <Card className="advanced" title={t('results.smoothTitle')}>
-            <Switch
-              label={t('editor.smoothDeferral')}
-              checked={smoothOn}
-              onChange={(on) => save({ smoothDeferral: on })}
-            />
-            <Switch label={t('results.smoothCompare')} checked={compareSmooth} onChange={setCompareSmooth} />
-            {c.smoothing && (
-              <Note>
-                {t('results.smoothNote', {
-                  months: c.smoothing.months,
-                  amount: eur(c.paymentLimit?.cents ?? 0),
-                })}
-              </Note>
-            )}
-            <ToleranceField value={data.tolerancePercent} onChange={(v) => save({ tolerancePercent: v })} />
-            {!c.smoothing && <Note>{t('editor.smoothDeferralHint')}</Note>}
-          </Card>
+          <>
+            <SectionTitle>{t('results.smoothTitle')}</SectionTitle>
+            <Card>
+              <Switch
+                label={t('editor.smoothDeferral')}
+                checked={smoothOn}
+                onChange={(on) => save({ smoothDeferral: on })}
+              />
+              <Switch
+                label={t('results.smoothCompare')}
+                checked={compareSmooth}
+                onChange={setCompareSmooth}
+              />
+              {c.smoothing && (
+                <Note>
+                  {t('results.smoothNote', {
+                    months: c.smoothing.months,
+                    amount: eur(c.paymentLimit?.cents ?? 0),
+                  })}
+                </Note>
+              )}
+              <ToleranceField value={data.tolerancePercent} onChange={(v) => save({ tolerancePercent: v })} />
+              {!c.smoothing && <Note>{t('editor.smoothDeferralHint')}</Note>}
+            </Card>
+          </>
         )}
 
         {shown?.deferralWindow && (
-          <Card title={t('results.deferralTitle')}>
-            <KeyValueTable
-              rows={[
-                {
-                  label: t('results.deferralLength'),
-                  value: `${shown.deferralWindow.months} ${t('editor.months')} · ${t(
-                    shown.deferralWindow.kind === 'partial'
-                      ? 'editor.deferralPartial'
-                      : 'editor.deferralTotal',
-                  )}`,
-                },
-                { label: t('results.deferralPayments'), value: eur(shown.deferralWindow.monthly) },
-                { label: t('results.deferralCharges'), value: eur(shown.deferralWindow.charges) },
-                ...(shown.deferralWindow.ratioPercent === null
-                  ? []
-                  : [
-                      {
-                        label: t('results.deferralRatio'),
-                        value: `${pct2(shown.deferralWindow.ratioPercent)} %`,
-                      },
-                    ]),
-                ...(shown.deferralWindow.injected > 0
-                  ? [{ label: t('results.deferralInjected'), value: eur(shown.deferralWindow.injected) }]
-                  : []),
-              ]}
-            />
-            <Note>{t('results.deferralNote')}</Note>
-          </Card>
+          <>
+            <SectionTitle>{t('results.deferralTitle')}</SectionTitle>
+            <Card>
+              <KeyValueTable
+                rows={[
+                  {
+                    label: t('results.deferralLength'),
+                    value: `${shown.deferralWindow.months} ${t('editor.months')} · ${t(
+                      shown.deferralWindow.kind === 'partial'
+                        ? 'editor.deferralPartial'
+                        : 'editor.deferralTotal',
+                    )}`,
+                  },
+                  { label: t('results.deferralPayments'), value: eur(shown.deferralWindow.monthly) },
+                  { label: t('results.deferralCharges'), value: eur(shown.deferralWindow.charges) },
+                  ...(shown.deferralWindow.ratioPercent === null
+                    ? []
+                    : [
+                        {
+                          label: t('results.deferralRatio'),
+                          value: `${pct2(shown.deferralWindow.ratioPercent)} %`,
+                        },
+                      ]),
+                  ...(shown.deferralWindow.injected > 0
+                    ? [{ label: t('results.deferralInjected'), value: eur(shown.deferralWindow.injected) }]
+                    : []),
+                ]}
+              />
+              <Note>{t('results.deferralNote')}</Note>
+            </Card>
+          </>
         )}
 
         {shown && shown.loans.length > 0 && (
@@ -874,12 +886,12 @@ export function Results({ id }: { id: string }) {
               ]}
             />
           </Card>
-          {allRows.length > 0 && (
+          {chartRows.length > 0 && (
             <Card title={t('chart.monthlyTitle')}>
               <BarChart
                 title={t('chart.monthlyTitle')}
                 format={eur}
-                bars={allRows.map((r) => ({
+                bars={chartRows.map((r) => ({
                   label: t('chart.years', { n: r.years }),
                   value: r.peakMonthlyWithInsurance + r.postWorksMonthly,
                   lines:
@@ -891,12 +903,12 @@ export function Results({ id }: { id: string }) {
               />
             </Card>
           )}
-          {allRows.length > 0 && (
+          {chartRows.length > 0 && (
             <Card title={t('chart.costTitle')}>
               <BarChart
                 title={t('chart.costTitle')}
                 format={eur}
-                bars={allRows.map((r) => ({
+                bars={chartRows.map((r) => ({
                   label: t('chart.years', { n: r.years }),
                   value: r.creditCost,
                   lines: [
