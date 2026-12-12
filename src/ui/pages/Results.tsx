@@ -63,8 +63,11 @@ export function Results({ id }: { id: string }) {
   const c = computeSimulation(data, iso, { zone: commune?.zone ?? null });
   // The same simulation with the smoothing flipped: lets the user switch it here and compare both plans.
   const smoothOn = data.smoothDeferral === true;
-  const alt = computeSimulation({ ...data, smoothDeferral: !smoothOn }, iso, { zone: commune?.zone ?? null });
-  const smoothable = (smoothOn ? c.smoothing : alt.smoothing) !== null;
+  const smoothable = c.smoothable;
+  const alt =
+    smoothable && compareSmooth
+      ? computeSimulation({ ...data, smoothDeferral: !smoothOn }, iso, { zone: commune?.zone ?? null })
+      : c;
   const withSmooth = smoothOn ? c : alt;
   const withoutSmooth = smoothOn ? alt : c;
   const eur = (v: number) => formatEuros(v, i18n.language);
@@ -304,6 +307,20 @@ export function Results({ id }: { id: string }) {
                 <td>
                   <strong>{t(`aid.name.${a.id}`)}</strong>
                   <div className="muted stat-sub">{kind(a.id)}</div>
+                  {a.id === 'pel_loan' && a.eligible === true && (
+                    <>
+                      <Switch
+                        label={t('editor.pelYearsAuto')}
+                        checked={data.pelYearsAuto === true}
+                        onChange={(on) => save({ pelYearsAuto: on })}
+                      />
+                      {c.pelAuto && (
+                        <div className="muted stat-sub">
+                          {t('results.pelAutoNote', { years: t('chart.years', { n: c.pelAuto.years }) })}
+                        </div>
+                      )}
+                    </>
+                  )}
                   {a.eligible === true && (
                     <Switch
                       label={t('results.inPlan')}

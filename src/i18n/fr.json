@@ -219,7 +219,9 @@
     "rateHint": "Taux moyen indicatif pour cette durée : {{rate}} % (taux effectif moyen, Banque de France, 3e trimestre 2026). À remplacer par l'offre de votre banque.",
     "insuranceHint": "Taux moyen indicatif (le taux dépend surtout de l'âge : de 0,10 % à moins de 0,50 % avant 55 ans selon Meilleurtaux, Securimut et Selectra). Source non officielle : à remplacer par le taux de votre contrat.",
     "smoothDeferral": "Lisser les prêts différés",
-    "smoothDeferralHint": "Pendant le différé d'un prêt (PTZ…), les prêts bancaires sont remboursés plus vite pour que la mensualité totale reste à la mensualité souhaitée (à défaut, au taux d'endettement maximal). Leur échéance baisse ensuite, quand le prêt différé commence à être remboursé : le pic est plus bas et les intérêts diminuent. Sans effet s'il n'y a pas de prêt différé."
+    "smoothDeferralHint": "Pendant le différé d'un prêt (PTZ…), les prêts bancaires sont remboursés plus vite pour que la mensualité totale reste à la mensualité souhaitée (à défaut, au taux d'endettement maximal). Leur échéance baisse ensuite, quand le prêt différé commence à être remboursé : le pic est plus bas et les intérêts diminuent. Sans effet s'il n'y a pas de prêt différé.",
+    "pelYearsAuto": "Durée du prêt PEL automatique",
+    "pelYearsAutoHint": "Les intérêts du prêt PEL sont fixés par vos droits acquis (droits × 2,5) : une durée plus courte permet d'emprunter davantage au même coût en intérêts, avec une mensualité plus élevée. Le simulateur essaie toutes les durées autorisées et retient celle qui respecte le mieux la limite de mensualité puis coûte le moins. La durée saisie est alors ignorée."
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -333,7 +335,8 @@
     "smoothPeak": "Mensualité maximale (assurance comprise)",
     "smoothInterest": "Intérêts",
     "smoothCost": "Coût du crédit",
-    "smoothShortfall": "Capital à emprunter en moins pour rester sous la limite"
+    "smoothShortfall": "Capital à emprunter en moins pour rester sous la limite",
+    "pelAutoNote": "Durée retenue automatiquement : {{years}} (la meilleure sous la limite de mensualité)."
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",

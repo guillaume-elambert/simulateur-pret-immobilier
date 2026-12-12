@@ -85,6 +85,8 @@ export const SimulationInputSchema = z
       .optional(),
     pelRightsCents: cents.optional(),
     pelYears: z.number().int().min(1).max(30).optional(),
+    /** Pick the PEL loan duration automatically (the one that gives the best plan) instead of `pelYears`. */
+    pelYearsAuto: z.boolean().optional(),
     pelPlanTermReached: z.boolean().optional(),
     /** Action Logement works loan: works of an eligible kind, chosen duration. */
     alWorksEligible: z.boolean().optional(),

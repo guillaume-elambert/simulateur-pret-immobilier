@@ -1,4 +1,4 @@
-import { D, type Cents } from './cents';
+import type { Cents } from './cents';
 
 /**
  * Actuarial annual effective rate (percent), from monthly cash flows.
@@ -7,23 +7,25 @@ import { D, type Cents } from './cents';
  */
 export function taeg(net: Cents, outflows: readonly number[]): number | null {
   if (net <= 0 || outflows.length === 0) return null;
-  const pv = (i: InstanceType<typeof D>) => {
-    const v = new D(1).div(new D(1).plus(i));
-    let f = new D(1);
-    let acc = new D(0);
+  // Double precision is ample for a rate shown to two decimals, and ~100x faster than decimal arithmetic here.
+  const pv = (i: number) => {
+    const v = 1 / (1 + i);
+    let f = 1;
+    let acc = 0;
     for (const p of outflows) {
-      f = f.mul(v);
-      acc = acc.plus(f.mul(p));
+      f *= v;
+      acc += f * p;
     }
     return acc;
   };
-  let lo = new D(0);
-  let hi = new D(1);
-  if (pv(lo).lt(net)) return null; // payments never repay what was received
-  for (let k = 0; k < 70; k++) {
-    const mid = lo.plus(hi).div(2);
-    if (pv(mid).gt(net)) lo = mid;
+  let lo = 0;
+  let hi = 1;
+  if (pv(lo) < net) return null; // payments never repay what was received
+  for (let k = 0; k < 60; k++) {
+    const mid = (lo + hi) / 2;
+    if (pv(mid) > net) lo = mid;
     else hi = mid;
   }
-  return new D(1).plus(lo.plus(hi).div(2)).pow(12).minus(1).mul(100).toDecimalPlaces(4).toNumber();
+  const monthly = (lo + hi) / 2;
+  return Math.round(((1 + monthly) ** 12 - 1) * 100 * 10_000) / 10_000;
 }

@@ -10,7 +10,7 @@ import { evaluatePtz } from '../rules/ptz';
 import { evaluateActionLogementAccession } from '../rules/actionLogement';
 import { evaluateActionLogementWorks } from '../rules/actionLogementWorks';
 import { evaluateEcoPtz } from '../rules/ecoPtz';
-import { evaluatePel } from '../rules/pel';
+import { evaluatePel, pelYearsRange } from '../rules/pel';
 import { guaranteeAmount, guaranteeEstimate, type GuaranteeKind } from '../rules/financingCosts';
 import { evaluateMprAmpleur } from '../rules/maprimerenov';
 import { departmentOf } from '../rules/fees';
@@ -93,6 +93,10 @@ export interface Computation {
   uncoveredNeed: Cents;
   /** The loan whose duration the compared durations replace (the longest loan whose amount is worked out), if any. */
   comparedLoanId: string | null;
+  /** Duration chosen for the PEL loan when it is picked automatically (the best plan over the allowed durations). */
+  pelAuto: { years: number } | null;
+  /** The simulation has a deferred loan, a payment limit and loans that can be front-loaded: the option would change something. */
+  smoothable: boolean;
   /** Deferral smoothing in force (ADR-019): months of the window during which the payment sits at the limit. */
   smoothing: { months: number } | null;
   /** The monthly payment the new loans must stay under (desired payment, else the maximum debt ratio); null if unknown. */
@@ -113,11 +117,7 @@ export interface Computation {
 
 /** Pure: everything derived from inputs + rules + reference date (ADR-016). Nothing here is ever persisted. */
 /** `ctx.zone`: zone of the commune from the reference data; a manual override on the simulation takes precedence. */
-export function computeSimulation(
-  sim: SimulationInput,
-  date: string,
-  ctx: { zone?: Zone | null } = {},
-): Computation {
+function computeOnce(sim: SimulationInput, date: string, ctx: { zone?: Zone | null } = {}): Computation {
   const firstTimeBuyer = sim.firstTimeBuyer ?? false;
   const zone = sim.zoneOverride ?? ctx.zone ?? null;
   const price = cents(sim.priceCents);
@@ -409,6 +409,18 @@ export function computeSimulation(
     return { costs, plan, split };
   };
 
+  // The same schedule is asked for many times (split corrections, rows, shortfall search): compute it once.
+  const scheduleCache = new Map<string, Amortization>();
+  const amortizeCached = (terms: LoanTerms): Amortization => {
+    const key = JSON.stringify(terms);
+    let a = scheduleCache.get(key);
+    if (!a) {
+      a = amortize(terms);
+      scheduleCache.set(key, a);
+    }
+    return a;
+  };
+
   // Schedules of every loan for one compared duration `y` (0 = each loan keeps its own duration).
   type Part = {
     id: string;
@@ -454,7 +466,7 @@ export function computeSimulation(
         bank: l.kind === 'bank',
         years: months / 12,
         terms,
-        a: amortize(terms),
+        a: amortizeCached(terms),
       });
     }
     if (smoothActive) smooth(parts);
@@ -481,7 +493,7 @@ export function computeSimulation(
       });
     }
     targets.forEach((p, i) => {
-      if (boosts[i]!.some((b) => b > 0)) p.a = amortize({ ...p.terms, boost: boosts[i]! });
+      if (boosts[i]!.some((b) => b > 0)) p.a = amortizeCached({ ...p.terms, boost: boosts[i]! });
     });
   };
   // Regular monthly flow: the final instalment of each loan absorbs accumulated rounding and is not a real peak.
@@ -704,6 +716,8 @@ export function computeSimulation(
     financingCosts,
     uncoveredNeed: solved.split.uncovered,
     comparedLoanId: varyId,
+    pelAuto: null,
+    smoothable: smoothMonths > 0 && smoothLimit !== null && variable.some((l) => l.kind === 'bank'),
     smoothing: smoothActive ? { months: smoothMonths } : null,
     paymentLimit,
     warnings: [
@@ -752,4 +766,44 @@ function household(sim: SimulationInput, monthly: Cents, years: number, date: st
         : null,
     alerts: limits ? alerts(ratio, years, limits) : [],
   };
+}
+
+/**
+ * Plan quality of a computation, lower is better: first the capital that does not fit under the payment limit (the
+ * limit must hold every year), then what the credit costs. Taken on the best compared duration.
+ */
+function planScore(c: Computation): [number, number] {
+  return c.rows.reduce<[number, number]>(
+    (best, r) => {
+      const s: [number, number] = [r.shortfall, r.creditCost];
+      return s[0] < best[0] || (s[0] === best[0] && s[1] < best[1]) ? s : best;
+    },
+    [Infinity, Infinity],
+  );
+}
+
+/**
+ * Pure entry point. With `pelYearsAuto` the PEL loan duration is the allowed one that gives the best plan: its total
+ * interest is fixed by the acquired rights, so a shorter term lends more at the same interest, at a higher payment.
+ */
+export function computeSimulation(
+  sim: SimulationInput,
+  date: string,
+  ctx: { zone?: Zone | null } = {},
+): Computation {
+  const first = computeOnce(sim, date, ctx);
+  const range = pelYearsRange(date);
+  const pelChosen = sim.selectedAids === undefined || sim.selectedAids.includes('pel_loan');
+  const pel = first.aids.find((a) => a.id === 'pel_loan');
+  if (!sim.pelYearsAuto || !range || !pelChosen || pel?.eligible !== true) return first;
+  let best: { years: number; c: Computation; score: [number, number] } | null = null;
+  for (let y = range.max; y >= range.min; y--) {
+    const c = computeOnce({ ...sim, pelYears: y }, date, ctx);
+    if (c.aids.find((a) => a.id === 'pel_loan')?.eligible !== true) continue;
+    const score = planScore(c);
+    // Longer terms are tried first and a tie keeps them: the lowest payment.
+    if (!best || score[0] < best.score[0] || (score[0] === best.score[0] && score[1] < best.score[1]))
+      best = { years: y, c, score };
+  }
+  return best ? { ...best.c, pelAuto: { years: best.years } } : first;
 }

@@ -125,3 +125,11 @@ export function evaluatePel(i: PelInput): AidResult {
     loan: { years, deferralYears: 0, annualRatePercent: rate! },
   };
 }
+
+/** Allowed loan durations (years) on `date`, or null when no rule is in force. */
+export function pelYearsRange(date: string): { min: number; max: number } | null {
+  const v = getRuleVersion(RULE, date);
+  if (!v) return null;
+  const p = v.parameters as unknown as Params;
+  return { min: p.yearsMin, max: p.yearsMax };
+}

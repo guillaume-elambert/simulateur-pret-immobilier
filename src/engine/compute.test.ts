@@ -1243,3 +1243,51 @@ describe('smoothing of deferred loans', () => {
     expect(noDeferral.smoothing).toBeNull();
   });
 });
+
+describe('automatic PEL duration', () => {
+  const bank = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'bank',
+    amountMode: 'remaining',
+    years: 25,
+    annualRatePercent: 4,
+    insuranceRatePercent: 0.3,
+  } as const;
+  const base = () =>
+    sim({
+      acquisition: 'new',
+      loans: [bank],
+      comparedYears: [25],
+      netMonthlyIncomeCents: 600_000,
+      targetMonthly: { kind: 'ratio', percent: 35 },
+      pelOpenedOn: '2012-02-16',
+      pelRightsCents: 602_100,
+      pelYears: 15,
+      pelPlanTermReached: true,
+      selectedAids: ['pel_loan'],
+    });
+  const score = (c: ReturnType<typeof computeSimulation>) =>
+    c.rows.reduce<[number, number]>(
+      (b, r) =>
+        r.shortfall < b[0] || (r.shortfall === b[0] && r.creditCost < b[1]) ? [r.shortfall, r.creditCost] : b,
+      [Infinity, Infinity],
+    );
+  it('picks the allowed duration with the best plan, never worse than any fixed duration', () => {
+    const auto = computeSimulation({ ...base(), pelYearsAuto: true }, '2026-12-11');
+    expect(auto.pelAuto).not.toBeNull();
+    const chosen = auto.pelAuto!.years;
+    expect(chosen).toBeGreaterThanOrEqual(2);
+    expect(chosen).toBeLessThanOrEqual(15);
+    const [s0, c0] = score(auto);
+    for (let y = 2; y <= 15; y++) {
+      const [s, c] = score(computeSimulation({ ...base(), pelYears: y }, '2026-12-11'));
+      expect(s0 < s || (s0 === s && c0 <= c)).toBe(true);
+    }
+  });
+  it('does nothing when the PEL is not in the plan or the option is off', () => {
+    expect(
+      computeSimulation({ ...base(), pelYearsAuto: true, selectedAids: [] }, '2026-12-11').pelAuto,
+    ).toBeNull();
+    expect(computeSimulation(base(), '2026-12-11').pelAuto).toBeNull();
+  });
+});
