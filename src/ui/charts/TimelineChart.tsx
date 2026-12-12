@@ -24,6 +24,7 @@ export function TimelineChart({
   format,
   yearLabel,
   totalLabel,
+  ratioLine,
   reference,
   scaleMax,
 }: {
@@ -34,6 +35,8 @@ export function TimelineChart({
   yearLabel: (n: number) => string;
   /** Label of the sum of all loans in the tooltip. */
   totalLabel: string;
+  /** Tooltip line for the debt ratio a monthly total represents (null when it cannot be computed). */
+  ratioLine?: (monthly: number) => string | null;
   reference?: { value: number; label: string } | null;
   /** Forces a common vertical scale when two charts are compared. */
   scaleMax?: number;
@@ -57,7 +60,10 @@ export function TimelineChart({
         raw: values[yr]![i] ?? 0,
       }))
       .filter((it) => it.raw > 0),
-    lines: [`${totalLabel} : ${format(totals[yr]!)}`],
+    lines: [
+      `${totalLabel} : ${format(totals[yr]!)}`,
+      ...((ratioLine?.(totals[yr]!) ?? null) === null ? [] : [ratioLine!(totals[yr]!)!]),
+    ],
   });
   // One label every few years so the axis stays readable at 30 columns.
   const every = values.length > 20 ? 5 : values.length > 10 ? 2 : 1;

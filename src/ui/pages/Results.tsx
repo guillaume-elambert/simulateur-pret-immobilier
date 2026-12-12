@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SimulationInput } from '../../domain/simulation';
 import { computeSimulation } from '../../engine/compute';
+import { debtRatioPercent } from '../../engine/ratios';
+import { cents } from '../../engine/cents';
 import { alMaxYears } from '../../rules/actionLogement';
 import { pelYearsRange } from '../../rules/pel';
 import { AutoYears } from '../fields';
@@ -78,6 +80,14 @@ export function Results({ id }: { id: string }) {
   const eur = (v: number) => formatEuros(v, i18n.language);
   const pct2 = (v: number) =>
     new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+  const ratioLine = (monthly: number) => {
+    const r = debtRatioPercent({
+      newMonthlyPayments: cents(monthly),
+      existingMonthlyDebt: cents(data.existingMonthlyDebtCents ?? 0),
+      netMonthlyIncome: cents(data.netMonthlyIncomeCents ?? 0),
+    });
+    return r === null ? null : t('chart.tipDebt', { ratio: pct2(r) });
+  };
   const tbc = <Badge tone="amber">{t('tbc')}</Badge>;
   const pct = (v: number | null) =>
     v === null ? tbc : `${new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(v)} %`;
@@ -594,6 +604,7 @@ export function Results({ id }: { id: string }) {
                 details: loanDetails(l),
               }))}
               totalLabel={t('chart.tipTotal')}
+              ratioLine={ratioLine}
               values={shown.timeline}
               reference={monthlyLimit}
             />
@@ -632,6 +643,7 @@ export function Results({ id }: { id: string }) {
                             details: loanDetails(l),
                           }))}
                           totalLabel={t('chart.tipTotal')}
+                          ratioLine={ratioLine}
                           values={v.row.timeline}
                           reference={monthlyLimit}
                           scaleMax={scaleMax}
