@@ -727,5 +727,32 @@
     "copyMarkdown": "Copy as Markdown",
     "copied": "Summary copied to the clipboard.",
     "copyFailed": "Copy failed: download the Markdown file instead."
+  },
+  "share": {
+    "title": "Share “{{name}}”",
+    "warning": "This link contains every value entered in the simulation (income, contribution, notes…). Anyone who receives it can read them. It is sent to no server: the data sits in the part of the link after the #. Do not post it publicly.",
+    "link": "Share link",
+    "copy": "Copy link",
+    "copied": "Link copied.",
+    "copyFailed": "Copy failed: select the link and copy it by hand.",
+    "tooLong": "This simulation is too large for a share link. Export it as JSON (home page) and send the file.",
+    "qrLabel": "QR code of the share link of {{name}}",
+    "qrHint": "Scan with a phone to open the simulation. This code gives access to the same data as the link.",
+    "noQr": "The link is too long for a QR code: copy it or export the simulation as JSON.",
+    "menu": "Share"
+  },
+  "shared": {
+    "title": "Shared simulation",
+    "subtitle": "Opened from a share link.",
+    "add": "Add to my simulations",
+    "notSaved": "This simulation is not saved: it only exists in your browser while you look at it. The figures below are computed now from the data in the link.",
+    "invalid": "The data in the link is invalid ({{details}}).",
+    "error": {
+      "bad_link": "This link is incomplete or damaged.",
+      "too_long": "This link is too long to be read.",
+      "invalid_json": "This link does not contain a simulation.",
+      "not_an_export": "This link does not contain a simulation.",
+      "too_recent": "This link comes from a newer version of the simulator: reload the app and try again."
+    }
   }
 }

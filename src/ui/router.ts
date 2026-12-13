@@ -6,13 +6,15 @@ export type Route =
   | { name: 'trash' }
   | { name: 'compare'; ids: string[] }
   | { name: 'editor'; id: string }
-  | { name: 'results'; id: string };
+  | { name: 'results'; id: string }
+  | { name: 'shared'; payload: string };
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts[0] === 'storage') return { name: 'storage' };
   if (parts[0] === 'trash') return { name: 'trash' };
   if (parts[0] === 'compare') return { name: 'compare', ids: (parts[1] ?? '').split(',').filter(Boolean) };
+  if (parts[0] === 'shared') return { name: 'shared', payload: parts[1] ?? '' };
   if (parts[0] === 'sim' && parts[1])
     return parts[2] === 'results' ? { name: 'results', id: parts[1] } : { name: 'editor', id: parts[1] };
   return { name: 'home' };

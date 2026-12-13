@@ -1652,3 +1652,21 @@ input[type='number']::-webkit-outer-spin-button {
 .results-durations > .note {
   margin: 0;
 }
+
+/* Share dialog: the QR code stays black on white in every theme (scanners need the contrast). */
+.dialog .qr {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+.dialog .qr svg {
+  width: min(100%, 18rem);
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+@media print {
+  .dialog {
+    display: none;
+  }
+}

@@ -727,5 +727,32 @@
     "copyMarkdown": "Copier en Markdown",
     "copied": "Résumé copié dans le presse-papiers.",
     "copyFailed": "Copie impossible : téléchargez le fichier Markdown."
+  },
+  "share": {
+    "title": "Partager « {{name}} »",
+    "warning": "Ce lien contient toutes les données saisies de la simulation (revenus, apport, notes…). Toute personne qui le reçoit peut les lire. Il n'est envoyé à aucun serveur : les données sont dans la partie du lien après le #. Ne le publiez pas.",
+    "link": "Lien de partage",
+    "copy": "Copier le lien",
+    "copied": "Lien copié.",
+    "copyFailed": "Copie impossible : sélectionnez le lien et copiez-le à la main.",
+    "tooLong": "Cette simulation est trop volumineuse pour un lien de partage. Exportez-la en JSON (page d'accueil) et envoyez le fichier.",
+    "qrLabel": "QR code du lien de partage de {{name}}",
+    "qrHint": "Scannez avec un téléphone pour ouvrir la simulation. Ce code donne accès aux mêmes données que le lien.",
+    "noQr": "Le lien est trop long pour un QR code : copiez-le ou exportez la simulation en JSON.",
+    "menu": "Partager"
+  },
+  "shared": {
+    "title": "Simulation partagée",
+    "subtitle": "Ouverte depuis un lien de partage.",
+    "add": "Ajouter à mes simulations",
+    "notSaved": "Cette simulation n'est pas enregistrée : elle n'est dans votre navigateur que le temps de la consulter. Les montants ci-dessous sont calculés maintenant à partir des données du lien.",
+    "invalid": "Les données du lien sont invalides ({{details}}).",
+    "error": {
+      "bad_link": "Ce lien est incomplet ou abîmé.",
+      "too_long": "Ce lien est trop long pour être lu.",
+      "invalid_json": "Ce lien ne contient pas de simulation.",
+      "not_an_export": "Ce lien ne contient pas de simulation.",
+      "too_recent": "Ce lien vient d'une version plus récente du simulateur : rechargez l'application puis réessayez."
+    }
   }
 }

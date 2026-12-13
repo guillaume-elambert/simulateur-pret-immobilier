@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { adapter, createSimulation, duplicateSimulation, importSimulations, useSimulations } from '../store';
 import { buildExport, parseImport, serializeExport } from '../../exports/portable';
 import { dayStamp, downloadText } from '../files';
+import { LazyShareDialog } from '../ShareDialog.lazy';
 import { href } from '../router';
 import { formatEuros } from '../money';
 import { useCommunes } from '../../geo/snapshot';
@@ -55,6 +56,7 @@ export function Home() {
     await duplicateSimulation(s, t('home.copy'));
     reload();
   };
+  const [sharing, setSharing] = useState<SimulationInput | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [importMsg, setImportMsg] = useState<{ tone: 'info' | 'warn'; lines: string[] } | null>(null);
   const exportJson = () => {
@@ -143,6 +145,7 @@ export function Home() {
           <Button onClick={() => setImportMsg(null)}>{t('home.importDismiss')}</Button>
         </Notice>
       )}
+      {sharing && <LazyShareDialog sim={sharing} onClose={() => setSharing(null)} />}
       <DefaultsPanel />
       {items === null && <Note>{t('home.loading')}</Note>}
       {items?.length === 0 && (
@@ -179,6 +182,7 @@ export function Home() {
                   label={t('home.menu')}
                   items={[
                     { label: t('home.duplicate'), onClick: () => void duplicate(s) },
+                    { label: t('share.menu'), onClick: () => setSharing(s.data) },
                     { label: t('home.rename'), onClick: () => void rename(s) },
                     { label: t('home.trash'), onClick: () => void trash(s) },
                   ]}

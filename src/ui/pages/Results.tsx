@@ -24,6 +24,7 @@ import { adapter } from '../store';
 import { toCsv, toMarkdown, reportFileName } from '../../exports/report';
 import { dayStamp, downloadText } from '../files';
 import { buildReport } from '../results/report';
+import { LazyShareDialog } from '../ShareDialog.lazy';
 import { autoInput } from '../summary';
 import { EDIT_SETTLE_MS, useComputation } from '../engineClient';
 import { href } from '../router';
@@ -76,6 +77,7 @@ export function Results({ id }: { id: string }) {
   }, [id]);
   const [compareSmooth, setCompareSmooth] = useState(false);
   const [copyMsg, setCopyMsg] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
   const save = (patch: Partial<SimulationInput>) => {
     if (!data) return;
     const updated = { ...data, ...patch };
@@ -344,6 +346,9 @@ export function Results({ id }: { id: string }) {
                 { label: t('report.copyMarkdown'), onClick: () => void copyMarkdown() },
               ]}
             />
+            <Button icon="share" onClick={() => setSharing(true)}>
+              {t('share.menu')}
+            </Button>
             <Button icon="print" onClick={() => window.print()}>
               {t('results.print')}
             </Button>
@@ -354,6 +359,7 @@ export function Results({ id }: { id: string }) {
         }
       />
 
+      {sharing && <LazyShareDialog sim={data} onClose={() => setSharing(false)} />}
       {copyMsg && (
         <Notice>
           {copyMsg} <Button onClick={() => setCopyMsg(null)}>{t('home.importDismiss')}</Button>

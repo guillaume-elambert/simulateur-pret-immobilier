@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { href, useRoute } from './router';
 import { Home } from './pages/Home';
@@ -7,6 +7,8 @@ import { Results } from './pages/Results';
 import { StorageWizard } from './pages/StorageWizard';
 import { Trash } from './pages/Trash';
 import { Compare } from './pages/Compare';
+// Loaded on demand with the compression library it needs (bundle budget, ADR-014).
+const Shared = lazy(() => import('./pages/Shared').then((m) => ({ default: m.Shared })));
 import { Icon } from './kit';
 
 type Theme = 'auto' | 'light' | 'dark';
@@ -28,7 +30,9 @@ export function App() {
         <nav aria-label={t('nav.label')}>
           <a
             href={href.home()}
-            aria-current={['home', 'editor', 'results', 'compare'].includes(route.name) ? 'page' : undefined}
+            aria-current={
+              ['home', 'editor', 'results', 'compare', 'shared'].includes(route.name) ? 'page' : undefined
+            }
           >
             {t('nav.home')}
           </a>
@@ -76,6 +80,11 @@ export function App() {
         {route.name === 'storage' && <StorageWizard />}
         {route.name === 'trash' && <Trash />}
         {route.name === 'compare' && <Compare ids={route.ids} />}
+        {route.name === 'shared' && (
+          <Suspense fallback={null}>
+            <Shared payload={route.payload} />
+          </Suspense>
+        )}
       </main>
       <footer role="note">{t('disclaimer')}</footer>
     </div>
