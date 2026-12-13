@@ -448,7 +448,7 @@
     "libsql": "libSQL / Turso",
     "libsqlDesc": "Self-hosted sqld or Turso. One access token; tables created and upgraded automatically; other devices' changes arrive within a few seconds.",
     "supabase": "Supabase",
-    "supabaseDesc": "Cloud or self-hosted. One SQL script to paste once.",
+    "supabaseDesc": "Cloud or self-hosted. One SQL script to paste once; upgrades use an administration secret typed on demand.",
     "soon": "Coming soon",
     "active": "Active",
     "secret": "Admin credentials are never saved.",
@@ -835,6 +835,35 @@
       "bad_key": "The token is refused: invalid, expired, or missing while the database requires one.",
       "read_only": "This token can only read. One that can also write is needed.",
       "schema_missing": "The database is not prepared for the simulator. Use “Prepare and test”."
+    },
+    "supabase": {
+      "prepareHelp": "Two steps: the simulator generates an SQL script that you paste once into your project's SQL editor, then it creates the tables itself with an administration secret generated in your browser.",
+      "url": "Supabase project address",
+      "urlHint": "https://… (cloud: https://<project>.supabase.co). http:// addresses only work for localhost.",
+      "apikey": "Project public key",
+      "apikeyHint": "The “publishable” (or “anon”) key, shown in the project's API settings. It is not a secret.",
+      "generate": "Generate the script",
+      "step1": "1. Paste this script into your project's SQL editor (dashboard → SQL Editor) and run it.",
+      "script": "Preparation script",
+      "scriptHint": "It contains neither the access key nor the administration secret, only their fingerprint.",
+      "copy": "Copy the script",
+      "copied": "Script copied.",
+      "adminSecret": "Administration secret",
+      "adminSecretWarn": "Write it down now: it is shown once and saved nowhere. It creates the tables and is needed for future upgrades; it can run SQL on your database, keep it like a password.",
+      "step2": "2. Once the script has run, start the preparation.",
+      "done": "I ran the script",
+      "effects": "The preparation creates the tables sp_docs and sp_revisions with row level security: only a device that presents the access key can read or write, with no delete right. Running the script again later replaces the access key (revocation) without touching the data."
+    },
+    "supabaseProblem": {
+      "invalid_url": "This address is not valid (example: https://myproject.supabase.co).",
+      "unreachable": "The project does not answer. Check the address, that the project is not paused, and that it is reachable from this browser (https, CORS). The browser does not tell these causes apart.",
+      "not_supabase": "This address answers, but it is not a Supabase project's API.",
+      "bad_apikey": "The project refuses the public key.",
+      "bad_key": "The access key is refused.",
+      "script_missing": "The preparation script has not been run (or the project has not picked it up yet: wait a few seconds and try again).",
+      "bad_admin": "Administration secret refused.",
+      "locked": "Too many attempts with a wrong administration secret: the preparation is locked. Run the preparation script again to unlock it (this also replaces the secrets).",
+      "schema_missing": "The database is not prepared for the simulator. Generate the script from Storage."
     }
   },
   "storageChipHosted": "Storage: {{host}}",
@@ -936,7 +965,8 @@
     "confirm": "This device will use the database {{host}}. Its simulations will show up here.",
     "replaces": "This device is already connected to {{host}}: that connection will be replaced.",
     "connect": "Connect this device",
-    "warningLibsql": "The link (or QR code) contains the access token of your database: it gives full access to all your simulations, and this token can also change the structure of the database. Only send it to people you trust and never over a public channel. To revoke an access, invalidate the token on your server (sqld: change the signing key; Turso: invalidate the database's tokens)."
+    "warningLibsql": "The link (or QR code) contains the access token of your database: it gives full access to all your simulations, and this token can also change the structure of the database. Only send it to people you trust and never over a public channel. To revoke an access, invalidate the token on your server (sqld: change the signing key; Turso: invalidate the database's tokens).",
+    "warningSupabase": "The link (or QR code) contains the project's public key and the access key: it gives full access to all your simulations. Only send it to people you trust and never over a public channel. It does not contain the administration secret. To revoke an access, run the preparation script again with a new key: the old one is replaced."
   },
   "storageChipOffline": "Offline: {{host}}",
   "gate": {
@@ -959,6 +989,8 @@
     "invalidSchema_missing": "The database no longer contains the simulator's tables. Prepare it again from Storage.",
     "manageStorage": "Open Storage",
     "upgradeAutoFailed": "The automatic upgrade of the database failed. Nothing was deleted.",
-    "invalidBad_tokenLibsql": "This device's token is refused: it has probably expired or been revoked. Reconnect this device from Storage."
+    "invalidBad_tokenLibsql": "This device's token is refused: it has probably expired or been revoked. Reconnect this device from Storage.",
+    "upgradeSupabaseAdmin": "It asks once for the administration secret shown during the preparation. It is not saved: it is sent only to your project, for the duration of this operation.",
+    "invalidBad_keySupabase": "Your access key is refused: it was probably replaced (the preparation script was run again). Reconnect this device from Storage with a new pairing link."
   }
 }

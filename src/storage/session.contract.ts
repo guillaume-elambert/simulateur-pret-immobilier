@@ -32,6 +32,16 @@ export function defineSessionScenarios(label: string, make: () => Promise<Storag
   };
 
   describe(`two devices on one simulation (${label})`, () => {
+    it('is loaded once: a second load (StrictMode) never replaces what was typed since', async () => {
+      const { id, a } = await setup();
+      const second = a.load(); // as React's StrictMode does in development
+      a.edit({ name: 'Tapé entre-temps' });
+      await second;
+      expect(a.getState().data?.name).toBe('Tapé entre-temps');
+      await a.flush();
+      expect((await (await make()).get(id))?.data.name).toBe('Tapé entre-temps');
+    });
+
     it('keeps both edits when they touch different fields', async () => {
       const { id, a, b, seed } = await setup();
       a.edit({ name: 'De A' });

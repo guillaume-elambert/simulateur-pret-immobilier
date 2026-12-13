@@ -39,6 +39,27 @@ describe('pairing link', () => {
     expect(await decodePairing(await encodePairing(open))).toEqual({ ok: true, connection: open });
   }, 20_000);
 
+  it('carries a Supabase connection with its public key', async () => {
+    const supabase: Connection = {
+      engine: 'supabase',
+      url: 'https://abcdefghijklmnop.supabase.co',
+      apikey: 'sb_publishable_' + 'A'.repeat(32),
+      key: 'k'.repeat(43),
+    };
+    expect(await decodePairing(await encodePairing(supabase))).toEqual({ ok: true, connection: supabase });
+    const sealed = await encodePairing(supabase, 'pw');
+    expect(await decodePairing(sealed, 'pw')).toEqual({ ok: true, connection: supabase });
+    // The legacy anon key is a long JWT: it must fit too.
+    const legacy: Connection = {
+      ...supabase,
+      apikey: 'eyJhbGciOiJIUzI1NiJ9.' + 'x'.repeat(180) + '.' + 'y'.repeat(43),
+    };
+    expect(await decodePairing(await encodePairing(legacy, 'pw'), 'pw')).toEqual({
+      ok: true,
+      connection: legacy,
+    });
+  }, 20_000);
+
   it('uses a fresh salt and nonce every time', async () => {
     expect(await encodePairing(conn, 'x')).not.toBe(await encodePairing(conn, 'x'));
   }, 20_000);

@@ -101,6 +101,9 @@ export class SimulationSession {
 
   load() {
     return this.run(async () => {
+      // Once only: a second call (React's StrictMode mounts effects twice in development) would replace what the user
+      // typed since the first one finished with the store's older version.
+      if (this.status !== 'loading') return;
       const s = await this.adapter.get(this.id);
       const draft = s ? await this.drafts?.get(this.id).catch(() => null) : null;
       if (s && draft && !same(draft.data, draft.base)) {

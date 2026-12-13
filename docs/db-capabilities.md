@@ -66,7 +66,7 @@ Binaires officiels vérifiés par SHA-256 (PocketBase 0.40.6 darwin_arm64 ; sqld
 - **PocketBase ✔** : préflight reflète les en-têtes demandés ; règle `x_key` : mauvaise clé = liste 200 vide, create 400, view/update 404 ; **`PATCH` unitaire NON atomique** (200 tours × 8 écritures : 154 tours avec ≥ 2 succès) ; **`POST /api/batch` : exactement 1 succès sur 200 tours** ; `UNIQUE(docId,rev)` seul : 1 succès sur 200 ; **SSE ✔** : événements reçus uniquement avec `options.headers` portant la bonne clé.
 - **sqld ✔** : JWT EdDSA OK (401 sans jeton), DDL idempotent depuis le client OK, **CAS `UPDATE … RETURNING` : exactement 1 succès sur 200 tours**, jeton `ro` refusé en écriture (403), jeton `rw` peut `DROP` (risque confirmé). Préflight : `allow-headers: *` ; **depuis Chromium 156, `Authorization` passe avec ce joker** (contrôle : CORS bien appliqué). Firefox et Safari **non testés**.
 - **Contenu mixte ✘/inconclu** : depuis une page https, tous les `fetch` vers `127.0.0.1`/`localhost` échouent en < 2 ms dans le volet intégré (sans CSP ni message), sans doute blocage LNA de ce navigateur embarqué ; à rejouer dans Chrome/Firefox/Safari réels.
-- **Non fait** : `/beta/listen` sqld, IP LAN, Supabase.
+- **Non fait** : `/beta/listen` sqld, IP LAN. (Supabase : voir §7.)
 
 ## 6. Résultats libSQL en implémentation (2026-12-13)
 `sqld` 0.24.32 (macOS arm64, `.sha256` vérifié), Hrana 3 sur HTTP (`/v3/pipeline`), Chromium, Firefox et WebKit de Playwright. Détail et limites : ADR-010 §« Avancement : libSQL ».
@@ -74,3 +74,14 @@ Binaires officiels vérifiés par SHA-256 (PocketBase 0.40.6 darwin_arm64 ; sqld
 - **CAS** : transaction `BEGIN IMMEDIATE` / `UPDATE … WHERE rev = ?` / journal `WHERE changes() = 1` / `COMMIT` en une requête : 1 gagnant sur 12 écritures parallèles, 5 manches. Erreurs d'un `sqld` : 401 (jeton absent ou invalide), 403 (jeton `ro` qui écrit), 200 + erreur dans le résultat pour le SQL, 404 sans en-têtes CORS pour un chemin inconnu.
 - **DDL** : transactionnel (une migration qui échoue à mi-chemin ne laisse rien) ; le jeton qui écrit peut aussi `DROP` : pas d'identifiant d'administration distinct.
 - **Pas testé** : Turso Cloud.
+
+## 7. Résultats Supabase en implémentation (2026-12-13)
+Pile locale de la CLI 3.6.0 (Postgres 17, PostgREST, Realtime, Kong ; macOS arm64 via colima), Chromium de Playwright. Détail et limites : ADR-010 §« Avancement : Supabase ».
+- **Préflight** : Kong répond `Access-Control-Allow-Headers: apikey,x-app-key,content-type,prefer` (il **reflète** les en-têtes demandés) : `x-app-key` passe, `Authorization` n'est jamais envoyé (donc pas de risque de joker comme pour sqld).
+- **`apikey`** : la passerelle **locale** accepte n'importe quelle valeur (200) ; le rôle reste `anon`. Le contrôle d'accès réel est la sécurité par ligne sur `x-app-key`.
+- **Droits par défaut** : toute nouvelle table de `public` est accordée en entier à `anon` et `authenticated` (y compris `DELETE` et `TRUNCATE`, que la sécurité par ligne ne couvre pas pour `TRUNCATE`) : à retirer explicitement.
+- **CAS** : `PATCH` conditionnel + déclencheur de journal dans la même transaction : 1 gagnant sur 12, 5 manches. **DDL** : transactionnel via une fonction `security definer`.
+- **Broadcast** : `realtime.send` depuis un déclencheur ; 80 annonces sur 80, 7 à 35 ms ; l'annonce précède la visibilité de l'écriture (d'où la répétition). Topic dérivé de la clé : un autre détenteur de clé n'entend rien.
+- **Cache de schéma PostgREST** : les nouvelles tables et fonctions ne sont visibles qu'après un court délai (`notify pgrst, 'reload schema'` l'accélère) ; une fonction supprimée répond `3F000`/`42883` tant que le cache est périmé.
+- **Pas testé** : Supabase Cloud, auto-hébergement `docker compose`, Safari, Firefox.
+

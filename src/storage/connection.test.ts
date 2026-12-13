@@ -9,6 +9,7 @@ import {
 } from './connection';
 import { copyAll } from './copy';
 import { LibsqlAdapter } from './libsql/adapter';
+import { SupabaseAdapter } from './supabase/adapter';
 import { normalizeLibsqlUrl } from './libsql/client';
 import { LocalAdapter } from './local';
 import { PocketBaseAdapter } from './pocketbase/adapter';
@@ -103,7 +104,10 @@ describe('libSQL connection', () => {
       ok: false,
       problem: 'mixed_content',
     });
-    expect(normalizeLibsqlUrl('wss://db.example.org', 'https:')).toEqual({ ok: false, problem: 'invalid_url' });
+    expect(normalizeLibsqlUrl('wss://db.example.org', 'https:')).toEqual({
+      ok: false,
+      problem: 'invalid_url',
+    });
   });
 });
 
@@ -177,5 +181,34 @@ describe('copyAll', () => {
     expect((await to.getDefaults())?.data).toEqual({ brokerFeeCents: 5 });
     // Running it again changes nothing.
     expect(await copyAll(from, to, 'now')).toEqual({ copied: 0, skipped: 3, defaults: false });
+  });
+});
+
+describe('Supabase connection', () => {
+  const KEY = 'k'.repeat(43);
+  const c = {
+    engine: 'supabase',
+    url: 'https://abc.supabase.co',
+    apikey: 'sb_publishable_x',
+    key: KEY,
+  } as const;
+
+  it('is saved and loaded with the public key and the access key', () => {
+    const s = memory();
+    saveConnection(c, s);
+    expect(loadConnection(s)).toEqual(c);
+  });
+
+  it('refuses a missing public key, a short access key and any extra field (no administration secret can slip in)', () => {
+    const s = memory();
+    expect(() => saveConnection({ ...c, apikey: '' }, s)).toThrow();
+    expect(() => saveConnection({ ...c, key: 'short' }, s)).toThrow();
+    expect(() => saveConnection({ ...c, adminSecret: 'x' } as never, s)).toThrow();
+    expect(() => saveConnection({ engine: 'supabase', url: c.url, key: KEY } as never, s)).toThrow();
+    expect(s.raw.size).toBe(0);
+  });
+
+  it('builds a Supabase adapter', () => {
+    expect(createAdapter(c)).toBeInstanceOf(SupabaseAdapter);
   });
 });

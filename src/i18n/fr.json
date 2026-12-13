@@ -448,7 +448,7 @@
     "libsql": "libSQL / Turso",
     "libsqlDesc": "sqld auto-hébergé ou Turso. Un jeton d'accès ; tables créées et mises à niveau automatiquement ; les modifications des autres appareils arrivent en quelques secondes.",
     "supabase": "Supabase",
-    "supabaseDesc": "Cloud ou auto-hébergé. Un script SQL à coller une fois.",
+    "supabaseDesc": "Cloud ou auto-hébergé. Un script SQL à coller une fois ; les mises à niveau se font avec un secret d'administration saisi à la demande.",
     "soon": "Bientôt",
     "active": "Actif",
     "secret": "Les identifiants d'administration ne sont jamais enregistrés.",
@@ -835,6 +835,35 @@
       "bad_key": "Le jeton est refusé : invalide, expiré, ou absent alors que la base en exige un.",
       "read_only": "Ce jeton ne peut que lire. Il en faut un qui puisse aussi écrire.",
       "schema_missing": "La base n'est pas préparée pour le simulateur. Utilisez « Préparer et tester »."
+    },
+    "supabase": {
+      "prepareHelp": "Deux étapes : le simulateur génère un script SQL que vous collez une seule fois dans l'éditeur SQL de votre projet, puis il crée lui-même les tables avec un secret d'administration généré dans votre navigateur.",
+      "url": "Adresse du projet Supabase",
+      "urlHint": "https://… (cloud : https://<projet>.supabase.co). Les adresses en http:// ne passent que sur localhost.",
+      "apikey": "Clé publique du projet",
+      "apikeyHint": "La clé « publishable » (ou « anon »), visible dans les réglages d'API du projet. Ce n'est pas un secret.",
+      "generate": "Générer le script",
+      "step1": "1. Collez ce script dans l'éditeur SQL de votre projet (tableau de bord → SQL Editor) et exécutez-le.",
+      "script": "Script de préparation",
+      "scriptHint": "Il ne contient ni la clé d'accès ni le secret d'administration, seulement leur empreinte.",
+      "copy": "Copier le script",
+      "copied": "Script copié.",
+      "adminSecret": "Secret d'administration",
+      "adminSecretWarn": "Notez-le maintenant : il n'est affiché qu'une fois et n'est enregistré nulle part. Il sert à créer les tables et aux mises à niveau futures ; il permet d'exécuter du SQL sur votre base, gardez-le comme un mot de passe.",
+      "step2": "2. Quand le script a été exécuté, lancez la préparation.",
+      "done": "J'ai exécuté le script",
+      "effects": "La préparation crée les tables sp_docs et sp_revisions avec une sécurité par ligne : seul un appareil qui présente la clé d'accès peut lire ou écrire, sans droit de suppression. Relancer le script plus tard remplace la clé d'accès (révocation) sans toucher aux données."
+    },
+    "supabaseProblem": {
+      "invalid_url": "Cette adresse n'est pas valide (exemple : https://monprojet.supabase.co).",
+      "unreachable": "Le projet ne répond pas. Vérifiez l'adresse, que le projet n'est pas en pause, et qu'il est joignable depuis ce navigateur (https, CORS). Le navigateur ne distingue pas ces causes.",
+      "not_supabase": "Cette adresse répond, mais ce n'est pas l'API d'un projet Supabase.",
+      "bad_apikey": "La clé publique est refusée par le projet.",
+      "bad_key": "La clé d'accès est refusée.",
+      "script_missing": "Le script de préparation n'a pas été exécuté (ou le projet ne l'a pas encore pris en compte : patientez quelques secondes et réessayez).",
+      "bad_admin": "Secret d'administration refusé.",
+      "locked": "Trop d'essais avec un mauvais secret d'administration : la préparation est verrouillée. Exécutez de nouveau le script de préparation pour la déverrouiller (cela remplace aussi les secrets).",
+      "schema_missing": "La base n'est pas préparée pour le simulateur. Générez le script depuis Stockage."
     }
   },
   "storageChipHosted": "Stockage : {{host}}",
@@ -936,7 +965,8 @@
     "confirm": "Cet appareil va utiliser la base {{host}}. Les simulations de la base s'afficheront ici.",
     "replaces": "Cet appareil est déjà connecté à {{host}} : cette connexion sera remplacée.",
     "connect": "Connecter cet appareil",
-    "warningLibsql": "Le lien (ou le QR code) contient le jeton d'accès à votre base : il donne un accès complet à toutes vos simulations, et ce jeton peut aussi modifier la structure de la base. Ne l'envoyez qu'à des personnes de confiance et jamais par un canal public. Pour révoquer un accès, invalidez le jeton sur votre serveur (sqld : changez la clé de signature ; Turso : invalidez les jetons de la base)."
+    "warningLibsql": "Le lien (ou le QR code) contient le jeton d'accès à votre base : il donne un accès complet à toutes vos simulations, et ce jeton peut aussi modifier la structure de la base. Ne l'envoyez qu'à des personnes de confiance et jamais par un canal public. Pour révoquer un accès, invalidez le jeton sur votre serveur (sqld : changez la clé de signature ; Turso : invalidez les jetons de la base).",
+    "warningSupabase": "Le lien (ou le QR code) contient la clé publique du projet et la clé d'accès : il donne un accès complet à toutes vos simulations. Ne l'envoyez qu'à des personnes de confiance et jamais par un canal public. Il ne contient pas le secret d'administration. Pour révoquer un accès, exécutez de nouveau le script de préparation avec une nouvelle clé : l'ancienne est remplacée."
   },
   "storageChipOffline": "Hors ligne : {{host}}",
   "gate": {
@@ -959,6 +989,8 @@
     "invalidSchema_missing": "La base ne contient plus les tables du simulateur. Préparez-la de nouveau depuis Stockage.",
     "manageStorage": "Ouvrir Stockage",
     "upgradeAutoFailed": "La mise à niveau automatique de la base a échoué. Rien n'a été supprimé.",
-    "invalidBad_tokenLibsql": "Le jeton de cet appareil est refusé : il a sans doute expiré ou été révoqué. Reconnectez cet appareil depuis Stockage."
+    "invalidBad_tokenLibsql": "Le jeton de cet appareil est refusé : il a sans doute expiré ou été révoqué. Reconnectez cet appareil depuis Stockage.",
+    "upgradeSupabaseAdmin": "Elle demande une fois le secret d'administration affiché lors de la préparation. Il n'est pas enregistré : il n'est envoyé qu'à votre projet, le temps de cette opération.",
+    "invalidBad_keySupabase": "Votre clé d'accès est refusée : elle a sans doute été remplacée (le script de préparation a été relancé). Reconnectez cet appareil depuis Stockage, avec un nouveau lien d'appairage."
   }
 }

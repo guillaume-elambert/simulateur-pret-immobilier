@@ -8,6 +8,7 @@ import { provision } from '../../storage/pocketbase/provision';
 import { adapter, connection } from '../store';
 import { PairingCard } from '../PairingCard';
 import { LibsqlCard } from './LibsqlCard';
+import { SupabaseCard } from './SupabaseCard';
 import { Badge, Button, Card, Field, Icon, Note, Notice, PageHeader, Switch } from '../kit';
 
 type Mode = 'prepare' | 'key';
@@ -17,8 +18,6 @@ type Step =
   | { name: 'ready'; url: string; key: string; keyReplaced: boolean }
   | { name: 'error'; problem: string; detail?: string }
   | { name: 'tested'; ok: boolean; problem?: string; detail?: string };
-
-const OTHER_ENGINES = ['supabase'] as const;
 
 export function StorageWizard() {
   const { t } = useTranslation();
@@ -266,20 +265,8 @@ export function StorageWizard() {
 
         <LibsqlCard />
 
-        <Card className="option-card disabled" aria-label={t('wizard.hosted')}>
-          <div className="row between">
-            <h3>{t('wizard.otherEngines')}</h3>
-            <Badge>{t('wizard.soon')}</Badge>
-          </div>
-          <div className="engines">
-            {OTHER_ENGINES.map((e) => (
-              <Card subtle key={e}>
-                <strong>{t(`wizard.${e}`)}</strong>
-                <Note>{t(`wizard.${e}Desc`)}</Note>
-              </Card>
-            ))}
-          </div>
-        </Card>
+        <SupabaseCard />
+
         <Card className="option-card" aria-label={t('wizard.pairing')}>
           <h3>{t('wizard.pairing')}</h3>
           {connection ? <PairingCard connection={connection} /> : <Note>{t('pairing.needsBase')}</Note>}

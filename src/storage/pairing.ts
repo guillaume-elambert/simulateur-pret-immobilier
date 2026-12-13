@@ -25,7 +25,14 @@ const fromB64 = (s: string): Uint8Array =>
   Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 /** Compact keys keep the link (and its QR code) short. */
-const WireSchema = z.object({ e: z.enum(['pocketbase', 'libsql']), u: z.string(), k: z.string() }).strict();
+const WireSchema = z
+  .object({
+    e: z.enum(['pocketbase', 'libsql', 'supabase']),
+    u: z.string(),
+    k: z.string(),
+    a: z.string().optional(),
+  })
+  .strict();
 
 const deriveKey = async (passphrase: string, salt: Uint8Array, usage: 'encrypt' | 'decrypt') => {
   const material = await crypto.subtle.importKey(
@@ -45,7 +52,12 @@ const deriveKey = async (passphrase: string, salt: Uint8Array, usage: 'encrypt' 
 };
 
 export async function encodePairing(c: Connection, passphrase?: string): Promise<string> {
-  const json = JSON.stringify({ e: c.engine, u: c.url, k: c.key });
+  const json = JSON.stringify({
+    e: c.engine,
+    u: c.url,
+    k: c.key,
+    ...(c.engine === 'supabase' ? { a: c.apikey } : {}),
+  });
   const bytes = new TextEncoder().encode(json);
   if (!passphrase) return PLAIN + toB64(bytes);
   const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
@@ -106,7 +118,12 @@ export async function decodePairing(payload: string, passphrase?: string): Promi
   } catch {
     return { ok: false, error: 'bad_link' };
   }
-  const c = ConnectionSchema.safeParse({ engine: wire.e, url: wire.u, key: wire.k });
+  const c = ConnectionSchema.safeParse({
+    engine: wire.e,
+    url: wire.u,
+    key: wire.k,
+    ...(wire.a !== undefined ? { apikey: wire.a } : {}),
+  });
   return c.success ? { ok: true, connection: c.data } : { ok: false, error: 'bad_link' };
 }
 

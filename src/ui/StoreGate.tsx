@@ -42,6 +42,15 @@ export function StoreGateNotice({
           accessKey={connection.key}
         />
       )}
+      {status.state === 'needs_upgrade' && connection?.engine === 'supabase' && (
+        <SupabaseUpgrade
+          found={status.found}
+          expected={status.expected}
+          url={connection.url}
+          apikey={connection.apikey}
+          accessKey={connection.key}
+        />
+      )}
       {status.state === 'too_recent' && (
         <Card>
           <PageHeader title={t('gate.tooRecentTitle')} />
@@ -78,7 +87,9 @@ export function StoreGateNotice({
               status.problem === 'bad_key'
                 ? connection?.engine === 'libsql'
                   ? 'gate.invalidBad_tokenLibsql'
-                  : 'gate.invalidBad_key'
+                  : connection?.engine === 'supabase'
+                    ? 'gate.invalidBad_keySupabase'
+                    : 'gate.invalidBad_key'
                 : 'gate.invalidSchema_missing',
             )}
           </Notice>
@@ -152,6 +163,70 @@ function SchemaUpgrade({
         )}
         <div className="row wrap">
           <Button variant="primary" disabled={busy || !email || !password} onClick={() => void run()}>
+            {busy ? t('gate.upgrading') : t('gate.upgradeAction')}
+          </Button>
+          <Button href={href.storage()}>{t('gate.manageStorage')}</Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * The Supabase project is older than this build expects. The access key cannot run DDL: the administration secret
+ * (shown once when the database was prepared) is typed here, kept in this component's state for the call and emptied as
+ * soon as it is sent (CLAUDE.md rule 8). The access key does not change.
+ */
+function SupabaseUpgrade({
+  found,
+  expected,
+  url,
+  apikey,
+  accessKey,
+}: {
+  found: number;
+  expected: number;
+  url: string;
+  apikey: string;
+  accessKey: string;
+}) {
+  const { t } = useTranslation();
+  const [secret, setSecret] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<{ code: string; detail?: string } | null>(null);
+
+  const run = async () => {
+    setBusy(true);
+    setProblem(null);
+    const sent = secret.trim();
+    setSecret('');
+    const { prepareDatabase } = await import('../storage/supabase/prepare');
+    const r = await prepareDatabase(url, apikey, accessKey, sent);
+    if (r.ok) {
+      location.reload();
+      return;
+    }
+    setProblem({ code: r.problem, ...(r.detail ? { detail: r.detail } : {}) });
+    setBusy(false);
+  };
+
+  return (
+    <Card>
+      <PageHeader title={t('gate.upgradeTitle')} />
+      <Note>{t('gate.upgradeBody', { found, expected })}</Note>
+      <Note>{t('gate.upgradeSupabaseAdmin')}</Note>
+      <div className="stack">
+        <Field label={t('storage.supabase.adminSecret')} hint={t('wizard.secret')}>
+          <input
+            type="password"
+            value={secret}
+            autoComplete="off"
+            onChange={(e) => setSecret(e.target.value)}
+          />
+        </Field>
+        {problem && <Notice tone="warn">{problemText(t, 'supabase', problem.code, problem.detail)}</Notice>}
+        <div className="row wrap">
+          <Button variant="primary" disabled={busy || !secret.trim()} onClick={() => void run()}>
             {busy ? t('gate.upgrading') : t('gate.upgradeAction')}
           </Button>
           <Button href={href.storage()}>{t('gate.manageStorage')}</Button>

@@ -51,3 +51,9 @@ Constat (E2E) : un brouillon n'était envoyé que par la session de **sa** simul
 ## Avancement (2026-12-13) : libSQL
 - **CAS** : une transaction dans une requête (`UPDATE … WHERE key = ? AND rev = ?`, puis ligne de journal conditionnée par `changes() = 1`, puis `COMMIT`) plutôt que `UPDATE … RETURNING` seul : il faut écrire le journal dans la même transaction, et le résultat se lit sur le nombre de lignes modifiées. 12 écritures parallèles même `baseRev` ⇒ exactement 1 gagnant, sur vrai `sqld`, 5 manches de suite.
 - **Temps réel** : interrogation du curseur `sp_revisions.seq` toutes les 2 s, onglet visible seulement ; mêmes scénarios « deux appareils », hors ligne et conflit que pour PocketBase, sur vrai `sqld` et en E2E. Voir ADR-010 pour les limites (latence, CORS/`Authorization` sous Firefox).
+
+## Avancement (2026-12-13) : Supabase
+- **CAS** : `PATCH ?key=eq.K&rev=eq.N` + `Prefer: return=representation` (réponse vide = perdu), création par `POST ?on_conflict=key` + `ignore-duplicates`. La ligne de journal et l'annonce Broadcast sont écrites par un déclencheur dans la même transaction ; `UNIQUE(doc_id, rev)` est le second arbitre (un second écrivain de la même révision fait échouer toute l'instruction, 409). 1 gagnant sur 12 écritures parallèles, 5 manches.
+- **Temps réel** : Broadcast, avec deux filets (annonce répétée après 800 ms, consultation du journal toutes les 15 s) parce que l'annonce part avant que la transaction soit visible. Voir ADR-010.
+- **Correctif de session** : `SimulationSession.load()` n'agit qu'une fois (une seconde lecture écrasait la saisie en cours ; voir ADR-010).
+
