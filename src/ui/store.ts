@@ -6,7 +6,13 @@ import { createAdapter, loadConnection } from '../storage/connection';
 import { Mirror, mirrorName } from '../storage/mirror';
 import { sendPendingDrafts, type WaitingReason } from '../storage/draftsync';
 import { cloneWithNewIds, planImport, type ImportPlan } from '../exports/portable';
-import { isRemote, type ChangeEvent, type ReadIssue, type StorageAdapter, type StoreStatus } from '../storage/adapter';
+import {
+  isRemote,
+  type ChangeEvent,
+  type ReadIssue,
+  type StorageAdapter,
+  type StoreStatus,
+} from '../storage/adapter';
 
 // Persistence goes through StorageAdapter only (CLAUDE.md rule 7). Database name is prefixed because the origin is shared.
 // The store is chosen at start-up from the connection saved in this browser (none: local). Changing it reloads the app.

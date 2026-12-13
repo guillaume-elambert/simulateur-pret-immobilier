@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { browserStorageDump, cardNames, newSimulation } from './helpers';
+import { browserStorageDump, cardNames, newSimulation, chooseEngine } from './helpers';
 import {
   CONNECTION_KEY,
   PB,
@@ -31,7 +31,7 @@ test.describe('hosted database (PocketBase)', () => {
     await freshDatabase(); // the wizard prepares it again (and replaces the key): that is what is being tested
     await newSimulation(page, 'Créée en local', 210_000);
 
-    await page.goto('/#/storage');
+    await chooseEngine(page, 'PocketBase');
     await page.getByLabel('Adresse de la base').fill(PB.url);
     await page.getByLabel('E-mail administrateur').fill(PB.email);
     await page.getByLabel('Mot de passe administrateur').fill(PB.password);

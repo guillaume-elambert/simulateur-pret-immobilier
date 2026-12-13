@@ -119,3 +119,9 @@ export async function browserStorageDump(page: Page): Promise<string> {
     return out.join('\n');
   });
 }
+
+/** On the Storage page (local storage), picks the database type to set up: only its form is then shown. */
+export async function chooseEngine(page: Page, engine: 'PocketBase' | 'libSQL / Turso' | 'Supabase') {
+  await page.goto('/#/storage');
+  await page.getByRole('radio', { name: new RegExp(engine) }).click();
+}

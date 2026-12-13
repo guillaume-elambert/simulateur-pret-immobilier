@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { browserStorageDump, cardNames, newSimulation } from './helpers';
+import { browserStorageDump, cardNames, newSimulation, chooseEngine } from './helpers';
 import {
   LS,
   addUnknownMigration,
@@ -29,7 +29,7 @@ test.describe('hosted database (libSQL)', () => {
     await freshDatabase();
     await newSimulation(page, 'Créée en local', 210_000);
 
-    await page.goto('/#/storage');
+    await chooseEngine(page, 'libSQL / Turso');
     await page.getByLabel('Adresse du serveur libSQL').fill(LS.url);
     await page.getByLabel("Jeton d'accès").fill(LS.token);
     await page.getByRole('button', { name: 'Préparer la base libSQL' }).click();
@@ -56,7 +56,9 @@ test.describe('hosted database (libSQL)', () => {
     // The wizard now shows this engine as the active one, and no other form.
     await page.goto('/#/storage');
     await expect(page.getByRole('button', { name: 'Préparer la base libSQL' })).toHaveCount(0);
-    await expect(page.getByText(`Connecté à ${new URL(LS.url).host}.`)).toBeVisible();
+    await expect(
+      page.getByText(`Vos simulations sont synchronisées avec ${new URL(LS.url).host}.`),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Tester la connexion' }).click();
     await expect(page.getByText('La connexion fonctionne.')).toBeVisible();
   });
@@ -65,7 +67,7 @@ test.describe('hosted database (libSQL)', () => {
     page,
   }) => {
     await freshDatabase();
-    await page.goto('/#/storage');
+    await chooseEngine(page, 'libSQL / Turso');
     const url = page.getByLabel('Adresse du serveur libSQL');
     const token = page.getByLabel("Jeton d'accès");
     const prepare = page.getByRole('button', { name: 'Préparer la base libSQL' });

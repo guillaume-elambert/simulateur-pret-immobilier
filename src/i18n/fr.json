@@ -438,29 +438,31 @@
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",
-    "step": "Étape {{n}} sur 3",
     "local": "Local (ce navigateur)",
     "localDesc": "Rien ne quitte votre navigateur. Recommandé pour commencer.",
-    "hosted": "Base hébergée",
-    "hostedDesc": "Synchronisation entre appareils, avec une base que vous hébergez.",
     "pocketbase": "PocketBase",
     "pocketbaseDesc": "Auto-hébergeable, schéma créé automatiquement, clé d'accès générée dans votre navigateur.",
     "libsql": "libSQL / Turso",
-    "libsqlDesc": "sqld auto-hébergé ou Turso. Un jeton d'accès ; tables créées et mises à niveau automatiquement ; les modifications des autres appareils arrivent en quelques secondes.",
+    "libsqlDesc": "sqld auto-hébergé ou Turso. Tables créées et mises à niveau automatiquement.",
     "supabase": "Supabase",
-    "supabaseDesc": "Cloud ou auto-hébergé. Un script SQL à coller une fois ; les mises à niveau se font avec un secret d'administration saisi à la demande.",
-    "soon": "Bientôt",
+    "supabaseDesc": "Cloud ou auto-hébergé. Un script SQL à coller une fois.",
     "active": "Actif",
     "secret": "Les identifiants d'administration ne sont jamais enregistrés.",
     "pairing": "Connecter un autre appareil",
     "back": "Retour",
-    "continue": "Continuer",
-    "done": "Terminer",
-    "stepSource": "Source",
-    "stepIdentity": "Identité",
-    "stepDone": "Terminé",
-    "otherEngines": "Autres moteurs",
-    "switchHint": "Pour changer de base, revenez d'abord au stockage local."
+    "switchHint": "Pour utiliser une autre base, revenez d'abord au stockage local.",
+    "localLead": "Vos simulations sont enregistrées dans ce navigateur.",
+    "localHelp": "Rien n'est envoyé ailleurs. Pour les retrouver sur un autre appareil, connectez une base que vous hébergez.",
+    "chooseTitle": "Avec quelle base synchroniser ?",
+    "pocketbaseNeed": "Un compte administrateur",
+    "libsqlNeed": "Un jeton d'accès",
+    "supabaseNeed": "Un script SQL à coller",
+    "setupTitle": "Connecter {{engine}}",
+    "connectedLead": "Vos simulations sont synchronisées avec {{host}}.",
+    "currentTitle": "Base connectée",
+    "leaveTitle": "Revenir au stockage local",
+    "leaveHelp": "Les simulations restent dans la base ; ce navigateur n'y sera plus connecté.",
+    "pairingLead": "Ouvrez un lien ou scannez un code sur l'autre appareil pour le connecter à cette base."
   },
   "trash": {
     "title": "Corbeille",
@@ -852,7 +854,10 @@
       "adminSecretWarn": "Notez-le maintenant : il n'est affiché qu'une fois et n'est enregistré nulle part. Il sert à créer les tables et aux mises à niveau futures ; il permet d'exécuter du SQL sur votre base, gardez-le comme un mot de passe.",
       "step2": "2. Quand le script a été exécuté, lancez la préparation.",
       "done": "J'ai exécuté le script",
-      "effects": "La préparation crée les tables sp_docs et sp_revisions avec une sécurité par ligne : seul un appareil qui présente la clé d'accès peut lire ou écrire, sans droit de suppression. Relancer le script plus tard remplace la clé d'accès (révocation) sans toucher aux données."
+      "effects": "La préparation crée les tables sp_docs et sp_revisions avec une sécurité par ligne : seul un appareil qui présente la clé d'accès peut lire ou écrire, sans droit de suppression. Relancer le script plus tard remplace la clé d'accès (révocation) sans toucher aux données.",
+      "stepProject": "Projet",
+      "stepScript": "Script SQL",
+      "stepConnect": "Connexion"
     },
     "supabaseProblem": {
       "invalid_url": "Cette adresse n'est pas valide (exemple : https://monprojet.supabase.co).",
@@ -864,7 +869,8 @@
       "bad_admin": "Secret d'administration refusé.",
       "locked": "Trop d'essais avec un mauvais secret d'administration : la préparation est verrouillée. Exécutez de nouveau le script de préparation pour la déverrouiller (cela remplace aussi les secrets).",
       "schema_missing": "La base n'est pas préparée pour le simulateur. Générez le script depuis Stockage."
-    }
+    },
+    "modeLabel": "Mode de connexion"
   },
   "storageChipHosted": "Stockage : {{host}}",
   "sync": {

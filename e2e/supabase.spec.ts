@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { browserStorageDump, cardNames, newSimulation } from './helpers';
+import { browserStorageDump, cardNames, newSimulation, chooseEngine } from './helpers';
 import {
   SB,
   addUnknownMigration,
@@ -32,7 +32,7 @@ test.describe('hosted database (Supabase)', () => {
     nothingPrepared();
     await newSimulation(page, 'Créée en local', 210_000);
 
-    await page.goto('/#/storage');
+    await chooseEngine(page, 'Supabase');
     await page.getByLabel('Adresse du projet Supabase').fill(SB.url);
     await page.getByLabel('Clé publique du projet').fill(SB.apikey);
     await page.getByRole('button', { name: 'Générer le script' }).click();
@@ -75,7 +75,9 @@ test.describe('hosted database (Supabase)', () => {
 
     await page.goto('/#/storage');
     await expect(page.getByRole('button', { name: 'Générer le script' })).toHaveCount(0);
-    await expect(page.getByText(`Connecté à ${new URL(SB.url).host}.`)).toBeVisible();
+    await expect(
+      page.getByText(`Vos simulations sont synchronisées avec ${new URL(SB.url).host}.`),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Tester la connexion' }).click();
     await expect(page.getByText('La connexion fonctionne.')).toBeVisible();
   });
@@ -84,7 +86,7 @@ test.describe('hosted database (Supabase)', () => {
     page,
   }) => {
     nothingPrepared();
-    await page.goto('/#/storage');
+    await chooseEngine(page, 'Supabase');
     await page.getByLabel('Adresse du projet Supabase').fill(SB.url);
     await page.getByLabel('Clé publique du projet').fill(SB.apikey);
     await page.getByRole('button', { name: 'Générer le script' }).click();

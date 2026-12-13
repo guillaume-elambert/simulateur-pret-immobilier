@@ -438,29 +438,31 @@
   },
   "wizard": {
     "title": "Where to store your simulations?",
-    "step": "Step {{n}} of 3",
     "local": "Local (this browser)",
     "localDesc": "Nothing leaves your browser. Recommended to start.",
-    "hosted": "Hosted database",
-    "hostedDesc": "Sync across devices with a database you host.",
     "pocketbase": "PocketBase",
     "pocketbaseDesc": "Self-hostable, schema created automatically, access key generated in your browser.",
     "libsql": "libSQL / Turso",
-    "libsqlDesc": "Self-hosted sqld or Turso. One access token; tables created and upgraded automatically; other devices' changes arrive within a few seconds.",
+    "libsqlDesc": "Self-hosted sqld or Turso. Tables are created and upgraded automatically.",
     "supabase": "Supabase",
-    "supabaseDesc": "Cloud or self-hosted. One SQL script to paste once; upgrades use an administration secret typed on demand.",
-    "soon": "Coming soon",
+    "supabaseDesc": "Cloud or self-hosted. One SQL script to paste once.",
     "active": "Active",
     "secret": "Admin credentials are never saved.",
     "pairing": "Connect another device",
     "back": "Back",
-    "continue": "Continue",
-    "done": "Finish",
-    "stepSource": "Source",
-    "stepIdentity": "Identity",
-    "stepDone": "Done",
-    "otherEngines": "Other engines",
-    "switchHint": "To change database, go back to local storage first."
+    "switchHint": "To use another database, go back to local storage first.",
+    "localLead": "Your simulations are saved in this browser.",
+    "localHelp": "Nothing is sent elsewhere. To find them on another device, connect a database that you host.",
+    "chooseTitle": "Which database to sync with?",
+    "pocketbaseNeed": "An administrator account",
+    "libsqlNeed": "An access token",
+    "supabaseNeed": "An SQL script to paste",
+    "setupTitle": "Connect {{engine}}",
+    "connectedLead": "Your simulations are synced with {{host}}.",
+    "currentTitle": "Connected database",
+    "leaveTitle": "Go back to local storage",
+    "leaveHelp": "The simulations stay in the database; this browser will no longer be connected to it.",
+    "pairingLead": "Open a link or scan a code on the other device to connect it to this database."
   },
   "trash": {
     "title": "Trash",
@@ -852,7 +854,10 @@
       "adminSecretWarn": "Write it down now: it is shown once and saved nowhere. It creates the tables and is needed for future upgrades; it can run SQL on your database, keep it like a password.",
       "step2": "2. Once the script has run, start the preparation.",
       "done": "I ran the script",
-      "effects": "The preparation creates the tables sp_docs and sp_revisions with row level security: only a device that presents the access key can read or write, with no delete right. Running the script again later replaces the access key (revocation) without touching the data."
+      "effects": "The preparation creates the tables sp_docs and sp_revisions with row level security: only a device that presents the access key can read or write, with no delete right. Running the script again later replaces the access key (revocation) without touching the data.",
+      "stepProject": "Project",
+      "stepScript": "SQL script",
+      "stepConnect": "Connect"
     },
     "supabaseProblem": {
       "invalid_url": "This address is not valid (example: https://myproject.supabase.co).",
@@ -864,7 +869,8 @@
       "bad_admin": "Administration secret refused.",
       "locked": "Too many attempts with a wrong administration secret: the preparation is locked. Run the preparation script again to unlock it (this also replaces the secrets).",
       "schema_missing": "The database is not prepared for the simulator. Generate the script from Storage."
-    }
+    },
+    "modeLabel": "Connection mode"
   },
   "storageChipHosted": "Storage: {{host}}",
   "sync": {

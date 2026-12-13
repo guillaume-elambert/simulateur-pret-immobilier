@@ -46,7 +46,7 @@ const probeRow = async (send: Send) =>
       'GET',
       `/api/collections/${DOCS}/records?filter=${encodeURIComponent(`key="${PROBE_KEY}"`)}&perPage=1`,
     )
-  ).body.items[0];
+  ).body.items?.[0]; // no `items`: the collection does not exist yet (a database never prepared)
 
 /** Pretends the database is at layout `v` (older or newer than the app expects). */
 export async function setSchemaVersion(v: number) {

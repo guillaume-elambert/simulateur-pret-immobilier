@@ -4,7 +4,9 @@ import { href, useRoute } from './router';
 import { Home } from './pages/Home';
 import { Editor } from './pages/Editor';
 import { Results } from './pages/Results';
-const StorageWizard = lazy(() => import('./pages/StorageWizard').then((m) => ({ default: m.StorageWizard })));
+const StorageWizard = lazy(() =>
+  import('./pages/storage/StorageWizard').then((m) => ({ default: m.StorageWizard })),
+);
 import { Trash } from './pages/Trash';
 import { Compare } from './pages/Compare';
 // Loaded on demand with the compression library it needs (bundle budget, ADR-014).
