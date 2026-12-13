@@ -93,7 +93,7 @@ export function App() {
             {t('gate.checking')}
           </p>
         ) : gate.phase === 'closed' ? (
-          <StoreGateNotice status={gate.status} />
+          <StoreGateNotice status={gate.status} upgradeProblem={gate.upgradeProblem} />
         ) : (
           <>
             {route.name === 'home' && <Home />}

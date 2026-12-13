@@ -23,6 +23,22 @@ describe('pairing link', () => {
     expect(await decodePairing(p, 'correct horse')).toEqual({ ok: true, connection: conn });
   }, 20_000);
 
+  it('carries a libSQL connection, long token included', async () => {
+    const libsql: Connection = {
+      engine: 'libsql',
+      url: 'https://my-db-my-org.turso.io',
+      key: 'eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.' + 'x'.repeat(700) + '.' + 'y'.repeat(86),
+    };
+    const plain = await encodePairing(libsql);
+    expect(await decodePairing(plain)).toEqual({ ok: true, connection: libsql });
+    const sealed = await encodePairing(libsql, 'pw');
+    expect(sealed.length).toBeLessThan(4_000);
+    expect(await decodePairing(sealed, 'pw')).toEqual({ ok: true, connection: libsql });
+    // A server without authentication has an empty token.
+    const open: Connection = { engine: 'libsql', url: 'http://127.0.0.1:8080', key: '' };
+    expect(await decodePairing(await encodePairing(open))).toEqual({ ok: true, connection: open });
+  }, 20_000);
+
   it('uses a fresh salt and nonce every time', async () => {
     expect(await encodePairing(conn, 'x')).not.toBe(await encodePairing(conn, 'x'));
   }, 20_000);
@@ -42,7 +58,7 @@ describe('pairing link', () => {
       'p1.',
       'p1.!!',
       'p2.abc',
-      'p1.' + 'A'.repeat(3000),
+      'p1.' + 'A'.repeat(5000),
       enc({ e: 'mysql', u: conn.url, k: conn.key }),
       enc({ e: 'pocketbase', u: 'nope', k: conn.key }),
       enc({ e: 'pocketbase', u: conn.url, k: 'short' }),

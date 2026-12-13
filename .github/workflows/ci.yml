@@ -49,7 +49,21 @@ jobs:
           nohup ./pocketbase serve --http=127.0.0.1:8090 --dir ./pb_data > serve.log 2>&1 &
           for i in $(seq 1 30); do curl -fs $PB_URL/api/health && break; sleep 1; done
       - run: pnpm vitest run src/storage/pocketbase
-  # End-to-end in a real browser (ADR-013): local scenarios, plus the hosted ones against a throw-away PocketBase.
+  # Contract of the libSQL adapter on a REAL sqld (ADR-013). The release is checked against the .sha256 published with
+  # it (scripts/start-sqld.sh); the instance is throw-away and its key pair and tokens are generated for this job.
+  contract-libsql:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 9.0.6 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Start sqld (official release, checksum verified)
+        run: bash scripts/start-sqld.sh
+      - run: pnpm vitest run src/storage/libsql
+  # End-to-end in a real browser (ADR-013): local scenarios, plus the hosted ones against a throw-away PocketBase and sqld.
   e2e:
     runs-on: ubuntu-latest
     env:
@@ -80,6 +94,8 @@ jobs:
           ./pocketbase superuser create "$PB_ADMIN_EMAIL" "$PB_ADMIN_PASSWORD" --dir ./pb_data
           nohup ./pocketbase serve --http=127.0.0.1:8090 --dir ./pb_data > serve.log 2>&1 &
           for i in $(seq 1 30); do curl -fs $PB_URL/api/health && break; sleep 1; done
+      - name: Start sqld (official release, checksum verified)
+        run: bash scripts/start-sqld.sh
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@v4

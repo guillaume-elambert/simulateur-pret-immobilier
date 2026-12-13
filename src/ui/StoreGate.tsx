@@ -4,17 +4,37 @@ import type { StoreStatus } from '../storage/adapter';
 import { href } from './router';
 import { connection } from './store';
 import { Button, Card, Field, Note, Notice, PageHeader } from './kit';
+import { problemText } from './problem';
 
 type Closed = Exclude<StoreStatus, { state: 'ready' } | { state: 'unreachable' }>;
 
 /** What the app says instead of its pages while the store is not usable, and what the user can do about it. */
-export function StoreGateNotice({ status }: { status: Closed }) {
+export function StoreGateNotice({
+  status,
+  upgradeProblem,
+}: {
+  status: Closed;
+  upgradeProblem?: { code: string; detail?: string } | undefined;
+}) {
   const { t } = useTranslation();
   const storage = <Button href={href.storage()}>{t('gate.manageStorage')}</Button>;
   const reload = <Button onClick={() => location.reload()}>{t('gate.reload')}</Button>;
   return (
     <section className="wizard">
-      {status.state === 'needs_upgrade' && connection && (
+      {status.state === 'needs_upgrade' && connection?.engine === 'libsql' && (
+        <Card>
+          <PageHeader title={t('gate.upgradeTitle')} />
+          <Notice tone="warn">
+            {t('gate.upgradeAutoFailed')}
+            {upgradeProblem ? ` ${problemText(t, 'libsql', upgradeProblem.code, upgradeProblem.detail)}` : ''}
+          </Notice>
+          <div className="row wrap">
+            {reload}
+            {storage}
+          </div>
+        </Card>
+      )}
+      {status.state === 'needs_upgrade' && connection?.engine === 'pocketbase' && (
         <SchemaUpgrade
           found={status.found}
           expected={status.expected}
@@ -54,7 +74,13 @@ export function StoreGateNotice({ status }: { status: Closed }) {
         <Card>
           <PageHeader title={t('gate.invalidTitle')} />
           <Notice tone="warn">
-            {t(status.problem === 'bad_key' ? 'gate.invalidBad_key' : 'gate.invalidSchema_missing')}
+            {t(
+              status.problem === 'bad_key'
+                ? connection?.engine === 'libsql'
+                  ? 'gate.invalidBad_tokenLibsql'
+                  : 'gate.invalidBad_key'
+                : 'gate.invalidSchema_missing',
+            )}
           </Notice>
           <div className="row wrap">{storage}</div>
         </Card>

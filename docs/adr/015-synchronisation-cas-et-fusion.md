@@ -47,3 +47,7 @@ Constat (E2E) : un brouillon n'était envoyé que par la session de **sa** simul
 - Un **vrai conflit** ou une simulation mise à la corbeille ailleurs ne sont **jamais** tranchés en arrière-plan : le brouillon reste intact, l'accueil le signale (bandeau avec lien), et le dialogue habituel s'ouvre à l'ouverture de la simulation.
 - Course avec un éditeur ouvert : sans conséquence, tout passe par CAS et une fusion de deux écritures identiques ne produit pas de conflit.
 - La copie hors ligne est aussi débarrassée des simulations que la base ne liste plus (corbeille ou restauration faites ailleurs), et lit/écrit avec `dataVersion` (ADR-031).
+
+## Avancement (2026-12-13) : libSQL
+- **CAS** : une transaction dans une requête (`UPDATE … WHERE key = ? AND rev = ?`, puis ligne de journal conditionnée par `changes() = 1`, puis `COMMIT`) plutôt que `UPDATE … RETURNING` seul : il faut écrire le journal dans la même transaction, et le résultat se lit sur le nombre de lignes modifiées. 12 écritures parallèles même `baseRev` ⇒ exactement 1 gagnant, sur vrai `sqld`, 5 manches de suite.
+- **Temps réel** : interrogation du curseur `sp_revisions.seq` toutes les 2 s, onglet visible seulement ; mêmes scénarios « deux appareils », hors ligne et conflit que pour PocketBase, sur vrai `sqld` et en E2E. Voir ADR-010 pour les limites (latence, CORS/`Authorization` sous Firefox).

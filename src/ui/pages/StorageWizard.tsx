@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { href } from '../router';
 import type { Connection } from '../../storage/connection';
 import { applyConnection } from '../connect';
 import { diagnose } from '../../storage/pocketbase/diagnose';
 import { provision } from '../../storage/pocketbase/provision';
-import { connection } from '../store';
+import { adapter, connection } from '../store';
 import { PairingCard } from '../PairingCard';
+import { LibsqlCard } from './LibsqlCard';
 import { Badge, Button, Card, Field, Icon, Note, Notice, PageHeader, Switch } from '../kit';
 
 type Mode = 'prepare' | 'key';
@@ -17,7 +18,7 @@ type Step =
   | { name: 'error'; problem: string; detail?: string }
   | { name: 'tested'; ok: boolean; problem?: string; detail?: string };
 
-const OTHER_ENGINES = ['libsql', 'supabase'] as const;
+const OTHER_ENGINES = ['supabase'] as const;
 
 export function StorageWizard() {
   const { t } = useTranslation();
@@ -29,6 +30,15 @@ export function StorageWizard() {
   const [copyLocal, setCopyLocal] = useState(true);
   const [step, setStep] = useState<Step>({ name: 'form' });
   const busy = step.name === 'working';
+
+  // Leaving a database that cannot be read (token refused, unreachable, layout too new): copying from it would fail
+  // and keep the user here, so the copy starts unticked.
+  useEffect(() => {
+    if (!connection) return;
+    void adapter.status().then((s) => {
+      if (s.state !== 'ready') setCopyLocal(false);
+    });
+  }, []);
 
   const problem = (code: string, detail?: string) =>
     setStep({ name: 'error', problem: code, ...(detail ? { detail } : {}) });
@@ -53,7 +63,7 @@ export function StorageWizard() {
   };
 
   const test = async () => {
-    if (!connection) return;
+    if (connection?.engine !== 'pocketbase') return;
     setStep({ name: 'working' });
     const d = await diagnose(connection.url, connection.key);
     setStep(
@@ -111,12 +121,15 @@ export function StorageWizard() {
           )}
         </Card>
 
-        <Card className={`option-card${connection ? ' selected' : ''}`} aria-label={t('wizard.pocketbase')}>
+        <Card
+          className={`option-card${connection?.engine === 'pocketbase' ? ' selected' : ''}`}
+          aria-label={t('wizard.pocketbase')}
+        >
           <div className="row between">
             <h3>
               <Icon name="database" /> {t('wizard.pocketbase')}
             </h3>
-            {connection && (
+            {connection?.engine === 'pocketbase' && (
               <Badge tone="sage" icon="check">
                 {t('wizard.active')}
               </Badge>
@@ -124,7 +137,7 @@ export function StorageWizard() {
           </div>
           <Note>{t('wizard.pocketbaseDesc')}</Note>
 
-          {connection ? (
+          {connection?.engine === 'pocketbase' ? (
             <div className="stack">
               <p>{t('storage.connectedTo', { host: new URL(connection.url).host })}</p>
               <div>
@@ -133,6 +146,8 @@ export function StorageWizard() {
                 </Button>
               </div>
             </div>
+          ) : connection ? (
+            <Note>{t('wizard.switchHint')}</Note>
           ) : (
             step.name !== 'ready' && (
               <div className="stack">
@@ -248,6 +263,8 @@ export function StorageWizard() {
             ))}
           {busy && <Note>{t('storage.working')}</Note>}
         </Card>
+
+        <LibsqlCard />
 
         <Card className="option-card disabled" aria-label={t('wizard.hosted')}>
           <div className="row between">

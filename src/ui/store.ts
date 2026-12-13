@@ -4,10 +4,9 @@ import { DEFAULT_COMPARED_YEARS, type SimulationInput, type StoredSimulation } f
 import { CachedAdapter } from '../storage/cached';
 import { createAdapter, loadConnection } from '../storage/connection';
 import { Mirror, mirrorName } from '../storage/mirror';
-import { PocketBaseAdapter } from '../storage/pocketbase/adapter';
 import { sendPendingDrafts, type WaitingReason } from '../storage/draftsync';
 import { cloneWithNewIds, planImport, type ImportPlan } from '../exports/portable';
-import type { ChangeEvent, ReadIssue, StorageAdapter, StoreStatus } from '../storage/adapter';
+import { isRemote, type ChangeEvent, type ReadIssue, type StorageAdapter, type StoreStatus } from '../storage/adapter';
 
 // Persistence goes through StorageAdapter only (CLAUDE.md rule 7). Database name is prefixed because the origin is shared.
 // The store is chosen at start-up from the connection saved in this browser (none: local). Changing it reloads the app.
@@ -16,7 +15,7 @@ const raw = createAdapter(connection);
 /** This device's copy of the hosted database (to read offline) and the edits not sent yet. */
 export const drafts: Mirror | null = connection ? new Mirror(mirrorName(connection.url)) : null;
 export const adapter: StorageAdapter =
-  drafts && raw instanceof PocketBaseAdapter ? new CachedAdapter(raw, drafts, () => raw.ping()) : raw;
+  drafts && isRemote(raw) ? new CachedAdapter(raw, drafts, () => raw.ping()) : raw;
 
 /** True while the hosted database cannot be reached: reads come from this device's copy, writes wait. */
 export function useOffline(): boolean {
@@ -74,7 +73,12 @@ export function useWaitingDrafts(): readonly WaitingDraft[] {
 export type Gate =
   | { phase: 'checking' }
   | { phase: 'open' }
-  | { phase: 'closed'; status: Exclude<StoreStatus, { state: 'ready' } | { state: 'unreachable' }> };
+  | {
+      phase: 'closed';
+      status: Exclude<StoreStatus, { state: 'ready' } | { state: 'unreachable' }>;
+      /** libSQL: the automatic upgrade was tried and failed (why). */
+      upgradeProblem?: { code: string; detail?: string };
+    };
 
 /**
  * Start-up check of the store. `ready` and `unreachable` (the app then works from its local copy) open the pages; any
@@ -85,7 +89,16 @@ export function useStoreGate() {
   const [gate, setGate] = useState<Gate>({ phase: 'checking' });
   const upgraded = useRef(false);
   const check = useCallback(async () => {
-    const s = await adapter.status();
+    let s = await adapter.status();
+    let upgradeProblem: { code: string; detail?: string } | undefined;
+    // libSQL has no administrator: the token this device already holds is what changes the layout, so the upgrade is
+    // automatic (ADR-031). PocketBase needs its superuser, asked once on the closed-gate screen.
+    if (s.state === 'needs_upgrade' && connection?.engine === 'libsql') {
+      const { prepareDatabase } = await import('../storage/libsql/prepare');
+      const r = await prepareDatabase(connection.url, connection.key, new Date().toISOString());
+      if (r.ok) s = await adapter.status();
+      else upgradeProblem = { code: r.problem, ...(r.detail ? { detail: r.detail } : {}) };
+    }
     if (s.state === 'ready' || s.state === 'unreachable') {
       setGate({ phase: 'open' });
       if (s.state === 'ready' && !upgraded.current) {
@@ -94,7 +107,7 @@ export function useStoreGate() {
       }
       // Edits kept on this device (made offline, then the simulation was closed) go out as soon as the database answers.
       if (s.state === 'ready') void sendDrafts().catch(() => undefined);
-    } else setGate({ phase: 'closed', status: s });
+    } else setGate({ phase: 'closed', status: s, ...(upgradeProblem ? { upgradeProblem } : {}) });
   }, []);
   useEffect(() => void check(), [check]);
   // A newer build of the app, in another tab, upgraded the local database: this tab's connection was closed for it.

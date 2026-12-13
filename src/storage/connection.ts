@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import type { StorageAdapter } from './adapter';
 import { LocalAdapter } from './local';
+import { LibsqlAdapter } from './libsql/adapter';
+import { normalizeLibsqlUrl } from './libsql/client';
 import { PocketBaseAdapter } from './pocketbase/adapter';
 
 /**
@@ -11,10 +13,17 @@ import { PocketBaseAdapter } from './pocketbase/adapter';
 export const CONNECTION_STORAGE_KEY = 'simulateur-pret-immobilier:connection';
 export const LOCAL_DB_NAME = 'simulateur-pret-immobilier';
 
-export const ConnectionSchema = z
-  .object({ engine: z.literal('pocketbase'), url: z.url(), key: z.string().min(16) })
-  .strict();
+/**
+ * `key` is the runtime credential of the engine: PocketBase's generated access key, or libSQL's access token (a JWT
+ * the user keeps; empty for a `sqld` without authentication). Either way it is the ONLY secret kept here: libSQL has no
+ * separate administration credential (ADR-031).
+ */
+export const ConnectionSchema = z.discriminatedUnion('engine', [
+  z.object({ engine: z.literal('pocketbase'), url: z.url(), key: z.string().min(16) }).strict(),
+  z.object({ engine: z.literal('libsql'), url: z.url(), key: z.string() }).strict(),
+]);
 export type Connection = z.infer<typeof ConnectionSchema>;
+export type Engine = Connection['engine'];
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -34,5 +43,9 @@ export const saveConnection = (c: Connection, store: Store = localStorage) =>
 
 export const clearConnection = (store: Store = localStorage) => store.removeItem(CONNECTION_STORAGE_KEY);
 
-export const createAdapter = (c: Connection | null): StorageAdapter =>
-  c ? new PocketBaseAdapter(c.url, c.key) : new LocalAdapter(LOCAL_DB_NAME);
+export function createAdapter(c: Connection | null): StorageAdapter {
+  if (!c) return new LocalAdapter(LOCAL_DB_NAME);
+  if (c.engine === 'pocketbase') return new PocketBaseAdapter(c.url, c.key);
+  const n = normalizeLibsqlUrl(c.url);
+  return new LibsqlAdapter(n.ok ? n.url : c.url, c.key);
+}

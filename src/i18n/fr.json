@@ -446,7 +446,7 @@
     "pocketbase": "PocketBase",
     "pocketbaseDesc": "Auto-hébergeable, schéma créé automatiquement, clé d'accès générée dans votre navigateur.",
     "libsql": "libSQL / Turso",
-    "libsqlDesc": "sqld auto-hébergé ou cloud. Mises à jour par interrogation régulière.",
+    "libsqlDesc": "sqld auto-hébergé ou Turso. Un jeton d'accès ; tables créées et mises à niveau automatiquement ; les modifications des autres appareils arrivent en quelques secondes.",
     "supabase": "Supabase",
     "supabaseDesc": "Cloud ou auto-hébergé. Un script SQL à coller une fois.",
     "soon": "Bientôt",
@@ -459,7 +459,8 @@
     "stepSource": "Source",
     "stepIdentity": "Identité",
     "stepDone": "Terminé",
-    "otherEngines": "Autres moteurs"
+    "otherEngines": "Autres moteurs",
+    "switchHint": "Pour changer de base, revenez d'abord au stockage local."
   },
   "trash": {
     "title": "Corbeille",
@@ -815,7 +816,25 @@
       "batch_disabled": "L'API « batch » de PocketBase est désactivée : elle est nécessaire pour des écritures sûres. Activez-la dans les réglages de la base ou relancez la préparation.",
       "failed": "L'opération a échoué.",
       "unexpected": "Réponse inattendue de la base.",
-      "copy_failed": "La copie des simulations a échoué : rien n'a été changé."
+      "copy_failed": "La copie des simulations a échoué : rien n'a été changé. Si la base est inaccessible ou refuse la connexion, décochez la copie pour revenir quand même au stockage local."
+    },
+    "libsql": {
+      "prepareHelp": "Indiquez l'adresse de votre base libSQL (sqld auto-hébergé ou Turso) et son jeton d'accès. Le simulateur crée les tables qui manquent et vérifie la connexion.",
+      "urlHint": "https://… ou libsql://… ; http:// n'est accepté que pour localhost. La base doit autoriser l'origine de cette page (CORS).",
+      "token": "Jeton d'accès",
+      "tokenHint": "Laissez vide si votre sqld n'a pas d'authentification.",
+      "tokenWarning": "Ce jeton sert à lire, écrire et préparer les tables. libSQL n'a pas de droit réservé à la structure : un jeton qui peut écrire pourrait aussi tout supprimer, ce que le simulateur ne fait jamais. Il n'est enregistré que dans ce navigateur, jamais dans un export ni un lien de partage ; le lien d'appairage le contient, traitez-le comme un mot de passe.",
+      "prepareEffects": "La préparation ajoute les tables sp_docs, sp_revisions et sp_migrations si elles manquent ; rien n'est modifié ni supprimé, et vous pouvez la relancer sans risque. Les mises à niveau futures se feront seules, avec ce jeton.",
+      "url": "Adresse du serveur libSQL",
+      "prepare": "Préparer la base libSQL"
+    },
+    "libsqlProblem": {
+      "invalid_url": "Cette adresse n'est pas valide (exemple : https://ma-base.turso.io).",
+      "unreachable": "La base ne répond pas. Vérifiez l'adresse, que sqld est démarré, et que la base est joignable depuis ce navigateur (https, CORS). Le navigateur ne distingue pas ces causes.",
+      "not_libsql": "Cette adresse répond, mais ce n'est pas un serveur libSQL compatible (sqld 0.24 ou plus récent, ou Turso).",
+      "bad_key": "Le jeton est refusé : invalide, expiré, ou absent alors que la base en exige un.",
+      "read_only": "Ce jeton ne peut que lire. Il en faut un qui puisse aussi écrire.",
+      "schema_missing": "La base n'est pas préparée pour le simulateur. Utilisez « Préparer et tester »."
     }
   },
   "storageChipHosted": "Stockage : {{host}}",
@@ -916,7 +935,8 @@
     "close": "Fermer",
     "confirm": "Cet appareil va utiliser la base {{host}}. Les simulations de la base s'afficheront ici.",
     "replaces": "Cet appareil est déjà connecté à {{host}} : cette connexion sera remplacée.",
-    "connect": "Connecter cet appareil"
+    "connect": "Connecter cet appareil",
+    "warningLibsql": "Le lien (ou le QR code) contient le jeton d'accès à votre base : il donne un accès complet à toutes vos simulations, et ce jeton peut aussi modifier la structure de la base. Ne l'envoyez qu'à des personnes de confiance et jamais par un canal public. Pour révoquer un accès, invalidez le jeton sur votre serveur (sqld : changez la clé de signature ; Turso : invalidez les jetons de la base)."
   },
   "storageChipOffline": "Hors ligne : {{host}}",
   "gate": {
@@ -937,6 +957,8 @@
     "invalidTitle": "La connexion à la base n'est plus valable",
     "invalidBad_key": "La clé d'accès de cet appareil est refusée : elle a sans doute été remplacée. Reconnectez cet appareil depuis Stockage.",
     "invalidSchema_missing": "La base ne contient plus les tables du simulateur. Préparez-la de nouveau depuis Stockage.",
-    "manageStorage": "Ouvrir Stockage"
+    "manageStorage": "Ouvrir Stockage",
+    "upgradeAutoFailed": "La mise à niveau automatique de la base a échoué. Rien n'a été supprimé.",
+    "invalidBad_tokenLibsql": "Le jeton de cet appareil est refusé : il a sans doute expiré ou été révoqué. Reconnectez cet appareil depuis Stockage."
   }
 }

@@ -1,10 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cardNames, newSimulation } from './helpers';
+import { browserStorageDump, cardNames, newSimulation } from './helpers';
 import {
   CONNECTION_KEY,
   PB,
   admin,
-  browserStorageDump,
   connectContext,
   forgetMigration,
   freshDatabase,

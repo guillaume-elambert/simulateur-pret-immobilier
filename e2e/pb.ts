@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext } from '@playwright/test';
 import { call } from '../src/storage/pocketbase/client';
 import { openAdmin, type Send } from '../src/storage/pocketbase/migrate';
 import { provision } from '../src/storage/pocketbase/provision';
@@ -125,29 +125,4 @@ export async function connectContext(context: BrowserContext, key: string) {
     },
     [CONNECTION_KEY, JSON.stringify({ engine: 'pocketbase', url: PB.url, key })],
   );
-}
-
-/** Everything a page keeps in this browser, as text: localStorage, sessionStorage and every IndexedDB. */
-export async function browserStorageDump(page: Page): Promise<string> {
-  return page.evaluate(async () => {
-    const out: string[] = [JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage })];
-    const dbs = (await indexedDB.databases?.()) ?? [];
-    for (const info of dbs) {
-      if (!info.name) continue;
-      const db: IDBDatabase = await new Promise((resolve, reject) => {
-        const r = indexedDB.open(info.name!);
-        r.onsuccess = () => resolve(r.result);
-        r.onerror = () => reject(r.error);
-      });
-      for (const store of [...db.objectStoreNames]) {
-        const rows = await new Promise<unknown[]>((resolve) => {
-          const q = db.transaction(store).objectStore(store).getAll();
-          q.onsuccess = () => resolve(q.result);
-        });
-        out.push(`${info.name}/${store}: ${JSON.stringify(rows)}`);
-      }
-      db.close();
-    }
-    return out.join('\n');
-  });
 }

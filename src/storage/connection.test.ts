@@ -8,6 +8,8 @@ import {
   saveConnection,
 } from './connection';
 import { copyAll } from './copy';
+import { LibsqlAdapter } from './libsql/adapter';
+import { normalizeLibsqlUrl } from './libsql/client';
 import { LocalAdapter } from './local';
 import { PocketBaseAdapter } from './pocketbase/adapter';
 import { normalizeUrl } from './pocketbase/client';
@@ -61,6 +63,47 @@ describe('connection settings', () => {
     expect(createAdapter({ engine: 'pocketbase', url: 'https://a.b', key: KEY })).toBeInstanceOf(
       PocketBaseAdapter,
     );
+  });
+});
+
+describe('libSQL connection', () => {
+  const TOKEN = 'eyJhbGciOiJFZERTQSJ9.eyJhIjoicnciLCJleHAiOjF9.' + 'c'.repeat(86);
+
+  it('is saved and loaded like the PocketBase one, token included', () => {
+    const s = memory();
+    saveConnection({ engine: 'libsql', url: 'https://db.example.org', key: TOKEN }, s);
+    expect(loadConnection(s)).toEqual({ engine: 'libsql', url: 'https://db.example.org', key: TOKEN });
+  });
+
+  it('accepts a server without authentication (empty token) for libSQL only', () => {
+    const s = memory();
+    saveConnection({ engine: 'libsql', url: 'http://127.0.0.1:8080', key: '' }, s);
+    expect(loadConnection(s)?.engine).toBe('libsql');
+    expect(() => saveConnection({ engine: 'pocketbase', url: 'https://a.b', key: '' }, s)).toThrow();
+  });
+
+  it('refuses anything but engine, url and token (no administrator credential exists, none can slip in)', () => {
+    const s = memory();
+    expect(() =>
+      saveConnection({ engine: 'libsql', url: 'https://a.b', key: TOKEN, password: 'x' } as never, s),
+    ).toThrow();
+    expect(s.raw.size).toBe(0);
+  });
+
+  it('builds a libSQL adapter, reading libsql:// as https://', () => {
+    expect(createAdapter({ engine: 'libsql', url: 'libsql://db.example.org', key: TOKEN })).toBeInstanceOf(
+      LibsqlAdapter,
+    );
+    expect(normalizeLibsqlUrl('libsql://db.example.org/', 'https:')).toEqual({
+      ok: true,
+      url: 'https://db.example.org',
+    });
+    expect(normalizeLibsqlUrl('LIBSQL://db.example.org', 'https:')).toMatchObject({ ok: true });
+    expect(normalizeLibsqlUrl('http://192.168.1.10:8080', 'https:')).toEqual({
+      ok: false,
+      problem: 'mixed_content',
+    });
+    expect(normalizeLibsqlUrl('wss://db.example.org', 'https:')).toEqual({ ok: false, problem: 'invalid_url' });
   });
 });
 

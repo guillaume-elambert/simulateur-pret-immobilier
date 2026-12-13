@@ -1,3 +1,4 @@
+import { sha256Hex } from '../sha256';
 import { call, detailOf, normalizeUrl, PocketBaseError, type Reply, type UrlProblem } from './client';
 import { DOCS, MIGRATIONS, PROBE_KEY, type CollectionDef, type Migration } from './schema';
 
@@ -14,10 +15,7 @@ export const must = (r: Reply, ok: number[] = [200, 204]) => {
   if (!ok.includes(r.status)) throw new PocketBaseError(r.status, detailOf(r.body));
 };
 
-export async function sha256Hex(text: string): Promise<string> {
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
+export { sha256Hex };
 
 /** What the journal stores for a migration: its id and description, never an access key. */
 export const checksumOf = (m: Migration) => sha256Hex(`${m.id}\n${m.description}`);

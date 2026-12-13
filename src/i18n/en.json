@@ -446,7 +446,7 @@
     "pocketbase": "PocketBase",
     "pocketbaseDesc": "Self-hostable, schema created automatically, access key generated in your browser.",
     "libsql": "libSQL / Turso",
-    "libsqlDesc": "Self-hosted sqld or cloud. Updates by regular polling.",
+    "libsqlDesc": "Self-hosted sqld or Turso. One access token; tables created and upgraded automatically; other devices' changes arrive within a few seconds.",
     "supabase": "Supabase",
     "supabaseDesc": "Cloud or self-hosted. One SQL script to paste once.",
     "soon": "Coming soon",
@@ -459,7 +459,8 @@
     "stepSource": "Source",
     "stepIdentity": "Identity",
     "stepDone": "Done",
-    "otherEngines": "Other engines"
+    "otherEngines": "Other engines",
+    "switchHint": "To change database, go back to local storage first."
   },
   "trash": {
     "title": "Trash",
@@ -815,7 +816,25 @@
       "batch_disabled": "PocketBase's batch API is off: it is required for safe writes. Turn it on in the database settings or run the preparation again.",
       "failed": "The operation failed.",
       "unexpected": "Unexpected answer from the database.",
-      "copy_failed": "Copying the simulations failed: nothing was changed."
+      "copy_failed": "Copying the simulations failed: nothing was changed. If the database is unreachable or refuses the connection, untick the copy to go back to local storage anyway."
+    },
+    "libsql": {
+      "prepareHelp": "Give the address of your libSQL database (self-hosted sqld or Turso) and its access token. The simulator creates the tables that are missing and checks the connection.",
+      "urlHint": "https://… or libsql://…; http:// is only accepted for localhost. The database must allow this page's origin (CORS).",
+      "token": "Access token",
+      "tokenHint": "Leave empty if your sqld has no authentication.",
+      "tokenWarning": "This token reads, writes and prepares the tables. libSQL has no right reserved to the structure: a token that can write could also delete everything, which the simulator never does. It is saved in this browser only, never in an export or a share link; the pairing link contains it, treat it like a password.",
+      "prepareEffects": "Preparing adds the tables sp_docs, sp_revisions and sp_migrations if they are missing; nothing is changed or deleted, and you can run it again safely. Future upgrades will happen by themselves, with this token.",
+      "url": "libSQL server address",
+      "prepare": "Prepare the libSQL database"
+    },
+    "libsqlProblem": {
+      "invalid_url": "This address is not valid (example: https://my-database.turso.io).",
+      "unreachable": "The database does not answer. Check the address, that sqld is running, and that the database is reachable from this browser (https, CORS). The browser does not tell these causes apart.",
+      "not_libsql": "This address answers, but it is not a compatible libSQL server (sqld 0.24 or newer, or Turso).",
+      "bad_key": "The token is refused: invalid, expired, or missing while the database requires one.",
+      "read_only": "This token can only read. One that can also write is needed.",
+      "schema_missing": "The database is not prepared for the simulator. Use “Prepare and test”."
     }
   },
   "storageChipHosted": "Storage: {{host}}",
@@ -916,7 +935,8 @@
     "close": "Close",
     "confirm": "This device will use the database {{host}}. Its simulations will show up here.",
     "replaces": "This device is already connected to {{host}}: that connection will be replaced.",
-    "connect": "Connect this device"
+    "connect": "Connect this device",
+    "warningLibsql": "The link (or QR code) contains the access token of your database: it gives full access to all your simulations, and this token can also change the structure of the database. Only send it to people you trust and never over a public channel. To revoke an access, invalidate the token on your server (sqld: change the signing key; Turso: invalidate the database's tokens)."
   },
   "storageChipOffline": "Offline: {{host}}",
   "gate": {
@@ -937,6 +957,8 @@
     "invalidTitle": "The connection to the database is no longer valid",
     "invalidBad_key": "This device's access key is refused: it was probably replaced. Reconnect this device from Storage.",
     "invalidSchema_missing": "The database no longer contains the simulator's tables. Prepare it again from Storage.",
-    "manageStorage": "Open Storage"
+    "manageStorage": "Open Storage",
+    "upgradeAutoFailed": "The automatic upgrade of the database failed. Nothing was deleted.",
+    "invalidBad_tokenLibsql": "This device's token is refused: it has probably expired or been revoked. Reconnect this device from Storage."
   }
 }

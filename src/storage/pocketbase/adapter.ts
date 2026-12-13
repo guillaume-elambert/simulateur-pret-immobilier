@@ -6,7 +6,7 @@ import type {
   PutDefaultsResult,
   PutResult,
   ReadIssue,
-  StorageAdapter,
+  RemoteStorageAdapter,
   StoreStatus,
   UpgradeReport,
 } from '../adapter';
@@ -36,7 +36,7 @@ const SAFE_KEY = /^[A-Za-z0-9_-]{1,100}$/;
  * `rev` done in ONE transaction (`/api/batch`: journal row + document update), arbitrated by `UNIQUE(docId, rev)` and
  * by the update rule. Inputs only: data goes through the same strict schemas as the local adapter.
  */
-export class PocketBaseAdapter implements StorageAdapter {
+export class PocketBaseAdapter implements RemoteStorageAdapter {
   readonly capabilities = { autoMigrate: true, realtime: true, atomicCas: true };
   /** PocketBase record id of each document key (they differ: our keys are UUIDs, PocketBase ids are 15 characters). */
   private recordIds = new Map<string, string>();

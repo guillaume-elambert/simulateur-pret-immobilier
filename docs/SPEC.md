@@ -138,7 +138,7 @@ Vérifier empiriquement en M0, pour chaque moteur : CORS, **DDL possible depuis 
 - **Additives (expand/contract)** pour que les anciens clients restent compatibles pendant un déploiement. Une migration destructive exige une sauvegarde JSON préalable.
 - Version de schéma supérieure à celle supportée par le client : ~~mode lecture seule~~ **blocage sans écriture + invitation à recharger** (écart décidé, ADR-031).
 - Données : chaque simulation porte un `data_version`. Des fonctions « upcaster » pures et testées migrent le contenu.
-- **Réalisé** (ADR-031) : stockage local et PocketBase ; détection au démarrage, mise à niveau PocketBase avec compte administrateur saisi une fois (jamais conservé), formats de données migrés automatiquement. libSQL et Supabase : non implémentés.
+- **Réalisé** (ADR-031) : stockage local, PocketBase et libSQL/Turso ; détection au démarrage, mise à niveau PocketBase avec compte administrateur saisi une fois (jamais conservé), mise à niveau libSQL **automatique avec le seul jeton d'accès** (libSQL n'a pas de droit réservé à la structure : pas d'identifiant d'administration distinct, écart 4 de l'ADR-031), formats de données migrés automatiquement. Supabase : non implémenté (ADR-010, « ce qui manque »).
 - **Limite attendue** : certains moteurs (Supabase via clé anon) n'autorisent pas le DDL depuis le navigateur. Dans ce cas, l'assistant doit proposer soit un identifiant d'administration saisi une seule fois, soit un script SQL prêt à coller, avec détection automatique de la réussite. À trancher par ADR.
 
 ### 7.4 Modèle portable (point de départ, à justifier)

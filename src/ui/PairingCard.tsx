@@ -24,7 +24,7 @@ export function PairingCard({ connection }: { connection: Connection }) {
 
   return (
     <div className="stack">
-      <Notice tone="warn">{t('pairing.warning')}</Notice>
+      <Notice tone="warn">{t(connection.engine === 'libsql' ? 'pairing.warningLibsql' : 'pairing.warning')}</Notice>
       <Field label={t('pairing.passphraseOptional')} hint={t('pairing.passphraseHint')}>
         <input
           type="password"

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Connection } from '../storage/connection';
-import { diagnose } from '../storage/pocketbase/diagnose';
+import { diagnoseConnection } from '../storage/diagnose';
 import { decodePairing, isEncryptedPairing } from '../storage/pairing';
 import { applyConnection } from './connect';
 import { clearPendingPairing } from './pairingEntry';
@@ -38,7 +38,7 @@ export function PairingDialog({ payload }: { payload: string }) {
       );
       return;
     }
-    const test = await diagnose(d.connection.url, d.connection.key);
+    const test = await diagnoseConnection(d.connection);
     setPhase(
       test.ok ? { name: 'ready', connection: d.connection } : { name: 'error', problem: test.problem },
     );

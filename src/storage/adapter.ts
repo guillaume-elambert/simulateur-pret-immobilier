@@ -81,3 +81,12 @@ export interface StorageAdapter {
    */
   subscribe?(onChange: (e: ChangeEvent) => void): () => void;
 }
+
+/** A store reached over a network: it can say whether it answers, which is what the offline mode relies on. */
+export interface RemoteStorageAdapter extends StorageAdapter {
+  /** Whether the database answers (a cheap request, no credentials). */
+  ping(): Promise<boolean>;
+}
+
+export const isRemote = (a: StorageAdapter): a is RemoteStorageAdapter =>
+  typeof (a as Partial<RemoteStorageAdapter>).ping === 'function';

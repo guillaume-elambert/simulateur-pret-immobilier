@@ -67,3 +67,10 @@ Binaires officiels vérifiés par SHA-256 (PocketBase 0.40.6 darwin_arm64 ; sqld
 - **sqld ✔** : JWT EdDSA OK (401 sans jeton), DDL idempotent depuis le client OK, **CAS `UPDATE … RETURNING` : exactement 1 succès sur 200 tours**, jeton `ro` refusé en écriture (403), jeton `rw` peut `DROP` (risque confirmé). Préflight : `allow-headers: *` ; **depuis Chromium 156, `Authorization` passe avec ce joker** (contrôle : CORS bien appliqué). Firefox et Safari **non testés**.
 - **Contenu mixte ✘/inconclu** : depuis une page https, tous les `fetch` vers `127.0.0.1`/`localhost` échouent en < 2 ms dans le volet intégré (sans CSP ni message), sans doute blocage LNA de ce navigateur embarqué ; à rejouer dans Chrome/Firefox/Safari réels.
 - **Non fait** : `/beta/listen` sqld, IP LAN, Supabase.
+
+## 6. Résultats libSQL en implémentation (2026-12-13)
+`sqld` 0.24.32 (macOS arm64, `.sha256` vérifié), Hrana 3 sur HTTP (`/v3/pipeline`), Chromium, Firefox et WebKit de Playwright. Détail et limites : ADR-010 §« Avancement : libSQL ».
+- **Préflight `Authorization`** : `allow-headers: *` ; la requête avec `Bearer` **passe sur les trois moteurs**, mais **Firefox avertit qu'il refusera bientôt ce joker** pour `Authorization`. Parades non implémentées : reverse proxy qui liste l'en-tête, ou Hrana WebSocket (jeton dans le message `hello`, même port, poignée de main vérifiée).
+- **CAS** : transaction `BEGIN IMMEDIATE` / `UPDATE … WHERE rev = ?` / journal `WHERE changes() = 1` / `COMMIT` en une requête : 1 gagnant sur 12 écritures parallèles, 5 manches. Erreurs d'un `sqld` : 401 (jeton absent ou invalide), 403 (jeton `ro` qui écrit), 200 + erreur dans le résultat pour le SQL, 404 sans en-têtes CORS pour un chemin inconnu.
+- **DDL** : transactionnel (une migration qui échoue à mi-chemin ne laisse rien) ; le jeton qui écrit peut aussi `DROP` : pas d'identifiant d'administration distinct.
+- **Pas testé** : Turso Cloud.

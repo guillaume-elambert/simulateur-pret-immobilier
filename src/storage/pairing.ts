@@ -13,8 +13,8 @@ export const PBKDF2_ITERATIONS = 600_000;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
 const AAD = new TextEncoder().encode('sp-pairing-v1');
-/** Longest payload read: a connection is a few hundred characters. */
-const MAX_PAYLOAD_CHARS = 2_000;
+/** Longest payload read: a connection is a few hundred characters (a libSQL token alone can reach a thousand). */
+const MAX_PAYLOAD_CHARS = 4_000;
 
 const toB64 = (bytes: Uint8Array): string => {
   let bin = '';
@@ -25,7 +25,7 @@ const fromB64 = (s: string): Uint8Array =>
   Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 /** Compact keys keep the link (and its QR code) short. */
-const WireSchema = z.object({ e: z.literal('pocketbase'), u: z.string(), k: z.string() }).strict();
+const WireSchema = z.object({ e: z.enum(['pocketbase', 'libsql']), u: z.string(), k: z.string() }).strict();
 
 const deriveKey = async (passphrase: string, salt: Uint8Array, usage: 'encrypt' | 'decrypt') => {
   const material = await crypto.subtle.importKey(
