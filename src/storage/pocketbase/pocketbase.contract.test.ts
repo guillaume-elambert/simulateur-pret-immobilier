@@ -8,7 +8,7 @@ import { SimulationSession } from '../session';
 import { call, normalizeUrl } from './client';
 import { diagnose } from './diagnose';
 import { provision } from './provision';
-import { DOCS, REVISIONS } from './schema';
+import { DOCS, MIGRATION_LIST, REVISIONS } from './schema';
 import { definePocketBaseMigrationTests } from './pocketbase.migration.contract';
 import { defineModelTest } from '../model.contract';
 
@@ -153,7 +153,7 @@ describe.skipIf(!URL_)('PocketBase (real instance)', () => {
       expect(await diagnose(url, key)).toEqual({
         ok: true,
         url: normalizeUrl(url, 'http:').ok ? url : '',
-        schemaVersion: 1,
+        schemaVersion: MIGRATION_LIST.length,
       });
     });
 

@@ -72,6 +72,33 @@ export const MIGRATION_LIST: readonly Migration[] = [
       `notify pgrst, 'reload schema'`,
     ],
   },
+  {
+    id: '002_purge',
+    description:
+      'permanent delete: only a trashed document can be deleted, its history goes with it, others are told',
+    statements: [
+      // Policies are cumulative (any one that allows is enough): the catch-all policy of the first migration would let a
+      // delete through for any row, so it is replaced by one policy per action. Same rights as before for reading,
+      // inserting and updating; a delete is allowed for a trashed row only, even for a key holder.
+      `drop policy ${DOCS}_access on public.${DOCS}`,
+      `create policy ${DOCS}_read on public.${DOCS} for select to anon using (private.has_access())`,
+      `create policy ${DOCS}_insert on public.${DOCS} for insert to anon with check (private.has_access())`,
+      `create policy ${DOCS}_update on public.${DOCS} for update to anon using (private.has_access()) with check (private.has_access())`,
+      `create policy ${DOCS}_purge on public.${DOCS} for delete to anon using (private.has_access() and deleted)`,
+      `grant delete on public.${DOCS} to anon`,
+      // In the same transaction: the history of the document goes with it, and the other devices are told (revision 0).
+      `create or replace function private.sp_purged() returns trigger language plpgsql security definer set search_path = '' as $f$
+       declare t text;
+       begin
+         delete from public.${REVISIONS} where doc_id = old.key;
+         select topic into t from private.app_config where id = 1;
+         perform realtime.send(jsonb_build_object('id', old.key, 'rev', 0), 'change', t, false);
+         return old;
+       end $f$`,
+      `create trigger ${DOCS}_purged after delete on public.${DOCS} for each row execute function private.sp_purged()`,
+      `notify pgrst, 'reload schema'`,
+    ],
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATION_LIST.length;

@@ -4,6 +4,7 @@ import { SharedDefaultsSchema, type SharedDefaults, type StoredDefaults } from '
 import type {
   ChangeEvent,
   PutDefaultsResult,
+  PurgeResult,
   PutResult,
   ReadIssue,
   RemoteStorageAdapter,
@@ -298,6 +299,35 @@ export class SupabaseAdapter implements RemoteStorageAdapter {
       return { ok: false, conflict: true, current: cur ? this.toStoredSafe(cur) : null };
     }
     return this.putSimulation(id, baseRev, this.mustRead(cur).data, now, { deleted: true, deletedAt: now });
+  }
+
+  /**
+   * One `DELETE` is one transaction: it names the revision and the trash state, and the row level security allows it
+   * for a trashed row only (migration 002); a trigger removes the history and tells the other devices. An empty answer
+   * means nothing matched: gone already, or no longer the trashed document that was asked for.
+   */
+  async purge(id: string, baseRev: number): Promise<PurgeResult> {
+    const cur = await this.fetchDoc(id);
+    if (!cur) return { ok: true };
+    if (cur.kind !== 'simulation' || cur.rev !== baseRev || !cur.deleted) {
+      return { ok: false, conflict: true, current: this.toStoredSafe(cur) };
+    }
+    const r = await request(
+      this.conn,
+      'DELETE',
+      `/rest/v1/${DOCS}?key=eq.${enc(id)}&rev=eq.${baseRev}&deleted=eq.true&kind=eq.simulation`,
+      { prefer: 'return=representation' },
+    );
+    if (r.status >= 200 && r.status < 300 && Array.isArray(r.body) && r.body.length === 1) {
+      this.issues.delete(id);
+      return { ok: true };
+    }
+    const after = await this.fetchDoc(id);
+    if (!after) return { ok: true };
+    if (after.rev !== baseRev || !after.deleted) {
+      return { ok: false, conflict: true, current: this.toStoredSafe(after) };
+    }
+    throw r.status >= 300 ? errorOf(r) : new SupabaseError(r.status, 'delete changed nothing');
   }
 
   async restore(id: string, baseRev: number, now: string): Promise<PutResult> {

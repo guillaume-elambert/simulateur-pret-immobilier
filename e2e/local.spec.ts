@@ -1,6 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { blankPage, cardNames, newSimulation, readLocal, seedLocal, validSimulation } from './helpers';
+import {
+  blankPage,
+  cardNames,
+  deleteForever,
+  moveToTrash,
+  newSimulation,
+  readLocal,
+  seedLocal,
+  validSimulation,
+} from './helpers';
 
 test.describe('local storage', () => {
   test('starts empty, with the disclaimer and the storage chip visible', async ({ page }) => {
@@ -22,6 +31,40 @@ test.describe('local storage', () => {
     await expect(page.locator('.sim-card').first()).toContainText(/Coût projet\s*2[5-9]\d\D?\d{3}/);
     const stored = await readLocal(page, id);
     expect(stored).toMatchObject({ id, rev: expect.any(Number), dataVersion: 1, deletedAt: null });
+  });
+
+  test('deletes from the trash for good, one by one or all at once, only after a confirmation', async ({
+    page,
+  }) => {
+    const ids = [
+      await newSimulation(page, 'À garder'),
+      await newSimulation(page, 'À jeter'),
+      await newSimulation(page, 'Aussi'),
+    ];
+    await moveToTrash(page, 'À jeter');
+    await moveToTrash(page, 'Aussi');
+    await page.goto('/#/trash');
+    // Cancelling changes nothing.
+    await page
+      .locator('.sim-card')
+      .filter({ hasText: 'À jeter' })
+      .getByRole('button', { name: 'Supprimer définitivement' })
+      .click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click();
+    await expect(page.locator('.sim-card')).toHaveCount(2);
+    expect(await readLocal(page, ids[1]!)).not.toBeNull();
+    // One simulation.
+    await deleteForever(page, 'À jeter');
+    await expect(page.locator('.sim-card')).toHaveCount(1);
+    expect(await readLocal(page, ids[1]!)).toBeNull();
+    // The whole trash; the live simulation is not touched.
+    await page.getByRole('button', { name: 'Vider la corbeille' }).click();
+    await expect(page.getByRole('dialog')).toContainText('sera supprimée');
+    await page.getByRole('dialog').getByRole('button', { name: 'Supprimer définitivement' }).click();
+    await expect(page.getByText('La corbeille est vide.')).toBeVisible();
+    expect(await readLocal(page, ids[2]!)).toBeNull();
+    await page.goto('/#/');
+    await expect(cardNames(page)).toHaveText(['À garder']);
   });
 
   test('renames, duplicates, trashes and restores', async ({ page }) => {

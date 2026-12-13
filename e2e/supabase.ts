@@ -62,13 +62,17 @@ export function seedRawDoc(row: { id: string; dataVersion: number; data: unknown
        values (${lit(row.id)}, 'simulation', 1, ${row.dataVersion}, $q$${JSON.stringify(row.data)}$q$::jsonb, 'seeded')`);
 }
 
+/** How many history rows the database still holds for a document: none once it is deleted for good. */
+export const historyRows = (id: string) =>
+  Number(sql(`select count(*) from public.${REVISIONS} where doc_id = ${lit(id)}`).trim());
+
 export const journalIds = () =>
   sql('select id from private.migrations order by id').trim().split('\n').filter(Boolean);
 
 /** The journal has not recorded the first migration (and no table exists yet): the app must ask to upgrade. */
 export function layoutNotAppliedYet() {
   sql(
-    `drop table public.${DOCS}, public.${REVISIONS} cascade; drop function private.sp_journal(); delete from private.migrations`,
+    `drop table public.${DOCS}, public.${REVISIONS} cascade; drop function private.sp_journal(); drop function private.sp_purged(); delete from private.migrations`,
   );
 }
 export const addUnknownMigration = (id = '999_from_the_future') =>

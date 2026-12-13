@@ -1,11 +1,19 @@
 import { expect, test } from '@playwright/test';
-import { browserStorageDump, cardNames, newSimulation, chooseEngine } from './helpers';
+import {
+  browserStorageDump,
+  cardNames,
+  chooseEngine,
+  deleteForever,
+  moveToTrash,
+  newSimulation,
+} from './helpers';
 import {
   SB,
   addUnknownMigration,
   connectContext,
   freshDatabase,
   hasSupabase,
+  historyRows,
   journalIds,
   layoutNotAppliedYet,
   nothingPrepared,
@@ -215,7 +223,7 @@ test.describe('hosted database (Supabase)', () => {
     await field.fill(secrets.admin);
     await go.click();
     await expect(page.getByText('Aucune simulation pour le moment')).toBeVisible({ timeout: 40_000 });
-    expect(journalIds()).toEqual(['001_init']);
+    expect(journalIds()).toEqual(['001_init', '002_purge']);
     await newSimulation(page, 'Après la mise à niveau', 100_000);
     expect(await rawDocs()).toHaveLength(1);
     const dump = await browserStorageDump(page);
@@ -289,6 +297,32 @@ test.describe('hosted database (Supabase)', () => {
     });
     expect(rows.find((r) => r.key === broken)).toMatchObject({ dataVersion: 1, rev: 1 });
     await ctx.close();
+  });
+
+  test('deletes from the trash for good, history included, and the other device sees it go', async ({
+    browser,
+  }) => {
+    await freshDatabase();
+    const [a, b] = await Promise.all([
+      browser.newContext({ locale: 'fr-FR' }),
+      browser.newContext({ locale: 'fr-FR' }),
+    ]);
+    await Promise.all([connectContext(a), connectContext(b)]);
+    const [pa, pb] = [await a.newPage(), await b.newPage()];
+    const keep = await newSimulation(pa, 'Gardée', 100_000);
+    const gone = await newSimulation(pa, 'Jetée', 200_000);
+    await pa.getByLabel('Nom', { exact: true }).fill('Jetée et modifiée'); // more than one revision of history
+    await expect(pa.getByRole('status').filter({ hasText: 'Enregistré' })).toBeVisible();
+    await moveToTrash(pa, 'Jetée et modifiée');
+    await pb.goto('/#/trash');
+    await expect(pb.locator('.sim-card')).toHaveCount(1);
+    expect(historyRows(gone)).toBeGreaterThan(1);
+    await deleteForever(pa, 'Jetée et modifiée');
+    await expect(pb.getByText('La corbeille est vide.')).toBeVisible({ timeout: 30_000 });
+    expect(historyRows(gone)).toBe(0);
+    expect((await rawDocs()).map((d) => d.key)).toEqual([keep]);
+    await a.close();
+    await b.close();
   });
 
   test('pairs a second device by link, then both use the same project', async ({ browser }) => {

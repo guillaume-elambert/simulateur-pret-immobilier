@@ -11,7 +11,7 @@ import { SupabaseAdapter } from './adapter';
 import { request } from './client';
 import { diagnose } from './diagnose';
 import { prepareDatabase } from './prepare';
-import { DOCS, REVISIONS, setupScript, topicOf } from './schema';
+import { DOCS, MIGRATION_LIST, REVISIONS, setupScript, topicOf } from './schema';
 import { defineSupabaseMigrationTests } from './supabase.migration.contract';
 import { psql, until } from './testkit';
 
@@ -198,7 +198,7 @@ describe.skipIf(!URL_ || !DB_URL)('Supabase (real stack)', () => {
       expect(rs.filter((r) => r.ok)).toHaveLength(1);
     });
 
-    it('shows nothing and writes nothing without the access key (row level security), and cannot delete', async () => {
+    it('shows nothing and writes nothing without the access key (row level security), and deletes only what is trashed', async () => {
       const id = crypto.randomUUID();
       await (await make()).putIfRev(id, 0, sim(id), 'x');
       const stranger = { base: url, apikey: APIKEY, key: 'not-the-key' };
@@ -211,8 +211,18 @@ describe.skipIf(!URL_ || !DB_URL)('Supabase (real stack)', () => {
       const journal = await request<unknown[]>(stranger, 'GET', `/rest/v1/${REVISIONS}?select=doc_id`);
       expect(journal.body).toEqual([]);
       const holder = { base: url, apikey: APIKEY, key };
-      const del = await request(holder, 'DELETE', `/rest/v1/${DOCS}?key=eq.${id}`);
-      expect(del.status).toBeGreaterThanOrEqual(400); // no DELETE right, even with the key
+      // Row level security: a live simulation cannot be deleted, even with the key; a trashed one only with it.
+      const del = await request(holder, 'DELETE', `/rest/v1/${DOCS}?key=eq.${id}`, {
+        prefer: 'return=representation',
+      });
+      expect(del.body).toEqual([]);
+      expect((await (await make()).get(id))?.id).toBe(id);
+      await (await make()).softDelete(id, 1, 'y');
+      const strangerDel = await request(stranger, 'DELETE', `/rest/v1/${DOCS}?key=eq.${id}`, {
+        prefer: 'return=representation',
+      });
+      expect(strangerDel.body).toEqual([]);
+      expect((await (await make()).listDeleted()).map((x) => x.id)).toContain(id);
       expect((await (await make()).get(id))?.id).toBe(id);
       // The private schema is not exposed at all.
       const priv = await request(holder, 'GET', '/rest/v1/app_config?select=*');
@@ -245,7 +255,11 @@ describe.skipIf(!URL_ || !DB_URL)('Supabase (real stack)', () => {
 
   describe('connection diagnosis', () => {
     it('reports a good connection', async () => {
-      expect(await diagnose(url, APIKEY, key)).toEqual({ ok: true, url, schemaVersion: 1 });
+      expect(await diagnose(url, APIKEY, key)).toEqual({
+        ok: true,
+        url,
+        schemaVersion: MIGRATION_LIST.length,
+      });
     });
 
     it('tells a wrong access key (the local gateway accepts any public key: `bad_apikey` is for a real project)', async () => {

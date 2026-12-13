@@ -468,7 +468,18 @@
     "title": "Trash",
     "empty": "The trash is empty.",
     "restore": "Restore",
-    "deletedOn": "Deleted on {{date}}"
+    "deletedOn": "Deleted on {{date}}",
+    "keepNote": "Simulations stay in the trash until you delete them for good.",
+    "deleteForever": "Delete permanently",
+    "emptyAction": "Empty the trash",
+    "confirmTitle": "Delete permanently?",
+    "confirmOne": "“{{name}}” will be deleted along with its whole history.",
+    "confirmAll_one": "The simulation in the trash will be deleted along with its whole history.",
+    "confirmAll_other": "The {{count}} simulations in the trash will be deleted along with their whole history.",
+    "confirmWarning": "This cannot be undone: there will be no way to get them back, on any of your devices.",
+    "purgeMoved_one": "One simulation was not deleted: it was changed or restored in the meantime.",
+    "purgeMoved_other": "{{count}} simulations were not deleted: they were changed or restored in the meantime.",
+    "purgeFailed": "The deletion failed (the database does not answer or refuses the operation). What was deleted before the failure is gone for good; try again for the rest."
   },
   "compare": {
     "title": "Comparison",

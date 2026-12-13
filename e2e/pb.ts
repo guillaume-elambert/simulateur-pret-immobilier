@@ -2,7 +2,7 @@ import type { BrowserContext } from '@playwright/test';
 import { call } from '../src/storage/pocketbase/client';
 import { openAdmin, type Send } from '../src/storage/pocketbase/migrate';
 import { provision } from '../src/storage/pocketbase/provision';
-import { DOCS, MIGRATIONS, PROBE_KEY, REVISIONS } from '../src/storage/pocketbase/schema';
+import { DOCS, MIGRATION_LIST, MIGRATIONS, PROBE_KEY, REVISIONS } from '../src/storage/pocketbase/schema';
 
 /** The throw-away PocketBase of the hosted scenarios (same variables as the adapter contract tests). */
 export const PB = {
@@ -23,7 +23,7 @@ export async function admin(): Promise<Send> {
 export async function freshDatabase(): Promise<string> {
   const send = await admin();
   // Back to the shipped layout, whatever an earlier scenario did to it.
-  await setSchemaVersion(1);
+  await setSchemaVersion(MIGRATION_LIST.length);
   const p = await provision(PB.url, PB.email, PB.password, new Date().toISOString());
   if (!p.ok) throw new Error(`provision failed: ${p.problem}`);
   for (const [name, filter] of [

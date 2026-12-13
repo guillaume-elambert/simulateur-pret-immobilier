@@ -5,6 +5,9 @@ import type { SimulationInput, StoredSimulation } from '../domain/simulation';
 export type PutResult =
   { ok: true; rev: number } | { ok: false; conflict: true; current: StoredSimulation | null };
 
+/** Result of `purge`: gone (or already gone), or not done because the document is not, or no longer, the trashed one asked for. */
+export type PurgeResult = { ok: true } | { ok: false; conflict: true; current: StoredSimulation | null };
+
 export type PutDefaultsResult =
   { ok: true; rev: number } | { ok: false; conflict: true; current: StoredDefaults | null };
 
@@ -67,6 +70,12 @@ export interface StorageAdapter {
   /** Compare-and-swap on `rev` (baseRev 0 = creation). Persists inputs only. */
   putIfRev(id: string, baseRev: number, data: SimulationInput, now: string): Promise<PutResult>;
   softDelete(id: string, baseRev: number, now: string): Promise<PutResult>;
+  /**
+   * Deletes a simulation for good, with its history. Only a simulation that is in the trash and still at `baseRev` is
+   * deleted (a restored or edited one is reported as a conflict); one that is already gone counts as done. Nothing
+   * can bring it back, so callers confirm with the user first.
+   */
+  purge(id: string, baseRev: number): Promise<PurgeResult>;
   /** Trash contents (soft-deleted simulations). */
   listDeleted(): Promise<StoredSimulation[]>;
   restore(id: string, baseRev: number, now: string): Promise<PutResult>;

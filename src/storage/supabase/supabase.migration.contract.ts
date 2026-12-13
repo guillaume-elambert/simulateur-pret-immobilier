@@ -7,17 +7,19 @@ import { prepareDatabase } from './prepare';
 import { checksumOf, DOCS, MIGRATION_LIST, type Migration } from './schema';
 import { lit, psql } from './testkit';
 
+const SHIPPED = MIGRATION_LIST.map((m) => m.id);
+const N = MIGRATION_LIST.length;
 const BUMPED: DataFormat = { version: 2, upcasters: {} };
 
 /** A later layout: adds a column to an existing table. */
 export const M2: Migration = {
-  id: '002_test_label',
+  id: '902_test_label',
   description: 'test: docs.label',
   statements: [`alter table public.${DOCS} add column label text`],
 };
 /** And a new table. */
 export const M3: Migration = {
-  id: '003_test_devices',
+  id: '903_test_devices',
   description: 'test: a devices table',
   statements: [
     `create table public.sp_test_devices (id bigint generated always as identity primary key, label text)`,
@@ -25,7 +27,7 @@ export const M3: Migration = {
 };
 /** Its second statement fails: the first must be undone with it. */
 export const BROKEN: Migration = {
-  id: '002_test_broken',
+  id: '902_test_broken',
   description: 'test: creates a table, then fails',
   statements: [
     `create table public.sp_test_half (a text)`,
@@ -56,7 +58,7 @@ export function defineSupabaseMigrationTests(env: Env) {
     sql(`select id from private.migrations order by id`).trim().split('\n').filter(Boolean);
 
   function resetSchema() {
-    sql(`delete from private.migrations where id <> '${MIGRATION_LIST[0]!.id}';
+    sql(`delete from private.migrations where id not in (${SHIPPED.map((i) => `'${i}'`).join(', ')});
          drop table if exists public.sp_test_devices, public.sp_test_half;
          alter table public.${DOCS} drop column if exists label;
          update private.app_config set failures = 0 where id = 1;`);
@@ -130,8 +132,8 @@ export function defineSupabaseMigrationTests(env: Env) {
       expect(await adapterFor(MIGRATION_LIST).status()).toEqual({ state: 'ready' });
       expect(await adapterFor([...MIGRATION_LIST, M2]).status()).toEqual({
         state: 'needs_upgrade',
-        found: 1,
-        expected: 2,
+        found: N,
+        expected: N + 1,
       });
     });
 
@@ -140,24 +142,30 @@ export function defineSupabaseMigrationTests(env: Env) {
       const old = adapterFor(MIGRATION_LIST);
       await old.putIfRev(id, 0, sim(id), 'x');
       const r = await prep([...MIGRATION_LIST, M2, M3]);
-      expect(r).toEqual({ ok: true, url, from: 1, to: 3, applied: [M2.id, M3.id] });
+      expect(r).toEqual({ ok: true, url, from: N, to: N + 2, applied: [M2.id, M3.id] });
       expect(columns()).toContain('label');
       expect(exists('sp_test_devices')).toBe(true);
       expect((await old.get(id))?.data.name).toBe('Avant la mise à niveau');
       expect(await old.putIfRev(id, 1, { ...sim(id), name: 'Après' }, 'x')).toMatchObject({ ok: true });
-      expect(journal()).toEqual([MIGRATION_LIST[0]!.id, M2.id, M3.id].sort());
+      expect(journal()).toEqual([...SHIPPED, M2.id, M3.id].sort());
       expect(await adapterFor([...MIGRATION_LIST, M2, M3]).status()).toEqual({ state: 'ready' });
     });
 
     it('is idempotent: a second run applies nothing and changes nothing', async () => {
-      expect(await prep([...MIGRATION_LIST, M2, M3])).toEqual({ ok: true, url, from: 3, to: 3, applied: [] });
+      expect(await prep([...MIGRATION_LIST, M2, M3])).toEqual({
+        ok: true,
+        url,
+        from: N + 2,
+        to: N + 2,
+        applied: [],
+      });
     });
 
     it('makes a build that does not know the new layout stop: the database is "too recent" for it', async () => {
       expect(await adapterFor(MIGRATION_LIST).status()).toEqual({
         state: 'too_recent',
-        found: 3,
-        supported: 1,
+        found: N + 2,
+        supported: N,
       });
       expect(await prep(MIGRATION_LIST)).toMatchObject({ ok: false, problem: 'schema_too_recent' });
     });
@@ -187,7 +195,7 @@ export function defineSupabaseMigrationTests(env: Env) {
         migrations: [...MIGRATION_LIST, M2],
         format: BUMPED,
       });
-      expect(await newBuild.status()).toMatchObject({ state: 'needs_upgrade', found: 1, expected: 2 });
+      expect(await newBuild.status()).toMatchObject({ state: 'needs_upgrade', found: N, expected: N + 1 });
       // A wrong secret changes nothing; the right one upgrades.
       expect(await prep([...MIGRATION_LIST, M2], `${admin}x`)).toMatchObject({
         ok: false,
@@ -208,7 +216,7 @@ export function defineSupabaseMigrationTests(env: Env) {
       const rs = await Promise.all(Array.from({ length: 4 }, () => prep(list)));
       expect(rs.filter((r) => !r.ok)).toEqual([]);
       expect(rs.flatMap((r) => (r.ok ? r.applied : [])).sort()).toEqual([M2.id, M3.id]);
-      expect(journal()).toEqual([MIGRATION_LIST[0]!.id, M2.id, M3.id].sort());
+      expect(journal()).toEqual([...SHIPPED, M2.id, M3.id].sort());
       expect(await adapterFor(list).status()).toEqual({ state: 'ready' });
     });
 
@@ -217,7 +225,7 @@ export function defineSupabaseMigrationTests(env: Env) {
       const r = await prep([...MIGRATION_LIST, BROKEN]);
       expect(r).toMatchObject({ ok: false, problem: 'failed' });
       expect(exists('sp_test_half')).toBe(false);
-      expect(journal()).toEqual([MIGRATION_LIST[0]!.id]);
+      expect(journal()).toEqual(SHIPPED);
       expect(await adapterFor(MIGRATION_LIST).status()).toEqual({ state: 'ready' });
     });
 

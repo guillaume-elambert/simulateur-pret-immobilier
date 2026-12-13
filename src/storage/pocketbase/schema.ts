@@ -109,6 +109,25 @@ export const MIGRATION_LIST: readonly Migration[] = [
       ];
     },
   },
+  {
+    id: '002_purge',
+    description:
+      'delete rules: a trashed document can be deleted when the request names its revision (?rev=); its history can be deleted',
+    collections: (key) => {
+      const rule = accessRule(key);
+      return [
+        // The compare-and-swap of the purge: only a trashed document, only at the revision the caller read.
+        {
+          name: DOCS,
+          type: 'base',
+          fields: [],
+          indexes: [],
+          deleteRule: `${rule} && deleted = true && @request.query.rev = rev`,
+        },
+        { name: REVISIONS, type: 'base', fields: [], indexes: [], deleteRule: rule },
+      ];
+    },
+  },
 ];
 
 /**

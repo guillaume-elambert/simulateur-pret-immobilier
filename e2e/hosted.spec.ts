@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { browserStorageDump, cardNames, newSimulation, chooseEngine } from './helpers';
+import { MIGRATION_LIST } from '../src/storage/pocketbase/schema';
+import {
+  browserStorageDump,
+  cardNames,
+  chooseEngine,
+  deleteForever,
+  moveToTrash,
+  newSimulation,
+} from './helpers';
 import {
   CONNECTION_KEY,
   PB,
@@ -220,6 +228,7 @@ test.describe('hosted database (PocketBase)', () => {
     // The database predates the current layout: layout 0, and its journal does not know the first migration.
     await setSchemaVersion(0);
     await forgetMigration('001_init');
+    await forgetMigration('002_purge');
     expect(await schemaVersion()).toBe(0);
 
     const ctx = await browser.newContext({ locale: 'fr-FR' });
@@ -239,8 +248,8 @@ test.describe('hosted database (PocketBase)', () => {
     await page.getByLabel('Mot de passe administrateur').fill(PB.password);
     await page.getByRole('button', { name: 'Mettre la base à niveau' }).click();
     await expect(cardNames(page)).toHaveText(['Gardée pendant la mise à niveau']);
-    expect(await schemaVersion()).toBe(1);
-    expect(await journalIds()).toEqual(['001_init']);
+    expect(await schemaVersion()).toBe(MIGRATION_LIST.length);
+    expect(await journalIds()).toEqual(['001_init', '002_purge']);
     // The same key still opens the database, and the credentials were not kept anywhere in the browser.
     expect((await savedConnection(page))?.key).toBe(key);
     const dump = await browserStorageDump(page);
@@ -266,7 +275,7 @@ test.describe('hosted database (PocketBase)', () => {
     await page.getByRole('link', { name: 'Ouvrir Stockage' }).click();
     await expect(page.getByRole('heading', { name: /Où stocker/ })).toBeVisible();
     expect(await rawDocs(key)).toHaveLength(0);
-    await setSchemaVersion(1);
+    await setSchemaVersion(MIGRATION_LIST.length);
     await page.goto('/#/');
     await page.reload();
     await expect(page.getByRole('button', { name: 'Nouvelle simulation' })).toBeVisible();
@@ -315,6 +324,30 @@ test.describe('hosted database (PocketBase)', () => {
     await ctx.close();
   });
 
+  test('deletes from the trash for good, history included, and the other device sees it go', async ({
+    browser,
+  }) => {
+    const key = await freshDatabase();
+    const [a, b] = await Promise.all([
+      browser.newContext({ locale: 'fr-FR' }),
+      browser.newContext({ locale: 'fr-FR' }),
+    ]);
+    await Promise.all([connectContext(a, key), connectContext(b, key)]);
+    const [pa, pb] = [await a.newPage(), await b.newPage()];
+    const keep = await newSimulation(pa, 'Gardée', 100_000);
+    await newSimulation(pa, 'Jetée', 200_000);
+    await pa.getByLabel('Nom', { exact: true }).fill('Jetée et modifiée'); // more than one revision of history
+    await expect(pa.getByRole('status').filter({ hasText: 'Enregistré' })).toBeVisible();
+    await moveToTrash(pa, 'Jetée et modifiée');
+    await pb.goto('/#/trash');
+    await expect(pb.locator('.sim-card')).toHaveCount(1);
+    await deleteForever(pa, 'Jetée et modifiée');
+    await expect(pb.getByText('La corbeille est vide.')).toBeVisible({ timeout: 30_000 });
+    expect((await rawDocs(key)).map((d) => d.key)).toEqual([keep]);
+    await a.close();
+    await b.close();
+  });
+
   test('pairs a second device by link, then both use the same database', async ({ browser }) => {
     const key = await freshDatabase();
     const first = await browser.newContext({ locale: 'fr-FR' });
@@ -342,7 +375,7 @@ test.describe('hosted database (PocketBase)', () => {
 
   test.afterAll(async () => {
     if (hasPocketBase) {
-      await setSchemaVersion(1);
+      await setSchemaVersion(MIGRATION_LIST.length);
       await (
         await admin()
       )('GET', '/api/health');

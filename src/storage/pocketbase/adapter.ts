@@ -4,6 +4,7 @@ import { SharedDefaultsSchema, type SharedDefaults, type StoredDefaults } from '
 import type {
   ChangeEvent,
   PutDefaultsResult,
+  PurgeResult,
   PutResult,
   ReadIssue,
   RemoteStorageAdapter,
@@ -29,6 +30,8 @@ interface DocRecord {
 }
 
 const PAGE = 200;
+/** History entries removed per `/api/batch` request (PocketBase's default limit is 50). */
+const BATCH_DELETES = 25;
 const SAFE_KEY = /^[A-Za-z0-9_-]{1,100}$/;
 
 /**
@@ -248,6 +251,63 @@ export class PocketBaseAdapter implements RemoteStorageAdapter {
       deleted: true,
       deletedAt: now,
     });
+  }
+
+  /**
+   * Deletes the document, then its history. The delete rule (migration 002) only lets a trashed document go, and only
+   * when the request names its revision (`?rev=`): that is the compare-and-swap. The history is removed afterwards, only
+   * the entries seen before (a simulation re-created under the same id is not touched).
+   */
+  async purge(id: string, baseRev: number): Promise<PurgeResult> {
+    const cur = await this.fetchDoc(id);
+    if (!cur) return { ok: true };
+    if (cur.kind !== 'simulation' || cur.rev !== baseRev || !cur.deleted) {
+      return { ok: false, conflict: true, current: this.toStoredSafe(cur) };
+    }
+    const history: string[] = [];
+    const filter = encodeURIComponent(`docId="${id}"`);
+    for (let page = 1; ; page += 1) {
+      const r = await this.request<{ items: { id: string }[] }>(
+        'GET',
+        `/api/collections/${REVISIONS}/records?filter=${filter}&perPage=${PAGE}&page=${page}&skipTotal=1&fields=id`,
+      );
+      if (r.status !== 200) throw new PocketBaseError(r.status, detailOf(r.body));
+      history.push(...r.body.items.map((i) => i.id));
+      if (r.body.items.length < PAGE) break;
+    }
+    // Same arbiter as every write: a journal row for the next revision, in the same batch as the delete. A restore or an
+    // edit racing this one needs that very row, so exactly one of the two batches goes through. (The delete rule alone
+    // is not enough: PocketBase checks it and deletes in two steps.)
+    const del = await this.request<{ status: number; body: { id?: string } }[]>('POST', '/api/batch', {
+      requests: [
+        {
+          method: 'POST',
+          url: `/api/collections/${REVISIONS}/records`,
+          body: { docId: id, rev: baseRev + 1, data: null },
+        },
+        { method: 'DELETE', url: `/api/collections/${DOCS}/records/${cur.id}?rev=${baseRev}` },
+      ],
+    });
+    this.recordIds.delete(id);
+    if (del.status !== 200) {
+      const after = await this.fetchDoc(id);
+      if (!after) return { ok: true };
+      if (after.rev !== baseRev || !after.deleted) {
+        return { ok: false, conflict: true, current: this.toStoredSafe(after) };
+      }
+      throw new PocketBaseError(del.status, detailOf(del.body));
+    }
+    const marker = Array.isArray(del.body) ? del.body[0]?.body.id : undefined;
+    if (marker) history.push(marker); // it served its purpose: nothing may stay behind that could block a later simulation of the same id
+    this.issues.delete(id);
+    for (let i = 0; i < history.length; i += BATCH_DELETES) {
+      const requests = history
+        .slice(i, i + BATCH_DELETES)
+        .map((rid) => ({ method: 'DELETE', url: `/api/collections/${REVISIONS}/records/${rid}` }));
+      const r = await this.request('POST', '/api/batch', { requests });
+      if (r.status !== 200) throw new PocketBaseError(r.status, detailOf(r.body));
+    }
+    return { ok: true };
   }
 
   async restore(id: string, baseRev: number, now: string): Promise<PutResult> {

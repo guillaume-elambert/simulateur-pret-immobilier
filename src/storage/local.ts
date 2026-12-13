@@ -5,6 +5,7 @@ import { SimulationInputSchema, type SimulationInput, type StoredSimulation } fr
 import type {
   ChangeEvent,
   PutDefaultsResult,
+  PurgeResult,
   PutResult,
   ReadIssue,
   StorageAdapter,
@@ -220,6 +221,25 @@ export class LocalAdapter implements StorageAdapter {
 
   restore(id: string, baseRev: number, now: string) {
     return this.setTrashed(id, baseRev, now, false);
+  }
+
+  async purge(id: string, baseRev: number): Promise<PurgeResult> {
+    const db = await this.db;
+    const tx = db.transaction('simulations', 'readwrite');
+    const raw = (await tx.store.get(id)) as StoredSimulation | undefined;
+    if (!raw) {
+      await tx.done;
+      return { ok: true };
+    }
+    if (raw.rev !== baseRev || !raw.deletedAt) {
+      await tx.done;
+      return { ok: false, conflict: true, current: this.decodeOrNull(raw) };
+    }
+    await tx.store.delete(id);
+    await tx.done;
+    this.issues.delete(id);
+    this.announce(id, baseRev + 1);
+    return { ok: true };
   }
 
   private decodeDefaults(rec: DefaultsRecord | undefined): StoredDefaults | null {

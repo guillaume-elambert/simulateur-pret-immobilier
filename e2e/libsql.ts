@@ -46,6 +46,12 @@ export async function seedRawDoc(row: { id: string; dataVersion: number; data: u
   );
 }
 
+/** How many journal rows (history) the database still holds for a document: none once it is deleted for good. */
+export async function historyRows(id: string): Promise<number> {
+  const r = await sql(`SELECT COUNT(*) AS n FROM ${REVISIONS} WHERE doc_id = ? AND rev > 0`, [id]);
+  return Number(r.rows[0]?.n);
+}
+
 export async function journalIds(): Promise<string[]> {
   const r = await sql(`SELECT migration_id FROM ${MIGRATIONS} ORDER BY migration_id`);
   return r.rows.map((x) => String(x.migration_id));

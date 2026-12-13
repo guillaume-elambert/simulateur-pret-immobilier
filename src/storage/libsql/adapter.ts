@@ -4,6 +4,7 @@ import { SharedDefaultsSchema, type SharedDefaults, type StoredDefaults } from '
 import type {
   ChangeEvent,
   PutDefaultsResult,
+  PurgeResult,
   PutResult,
   ReadIssue,
   RemoteStorageAdapter,
@@ -280,6 +281,44 @@ export class LibsqlAdapter implements RemoteStorageAdapter {
       return { ok: false, conflict: true, current: cur ? this.toStoredSafe(cur) : null };
     }
     return this.putSimulation(id, baseRev, this.mustRead(cur).data, now, { deleted: false, deletedAt: '' });
+  }
+
+  /**
+   * Deletes the document and its history in ONE transaction (the delete decides: nothing else happens if the document
+   * is no longer the trashed one at `baseRev`). A tombstone journal row (revision 0, no content) is what makes the
+   * change reach the other devices' feed, since the rows that carried it are gone; revision numbers start at 1, so a
+   * later simulation with the same id is not in its way.
+   */
+  async purge(id: string, baseRev: number): Promise<PurgeResult> {
+    const cur = await this.fetchDoc(id);
+    if (!cur) return { ok: true };
+    if (cur.kind !== 'simulation' || cur.rev !== baseRev || !cur.deleted) {
+      return { ok: false, conflict: true, current: this.toStoredSafe(cur) };
+    }
+    const out = await transaction(this.conn, [
+      {
+        sql: `DELETE FROM ${DOCS} WHERE key = ? AND rev = ? AND deleted = 1 AND kind = 'simulation'`,
+        args: [id, baseRev],
+      },
+      {
+        sql: `INSERT OR REPLACE INTO ${REVISIONS} (doc_id, rev, data) SELECT ?, 0, 'null' WHERE changes() = 1`,
+        args: [id],
+      },
+      {
+        sql: `DELETE FROM ${REVISIONS} WHERE doc_id = ? AND rev <> 0 AND NOT EXISTS (SELECT 1 FROM ${DOCS} WHERE key = ?)`,
+        args: [id, id],
+      },
+    ]);
+    if (out.committed && out.results[0]?.changes === 1) {
+      this.issues.delete(id);
+      return { ok: true };
+    }
+    const after = await this.fetchDoc(id);
+    if (!after) return { ok: true };
+    if (after.rev !== baseRev || !after.deleted) {
+      return { ok: false, conflict: true, current: this.toStoredSafe(after) };
+    }
+    throw new LibsqlError(200, out.error?.message ?? 'delete refused', out.error?.code);
   }
 
   private toDefaults(rec: DocRecord): StoredDefaults | null {

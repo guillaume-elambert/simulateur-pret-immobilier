@@ -142,6 +142,50 @@ export function defineContract(
       expect(await ids(a)).toContain(id);
     });
 
+    it('deletes a trashed simulation for good, and does so only once', async () => {
+      const a = await make();
+      const id = uuid();
+      await a.putIfRev(id, 0, sim(id), 'x');
+      await a.putIfRev(id, 1, sim(id, { name: 'Deuxième' }), 'x');
+      expect(await a.softDelete(id, 2, 'y')).toEqual({ ok: true, rev: 3 });
+      expect(await a.purge(id, 3)).toEqual({ ok: true });
+      expect(await a.get(id)).toBeNull();
+      expect((await a.listDeleted()).map((s) => s.id)).not.toContain(id);
+      expect(await ids(a)).not.toContain(id);
+      expect(await a.purge(id, 3)).toEqual({ ok: true }); // already gone: done
+      // The id is free again, and starts over like any new simulation.
+      expect(await a.putIfRev(id, 0, sim(id, { name: 'Nouvelle' }), 'z')).toEqual({ ok: true, rev: 1 });
+      expect(await a.putIfRev(id, 1, sim(id, { name: 'Encore' }), 'z')).toEqual({ ok: true, rev: 2 });
+      expect((await a.get(id))?.data.name).toBe('Encore');
+    });
+
+    it('never deletes a simulation that is not in the trash, or has moved since it was read', async () => {
+      const a = await make();
+      const id = uuid();
+      await a.putIfRev(id, 0, sim(id), 'x');
+      expect(await a.purge(id, 1)).toMatchObject({ ok: false, conflict: true, current: { id, rev: 1 } });
+      expect((await a.get(id))?.rev).toBe(1);
+      await a.softDelete(id, 1, 'y');
+      expect(await a.purge(id, 1)).toMatchObject({ ok: false, conflict: true }); // stale revision
+      expect(await a.restore(id, 2, 'z')).toEqual({ ok: true, rev: 3 });
+      expect(await a.purge(id, 2)).toMatchObject({ ok: false, conflict: true }); // it was restored meanwhile
+      expect(await a.purge(id, 3)).toMatchObject({ ok: false, conflict: true }); // and is live again
+      expect((await a.get(id))?.rev).toBe(3);
+    });
+
+    it('lets exactly one of a purge and a restore of the same trashed simulation win', async () => {
+      const a = await make();
+      const b = await make();
+      for (let round = 0; round < 5; round += 1) {
+        const id = uuid();
+        await a.putIfRev(id, 0, sim(id), 'x');
+        await a.softDelete(id, 1, 'y');
+        const [p, r] = await Promise.all([a.purge(id, 2), b.restore(id, 2, 'z')]);
+        expect(Number(p.ok) + Number(r.ok)).toBe(1);
+        expect(await a.get(id)).toEqual(p.ok ? null : expect.objectContaining({ rev: 3 }));
+      }
+    });
+
     it('stores common values with compare-and-swap and rejects project data', async () => {
       const a = await fresh();
       expect(await a.getDefaults()).toBeNull();

@@ -52,8 +52,7 @@ export function defineLibsqlMigrationTests(env: Env) {
   const sql = (s: string, args: (string | number | null)[] = []) => execute(conn, { sql: s, args });
   const names = async (q: string) => (await sql(q)).rows.map((r) => String(r.name));
   const columns = () => names(`SELECT name FROM pragma_table_info('${DOCS}')`);
-  const objects = () =>
-    names(`SELECT name FROM sqlite_master WHERE name LIKE '%sp\\_%' ESCAPE '\\'`);
+  const objects = () => names(`SELECT name FROM sqlite_master WHERE name LIKE '%sp\\_%' ESCAPE '\\'`);
   const journalIds = async () => [...((await readJournal(conn)) ?? new Map()).keys()].sort();
 
   /** Back to the layout the app ships: no test migration in the journal, no test column, index or table. */

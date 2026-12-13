@@ -16,7 +16,7 @@ const TEST_INDEX = `idx_${DOCS}_kind_deleted`;
 
 /** A later layout: adds a field and an index to an existing collection (rules left as they are). */
 export const M2: Migration = {
-  id: '002_test_label',
+  id: '902_test_label',
   description: 'test: docs.label (text) + index on (kind, deleted)',
   collections: () => [
     {
@@ -29,7 +29,7 @@ export const M2: Migration = {
 };
 /** And a new collection guarded by the same key. */
 export const M3: Migration = {
-  id: '003_test_devices',
+  id: '903_test_devices',
   description: 'test: a devices collection',
   collections: (key) => [
     {
@@ -43,6 +43,9 @@ export const M3: Migration = {
     },
   ],
 };
+
+const SHIPPED = MIGRATION_LIST.map((m) => m.id);
+const N = MIGRATION_LIST.length;
 
 interface Env {
   url: string;
@@ -193,8 +196,8 @@ export function definePocketBaseMigrationTests(env: Env) {
       expect(await adapterFor(MIGRATION_LIST).status()).toEqual({ state: 'ready' });
       expect(await adapterFor([...MIGRATION_LIST, M2]).status()).toEqual({
         state: 'needs_upgrade',
-        found: 1,
-        expected: 2,
+        found: N,
+        expected: N + 1,
       });
     });
 
@@ -205,7 +208,7 @@ export function definePocketBaseMigrationTests(env: Env) {
       const before = (await collection(DOCS)).body as { listRule: string; updateRule: string };
 
       const r = await upgradeSchema(url, key, email, password, NOW, [...MIGRATION_LIST, M2, M3]);
-      expect(r).toEqual({ ok: true, from: 1, to: 3, applied: [M2.id, M3.id] });
+      expect(r).toEqual({ ok: true, from: N, to: N + 2, applied: [M2.id, M3.id] });
 
       const docs = (await collection(DOCS)).body as {
         fields: { name: string }[];
@@ -230,20 +233,20 @@ export function definePocketBaseMigrationTests(env: Env) {
       expect(made.status).toBe(200);
       const sendAdmin = await admin();
       const journal = await readJournal(sendAdmin);
-      expect([...journal.keys()]).toEqual(expect.arrayContaining([MIGRATION_LIST[0]!.id, M2.id, M3.id]));
+      expect([...journal.keys()]).toEqual(expect.arrayContaining([...SHIPPED, M2.id, M3.id]));
       expect(await adapterFor([...MIGRATION_LIST, M2, M3]).status()).toEqual({ state: 'ready' });
     });
 
     it('is idempotent: a second run applies nothing and changes nothing', async () => {
       const again = await upgradeSchema(url, key, email, password, NOW, [...MIGRATION_LIST, M2, M3]);
-      expect(again).toEqual({ ok: true, from: 3, to: 3, applied: [] });
+      expect(again).toEqual({ ok: true, from: N + 2, to: N + 2, applied: [] });
     });
 
     it('makes a build that does not know the new layout stop (never write): the database is "too recent" for it', async () => {
       expect(await adapterFor(MIGRATION_LIST).status()).toEqual({
         state: 'too_recent',
-        found: 3,
-        supported: 1,
+        found: N + 2,
+        supported: N,
       });
       const refused = await upgradeSchema(url, key, email, password, NOW, MIGRATION_LIST);
       expect(refused).toMatchObject({ ok: false, problem: 'schema_too_recent' });
@@ -265,8 +268,8 @@ export function definePocketBaseMigrationTests(env: Env) {
       const oldBuild = adapterFor(MIGRATION_LIST, k);
       await oldBuild.putIfRev(id, 0, sim(id), NOW);
       // 2. The new build (layout 2, data format 3) starts: it sees that the database needs the administrator.
-      const newBuild = new PocketBaseAdapter(url, k, { schemaVersion: 2, format: BUMPED });
-      expect(await newBuild.status()).toMatchObject({ state: 'needs_upgrade', found: 1, expected: 2 });
+      const newBuild = new PocketBaseAdapter(url, k, { schemaVersion: N + 1, format: BUMPED });
+      expect(await newBuild.status()).toMatchObject({ state: 'needs_upgrade', found: N, expected: N + 1 });
       // 3. A wrong password changes nothing; the right one upgrades.
       expect(await upgradeSchema(url, k, email, `${password}x`, NOW, [...MIGRATION_LIST, M2])).toMatchObject({
         ok: false,
@@ -296,7 +299,7 @@ export function definePocketBaseMigrationTests(env: Env) {
         await admin()
       )<{ items: { migrationId: string }[] }>('GET', `/api/collections/${MIGRATIONS}/records?perPage=200`);
       const ids = journal.body.items.map((i) => i.migrationId).sort();
-      expect(ids).toEqual([MIGRATION_LIST[0]!.id, M2.id, M3.id].sort());
+      expect(ids).toEqual([...SHIPPED, M2.id, M3.id].sort());
       expect(await adapterFor(list, k).status()).toEqual({ state: 'ready' });
     });
 

@@ -125,3 +125,23 @@ export async function chooseEngine(page: Page, engine: 'PocketBase' | 'libSQL / 
   await page.goto('/#/storage');
   await page.getByRole('radio', { name: new RegExp(engine) }).click();
 }
+
+/** Home page: moves the simulation called `name` to the trash. */
+export async function moveToTrash(page: Page, name: string) {
+  await page.goto('/#/');
+  const card = page.locator('.sim-card').filter({ hasText: name });
+  await card.locator('summary[aria-label="Actions"]').click();
+  await card.getByRole('button', { name: 'Mettre à la corbeille' }).click();
+  await expect(card).toHaveCount(0);
+}
+
+/** Trash page: deletes the simulation called `name` for good, after confirming. */
+export async function deleteForever(page: Page, name: string) {
+  await page.goto('/#/trash');
+  const card = page.locator('.sim-card').filter({ hasText: name });
+  await card.getByRole('button', { name: 'Supprimer définitivement' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText(name);
+  await dialog.getByRole('button', { name: 'Supprimer définitivement' }).click();
+  await expect(card).toHaveCount(0);
+}

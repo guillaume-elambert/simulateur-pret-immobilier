@@ -89,6 +89,11 @@ export class Mirror implements DraftStore {
     await tx.done;
   }
 
+  /** Forgets one simulation (deleted for good). */
+  async deleteSim(id: string) {
+    await (await this.db).delete('sims', id);
+  }
+
   async getSim(id: string) {
     const row = ((await (await this.db).get('sims', id)) as StoredSimulation | undefined) ?? null;
     return row ? this.decode(row) : null;

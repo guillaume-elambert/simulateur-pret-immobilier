@@ -3,6 +3,7 @@ import type { SharedDefaults } from '../domain/defaults';
 import type {
   ChangeEvent,
   PutDefaultsResult,
+  PurgeResult,
   PutResult,
   ReadIssue,
   StorageAdapter,
@@ -201,6 +202,15 @@ export class CachedAdapter implements StorageAdapter {
   async restore(id: string, baseRev: number, now: string): Promise<PutResult> {
     const r = await this.write(() => this.remote.restore(id, baseRev, now));
     if (r.ok) await this.remember(id);
+    return r;
+  }
+
+  async purge(id: string, baseRev: number): Promise<PurgeResult> {
+    const r = await this.write(() => this.remote.purge(id, baseRev));
+    if (r.ok) {
+      await this.mirror.deleteSim(id).catch(() => undefined);
+      await this.mirror.delete(id).catch(() => undefined); // an edit kept for it has nowhere to go any more
+    } else if (r.current) await this.mirror.putSims([r.current]).catch(() => undefined);
     return r;
   }
 

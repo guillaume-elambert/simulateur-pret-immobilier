@@ -468,7 +468,18 @@
     "title": "Corbeille",
     "empty": "La corbeille est vide.",
     "restore": "Restaurer",
-    "deletedOn": "Supprimée le {{date}}"
+    "deletedOn": "Supprimée le {{date}}",
+    "keepNote": "Les simulations restent dans la corbeille tant que vous ne les supprimez pas définitivement.",
+    "deleteForever": "Supprimer définitivement",
+    "emptyAction": "Vider la corbeille",
+    "confirmTitle": "Supprimer définitivement ?",
+    "confirmOne": "« {{name}} » sera supprimée avec tout son historique.",
+    "confirmAll_one": "La simulation de la corbeille sera supprimée avec tout son historique.",
+    "confirmAll_other": "Les {{count}} simulations de la corbeille seront supprimées avec tout leur historique.",
+    "confirmWarning": "Cette action est irréversible : rien ne permettra de les retrouver, sur aucun de vos appareils.",
+    "purgeMoved_one": "Une simulation n'a pas été supprimée : elle a été modifiée ou restaurée entre-temps.",
+    "purgeMoved_other": "{{count}} simulations n'ont pas été supprimées : elles ont été modifiées ou restaurées entre-temps.",
+    "purgeFailed": "La suppression a échoué (la base ne répond pas ou refuse l'opération). Ce qui a été supprimé avant l'échec l'est définitivement ; réessayez pour le reste."
   },
   "compare": {
     "title": "Comparaison",

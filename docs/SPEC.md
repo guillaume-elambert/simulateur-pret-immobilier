@@ -149,7 +149,7 @@ Vérifier empiriquement en M0, pour chaque moteur : CORS, **DDL possible depuis 
 - **Écriture conditionnelle** sur `rev` (compare-and-swap atomique). Pour un moteur sans CAS natif, proposer une alternative (par exemple table de révisions avec index UNIQUE).
 - Temps réel natif quand le moteur l'offre (SSE, Realtime), sinon **polling** léger (seulement onglet visible, curseur de changement peu coûteux). `BroadcastChannel` entre onglets du même navigateur.
 - UX : bandeau discret « Modifiée par {appareil} — voir / appliquer ». Si l'utilisateur est en train de saisir, les champs qu'il n'a pas touchés se mettent à jour et sont surlignés. Les champs modifiés des deux côtés ouvrent un **dialogue de conflit** (base / ma version / leur version, choix par champ). Fusion à trois voies par champ. Conflit suppression/modification géré (restaurer ou abandonner).
-- Suppression douce avec corbeille. Sauvegarde automatique avec debounce. File d'attente hors-ligne avec reprise et backoff.
+- Suppression douce avec corbeille (les simulations y restent jusqu'à suppression définitive, ADR-032). Sauvegarde automatique avec debounce. File d'attente hors-ligne avec reprise et backoff.
 - Appareils identifiés par un id aléatoire et un libellé libre (« Téléphone de Claire »).
 
 ### 7.6 Identifiants, sécurité, appairage
@@ -168,7 +168,7 @@ Fournir en documentation un guide d'hébergement maison par moteur (par exemple 
 - Éditeur : formulaire par sections avec résumé collant « en un coup d'œil » (coût du projet, aides, reste à financer, mensualité de référence). Champs conditionnels (ex. travaux seulement pour un bien existant). Aide contextuelle (infobulles sourcées).
 - **Tableau des durées** (10/15/20/25/27) + graphiques : coût total empilé (capital/intérêts/assurance/frais), mensualité et taux d'endettement par durée avec seuil, répartition du plan de financement (emplois/ressources), cascade « prix → aides → reste à financer », amortissement. Mode de présentation (tableau, cartes, graphiques) **choisi par l'utilisateur** et mémorisé.
 - **Comparaison** côte à côte de 2 à 4 simulations (liste et vue comparative), écarts surlignés, classement selon critère (coût du projet, reste à charge, mensualité, coût total du crédit, coût global avec charges). Action « dupliquer en variante neuf/ancien » pour comparer rapidement.
-- Gestion complète : créer, dupliquer, renommer, modifier, supprimer (corbeille), restaurer.
+- Gestion complète : créer, dupliquer, renommer, modifier, supprimer (corbeille), restaurer, **supprimer définitivement** (une simulation de la corbeille, ou toute la corbeille ; confirmation obligatoire ; irréversible, historique de la base compris : ADR-032).
 - Accessibilité WCAG AA, clavier, contraste dans les deux thèmes, couleurs de graphiques accessibles aux daltoniens. Responsive mobile-first.
 - FR + EN (`i18next` ou équivalent), formats de nombre/monnaie/date localisés.
 

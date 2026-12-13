@@ -51,7 +51,7 @@ export function Badge({
 }
 
 type ButtonProps = {
-  variant?: 'primary' | 'secondary' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   icon?: IconName;
   href?: string;
   block?: boolean;

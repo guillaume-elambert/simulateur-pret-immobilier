@@ -28,6 +28,7 @@ class Flaky implements StorageAdapter {
   putIfRev: StorageAdapter['putIfRev'] = (...a) => this.guard(() => this.inner.putIfRev(...a));
   softDelete: StorageAdapter['softDelete'] = (...a) => this.guard(() => this.inner.softDelete(...a));
   restore: StorageAdapter['restore'] = (...a) => this.guard(() => this.inner.restore(...a));
+  purge: StorageAdapter['purge'] = (...a) => this.guard(() => this.inner.purge(...a));
   putDefaultsIfRev: StorageAdapter['putDefaultsIfRev'] = (...a) =>
     this.guard(() => this.inner.putDefaultsIfRev(...a));
 }
@@ -118,6 +119,23 @@ export function defineOfflineScenarios(label: string, make: () => Promise<Storag
       await d.cached.check();
       expect(d.cached.isOffline).toBe(false);
       expect(heard).toContainEqual({ id: '*', rev: 0 });
+    });
+
+    it('refuses to delete for good while the database is out of reach, then forgets the copy when it does', async () => {
+      const store = await make();
+      const id = crypto.randomUUID();
+      await store.putIfRev(id, 0, base(id), 'x');
+      await store.softDelete(id, 1, 'y');
+      const d = await device();
+      expect((await d.cached.listDeleted()).map((s) => s.id)).toContain(id);
+      d.link.down = true;
+      await expect(d.cached.purge(id, 2)).rejects.toBeInstanceOf(NetworkError);
+      expect((await d.cached.listDeleted()).map((s) => s.id)).toContain(id); // still shown, from the copy
+      d.link.down = false;
+      await d.cached.check();
+      expect(await d.cached.purge(id, 2)).toEqual({ ok: true });
+      expect(await d.mirror.getSim(id)).toBeNull();
+      expect(await store.get(id)).toBeNull();
     });
 
     it('keeps an offline edit as a draft and sends it when the database is back', async () => {
