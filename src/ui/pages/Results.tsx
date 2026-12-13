@@ -23,7 +23,7 @@ import { SECTION_IDS } from '../results/scroll';
 import { useSession } from '../useSession';
 import { SessionNotices } from '../SessionNotices';
 import { toCsv, toMarkdown, reportFileName } from '../../exports/report';
-import { dayStamp, downloadText } from '../files';
+import { dayStamp, downloadBytes, downloadText } from '../files';
 import { buildReport } from '../results/report';
 import { LazyShareDialog } from '../ShareDialog.lazy';
 import { autoInput } from '../summary';
@@ -58,6 +58,8 @@ import {
   DataTable,
   Note,
 } from '../kit';
+
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 const altKey = (a: Option) =>
   JSON.stringify([a.loanIds, a.aids, a.sim.pelYears ?? null, a.sim.alYears ?? null, a.row.creditCost]);
@@ -310,6 +312,23 @@ export function Results({ id }: { id: string }) {
       );
     } else downloadText(name, toMarkdown(report()), 'text/markdown');
   };
+  // Binary formats are built on demand: their writers are not part of the first load.
+  const exportBinary = async (kind: 'xlsx' | 'pdf') => {
+    try {
+      const now = new Date().toISOString();
+      const name = reportFileName(data.name, dayStamp(now), kind);
+      if (kind === 'xlsx') {
+        const { buildXlsx } = await import('../../exports/xlsx');
+        downloadBytes(name, buildXlsx(report(), t('report.infoSheet')), XLSX_MIME);
+      } else {
+        const { buildPdf } = await import('../../exports/pdf');
+        const lang = i18n.language.startsWith('fr') ? 'fr' : 'en';
+        downloadBytes(name, buildPdf(report(), { lang, created: now }), 'application/pdf');
+      }
+    } catch {
+      setCopyMsg(t('report.exportFailed'));
+    }
+  };
   const copyMarkdown = () =>
     navigator.clipboard.writeText(toMarkdown(report())).then(
       () => setCopyMsg(t('report.copied')),
@@ -332,6 +351,8 @@ export function Results({ id }: { id: string }) {
               items={[
                 { label: t('report.csv'), onClick: () => exportFile('csv') },
                 { label: t('report.markdown'), onClick: () => exportFile('md') },
+                { label: t('report.xlsx'), onClick: () => void exportBinary('xlsx') },
+                { label: t('report.pdf'), onClick: () => void exportBinary('pdf') },
                 { label: t('report.copyMarkdown'), onClick: () => void copyMarkdown() },
               ]}
             />

@@ -728,7 +728,11 @@
     "markdown": "Download as Markdown",
     "copyMarkdown": "Copy as Markdown",
     "copied": "Summary copied to the clipboard.",
-    "copyFailed": "Copy failed: download the Markdown file instead."
+    "copyFailed": "Copy failed: download the Markdown file instead.",
+    "xlsx": "Download as Excel (.xlsx)",
+    "pdf": "Download as PDF",
+    "infoSheet": "Info",
+    "exportFailed": "Export failed: try again, or download the CSV."
   },
   "share": {
     "title": "Share “{{name}}”",

@@ -1,6 +1,15 @@
 /** Saves `text` as a file in the browser (no server involved). */
 export function downloadText(filename: string, text: string, mime = 'application/json'): void {
-  const url = URL.createObjectURL(new Blob([text], { type: `${mime};charset=utf-8` }));
+  save(filename, new Blob([text], { type: `${mime};charset=utf-8` }));
+}
+
+/** Saves bytes (a spreadsheet, a PDF) as a file in the browser. */
+export function downloadBytes(filename: string, bytes: Uint8Array, mime: string): void {
+  save(filename, new Blob([bytes.slice()], { type: mime }));
+}
+
+function save(filename: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;

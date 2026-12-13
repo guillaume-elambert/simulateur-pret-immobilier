@@ -6,8 +6,10 @@
 export interface Cell {
   /** Text shown in Markdown (already formatted for the language). */
   text: string;
-  /** Raw number for CSV (euros or percent, not cents); absent for text cells. */
+  /** Raw number for CSV and spreadsheets (euros or percent, not cents); absent for text cells. */
   value?: number | null;
+  /** What the number is, so that a spreadsheet can format it: euros, percent (3.95 means 3.95 %) or a plain number. */
+  kind?: 'money' | 'percent' | 'number';
 }
 export interface Section {
   title: string;
@@ -23,8 +25,10 @@ export interface Report {
   sections: Section[];
 }
 
-export const cell = (text: string, value?: number | null): Cell =>
-  value === undefined ? { text } : { text, value };
+export const cell = (text: string, value?: number | null, kind?: Cell['kind']): Cell => {
+  if (value === undefined) return { text };
+  return kind === undefined ? { text, value } : { text, value, kind };
+};
 
 /** A Markdown table cell: pipes escaped, line breaks flattened. */
 const mdCell = (s: string) => s.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');

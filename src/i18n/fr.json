@@ -728,7 +728,11 @@
     "markdown": "Télécharger en Markdown",
     "copyMarkdown": "Copier en Markdown",
     "copied": "Résumé copié dans le presse-papiers.",
-    "copyFailed": "Copie impossible : téléchargez le fichier Markdown."
+    "copyFailed": "Copie impossible : téléchargez le fichier Markdown.",
+    "xlsx": "Télécharger en Excel (.xlsx)",
+    "pdf": "Télécharger en PDF",
+    "infoSheet": "Informations",
+    "exportFailed": "Export impossible : réessayez, ou téléchargez le CSV."
   },
   "share": {
     "title": "Partager « {{name}} »",

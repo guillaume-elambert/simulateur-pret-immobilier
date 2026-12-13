@@ -26,9 +26,9 @@ export function buildReport(a: ReportArgs): Report {
     maximumFractionDigits: 0,
   });
   const pctFmt = new Intl.NumberFormat(a.language, { maximumFractionDigits: 2 });
-  const money = (v: number): Cell => cell(eurFmt.format(v / 100), v / 100);
+  const money = (v: number): Cell => cell(eurFmt.format(v / 100), v / 100, 'money');
   const percent = (v: number | null): Cell =>
-    v === null ? cell(t('tbc'), null) : cell(`${pctFmt.format(v)} %`, v);
+    v === null ? cell(t('tbc'), null) : cell(`${pctFmt.format(v)} %`, v, 'percent');
 
   const project: Cell[][] = [
     [cell(t('results.project')), money(c.plan.projectCost)],
@@ -39,7 +39,7 @@ export function buildReport(a: ReportArgs): Report {
   if (c.plan.surplus > 0) project.push([cell(t('results.surplus')), money(c.plan.surplus)]);
 
   const durations = a.rows.map((r): Cell[] => [
-    cell(t('chart.years', { n: r.years }), r.years),
+    cell(t('chart.years', { n: r.years }), r.years, 'number'),
     cell(a.aidsLine(r.aids)),
     money(r.monthlyWithoutInsurance),
     money(r.peakMonthlyWithInsurance + r.postWorksMonthly),
