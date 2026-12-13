@@ -41,3 +41,7 @@ Premier moteur distant livré (`src/storage/pocketbase/`), validé par le **cont
 - **Utilisation** : connexion (adresse + clé, sans identifiant d'administration) enregistrée dans ce navigateur seulement ; assistant Stockage ; copie sans doublon local → base et base → local (`copyAll`).
 - **Pas encore fait** (M5) : temps réel SSE (`capabilities.realtime` reste `false`), miroir local + file d'attente hors ligne, fusion à trois voies et dialogue de conflit, appairage par lien/QR, lecture seule sur schéma trop récent, rotation de clé sans passer par la préparation. Tant que ce n'est pas fait, l'application travaille en ligne et un conflit est signalé sans fusion.
 - Job CI `contract-pocketbase` ajouté (binaire Linux vérifié contre `checksums.txt` de la release) : **non exécuté à ce jour**, à confirmer au premier push.
+
+## Avancement : migrations et état réel des moteurs (2026-12-13)
+- **PocketBase** : `provision` (première préparation, remplace la clé) et `upgradeSchema` (mise à niveau d'une base existante, **garde la clé**, n'applique que les migrations manquantes) partagent `migrate.ts` (journal, empreintes, application convergente). L'application détecte seule une base plus ancienne et demande le compte administrateur une fois (ADR-031).
+- **libSQL/Turso et Supabase : non implémentés.** Ils restent des cartes désactivées de l'assistant ; le tableau ci-dessus est un plan, pas un état. Leur gestion des migrations n'a donc pas été vérifiée.

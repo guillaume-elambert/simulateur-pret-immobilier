@@ -1,4 +1,5 @@
 import type { SharedDefaults, StoredDefaults } from '../domain/defaults';
+import type { ReadFailure } from '../domain/format';
 import type { SimulationInput, StoredSimulation } from '../domain/simulation';
 
 export type PutResult =
@@ -13,7 +14,53 @@ export interface ChangeEvent {
   rev: number;
 }
 
+/** A stored document this app version cannot show: written by a newer version, or not valid for its format. */
+export interface ReadIssue {
+  /** Document id (`defaults` for the common values). */
+  id: string;
+  reason: ReadFailure;
+  trashed: boolean;
+}
+
+/**
+ * Whether the store's layout is what this build expects (SPEC §7.3). Checked once at start-up, before any page reads:
+ * - `ready`: layout and format match (a local database is upgraded by simply opening it).
+ * - `needs_upgrade`: the layout is older than this build expects (`found` < `expected`); hosted databases need the
+ *   administrator once, because the app only holds an access key (CLAUDE.md rule 8).
+ * - `too_recent`: a newer build prepared this store; this one must not write to it (reload the app).
+ * - `blocked`: another tab runs an older build and holds the local database; it must be closed for the upgrade.
+ * - `invalid`: the connection works but is not usable (wrong key, tables missing).
+ * - `failed`: the local database could not be opened or upgraded (the upgrade was rolled back, or the browser refuses
+ *   IndexedDB: private mode, storage disabled).
+ * - `unreachable`: no answer from the hosted database (the app then works from its local copy).
+ */
+export type StoreStatus =
+  | { state: 'ready' }
+  | { state: 'needs_upgrade'; found: number; expected: number }
+  | { state: 'too_recent'; found: number | null; supported: number }
+  | { state: 'blocked' }
+  | { state: 'invalid'; problem: 'bad_key' | 'schema_missing' }
+  | { state: 'failed'; reason: 'migration' | 'unavailable' }
+  | { state: 'unreachable' };
+
+/** Result of rewriting stored documents to the current data format. */
+export interface UpgradeReport {
+  upgraded: number;
+  /** Documents that could not be upgraded (invalid for their format): left untouched. */
+  failed: number;
+}
+
 export interface StorageAdapter {
+  /** See `StoreStatus`. Never throws: a store that cannot be reached reports `unreachable`. */
+  status(): Promise<StoreStatus>;
+  /**
+   * Rewrites every document stored in an older data format to the current one (SPEC §7.3, `dataVersion` + upcasters),
+   * keeping its trash state and `updatedAt`. Idempotent; documents of a newer format or invalid ones are not touched.
+   * Reading already upgrades on the fly, so this only makes the store itself catch up.
+   */
+  upgradeData(): Promise<UpgradeReport>;
+  /** Documents the last reads could not show (not an error: the rest of the store works). */
+  readIssues(): readonly ReadIssue[];
   readonly capabilities: { autoMigrate: boolean; realtime: boolean; atomicCas: boolean };
   list(): Promise<StoredSimulation[]>;
   get(id: string): Promise<StoredSimulation | null>;

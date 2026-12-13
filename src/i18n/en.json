@@ -79,7 +79,14 @@
     "importErr_too_recent": "This file comes from a newer version of the simulator: reload the app and try again.",
     "importDismiss": "Dismiss",
     "offline": "Offline: you are seeing the copy kept on this device. You can open and edit a simulation; creating, importing, duplicating, renaming or deleting needs the database.",
-    "offlineDefaults": "Offline: the common values can be edited when the database answers."
+    "offlineDefaults": "Offline: the common values can be edited when the database answers.",
+    "issuesTooRecent": "{{count}} simulation(s) were saved by a newer version of the simulator and are not shown here. Reload the page to get the latest version; they are not modified.",
+    "issuesInvalid": "{{count}} simulation(s) cannot be read (invalid data). They are kept as they are in the storage, unmodified.",
+    "issuesIds": "Show identifiers",
+    "draftsWaiting": "{{count}} simulation(s) have changes kept on this device that wait for your choice. Open them to decide; nothing is lost.",
+    "draftsReason_conflict": "the same field was changed here and elsewhere",
+    "draftsReason_deleted": "put in the trash from another device",
+    "draftsReason_offline": "the database does not answer, trying again automatically"
   },
   "editor": {
     "back": "Back",
@@ -794,7 +801,7 @@
     "copyRemoteHelp": "No duplicates. The database is not changed.",
     "unreachable": "The hosted database cannot be reached: the simulations shown may be incomplete.",
     "check": "Check the connection",
-    "limits": "This version works online: without a connection to the database, changes are not saved (offline mode comes next). Changes from other devices show up live; if two devices change the same field, you choose the value to keep.",
+    "limits": "Without a connection, the app shows the copy kept on this device and keeps your changes to send them when the database answers. Changes from other devices show up live; if two devices change the same field, you choose the value to keep.",
     "problem": {
       "invalid_url": "This address is not valid (example: https://pocketbase.example.org).",
       "mixed_content": "This page is https: the browser refuses to call a database over http:// on the network. Put the database behind an HTTPS proxy with a valid certificate.",
@@ -911,5 +918,25 @@
     "replaces": "This device is already connected to {{host}}: that connection will be replaced.",
     "connect": "Connect this device"
   },
-  "storageChipOffline": "Offline: {{host}}"
+  "storageChipOffline": "Offline: {{host}}",
+  "gate": {
+    "checking": "Checking the storage…",
+    "upgradeTitle": "The database needs to be upgraded",
+    "upgradeBody": "This version of the app expects a newer layout of your database (version {{expected}}; the database is at version {{found}}). The upgrade only adds things: your simulations are neither changed nor deleted, and the access key of your devices stays the same.",
+    "upgradeAdmin": "It asks for the database administrator account once. It is not saved: it is sent only to your database, for the duration of this operation.",
+    "upgradeAction": "Upgrade the database",
+    "upgrading": "Upgrading…",
+    "upgradeDone": "Database upgraded.",
+    "tooRecentTitle": "This database was prepared by a newer version",
+    "tooRecentBody": "Reload the page to get the latest version of the app. Until then, this device writes nothing to the data, so as not to damage it.",
+    "reload": "Reload the page",
+    "blockedTitle": "Another window is blocking the update",
+    "blockedBody": "Another simulator window, opened with an older version, is using this browser's data. Close it: the update will resume by itself.",
+    "failedMigration": "Updating this browser's data failed. Nothing was changed: your simulations are intact. Reload the page; if it persists, report it with your browser version.",
+    "failedUnavailable": "This browser refuses to store data for this page (private browsing, storage disabled?). Simulations cannot be saved here; you can use a hosted database from Storage.",
+    "invalidTitle": "The connection to the database is no longer valid",
+    "invalidBad_key": "This device's access key is refused: it was probably replaced. Reconnect this device from Storage.",
+    "invalidSchema_missing": "The database no longer contains the simulator's tables. Prepare it again from Storage.",
+    "manageStorage": "Open Storage"
+  }
 }

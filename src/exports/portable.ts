@@ -1,3 +1,4 @@
+import { upcast } from '../domain/format';
 import { DATA_VERSION, SimulationInputSchema, type SimulationInput } from '../domain/simulation';
 
 /**
@@ -25,15 +26,6 @@ export function buildExport(simulations: readonly SimulationInput[], exportedAt:
 }
 
 export const serializeExport = (file: ExportFile): string => `${JSON.stringify(file, null, 2)}\n`;
-
-/** Upcasters, one per version step (`UPCASTERS[n]` turns a version-n simulation into version n+1). None yet. */
-const UPCASTERS: Record<number, (raw: Record<string, unknown>) => Record<string, unknown>> = {};
-
-export function upcast(raw: Record<string, unknown>, from: number): Record<string, unknown> {
-  let cur = raw;
-  for (let v = from; v < DATA_VERSION; v++) cur = UPCASTERS[v]?.(cur) ?? cur;
-  return cur;
-}
 
 export interface ImportIssue {
   /** Position in the file (0-based). */

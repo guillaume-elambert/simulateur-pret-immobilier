@@ -79,7 +79,14 @@
     "importErr_too_recent": "Ce fichier vient d'une version plus récente du simulateur : rechargez l'application puis réessayez.",
     "importDismiss": "Fermer",
     "offline": "Hors ligne : vous voyez la copie gardée sur cet appareil. Vous pouvez ouvrir et modifier une simulation ; créer, importer, dupliquer, renommer ou supprimer demande la base.",
-    "offlineDefaults": "Hors ligne : les valeurs communes se modifient quand la base répond."
+    "offlineDefaults": "Hors ligne : les valeurs communes se modifient quand la base répond.",
+    "issuesTooRecent": "{{count}} simulation(s) ont été enregistrées par une version plus récente du simulateur et ne sont pas affichées ici. Rechargez la page pour obtenir la dernière version ; elles ne sont pas modifiées.",
+    "issuesInvalid": "{{count}} simulation(s) ne peuvent pas être lues (données invalides). Elles sont conservées telles quelles dans le stockage, sans être modifiées.",
+    "issuesIds": "Voir les identifiants",
+    "draftsWaiting": "{{count}} simulation(s) ont des modifications gardées sur cet appareil qui attendent votre choix. Ouvrez-les pour décider ; rien n'est perdu.",
+    "draftsReason_conflict": "un même champ a été modifié ici et ailleurs",
+    "draftsReason_deleted": "mise à la corbeille depuis un autre appareil",
+    "draftsReason_offline": "la base ne répond pas, nouvel essai automatique"
   },
   "editor": {
     "back": "Retour",
@@ -794,7 +801,7 @@
     "copyRemoteHelp": "Sans doublon. La base n'est pas modifiée.",
     "unreachable": "La base hébergée est injoignable : les simulations affichées peuvent être incomplètes.",
     "check": "Vérifier la connexion",
-    "limits": "Cette version travaille en ligne : sans connexion à la base, les modifications ne sont pas enregistrées (le mode hors ligne arrive ensuite). Les modifications des autres appareils apparaissent en direct ; si deux appareils changent le même champ, vous choisissez la valeur à garder.",
+    "limits": "Hors connexion, l'application affiche la copie gardée sur cet appareil et garde vos modifications pour les envoyer quand la base répond. Les modifications des autres appareils apparaissent en direct ; si deux appareils changent le même champ, vous choisissez la valeur à garder.",
     "problem": {
       "invalid_url": "Cette adresse n'est pas valide (exemple : https://pocketbase.example.org).",
       "mixed_content": "Cette page est en https : le navigateur refuse d'appeler une base en http:// sur le réseau. Placez la base derrière un proxy HTTPS avec un certificat valide.",
@@ -911,5 +918,25 @@
     "replaces": "Cet appareil est déjà connecté à {{host}} : cette connexion sera remplacée.",
     "connect": "Connecter cet appareil"
   },
-  "storageChipOffline": "Hors ligne : {{host}}"
+  "storageChipOffline": "Hors ligne : {{host}}",
+  "gate": {
+    "checking": "Vérification du stockage…",
+    "upgradeTitle": "La base doit être mise à niveau",
+    "upgradeBody": "Cette version de l'application attend une organisation plus récente de votre base (version {{expected}} ; la base est en version {{found}}). La mise à niveau n'ajoute que des éléments : vos simulations ne sont ni modifiées ni supprimées, et la clé d'accès de vos appareils reste la même.",
+    "upgradeAdmin": "Elle demande une fois le compte administrateur de la base. Il n'est pas enregistré : il n'est envoyé qu'à votre base, le temps de cette opération.",
+    "upgradeAction": "Mettre la base à niveau",
+    "upgrading": "Mise à niveau en cours…",
+    "upgradeDone": "Base mise à niveau.",
+    "tooRecentTitle": "Cette base a été préparée par une version plus récente",
+    "tooRecentBody": "Rechargez la page pour obtenir la dernière version de l'application. Tant que ce n'est pas fait, cet appareil n'écrit rien dans les données, pour ne rien abîmer.",
+    "reload": "Recharger la page",
+    "blockedTitle": "Une autre fenêtre bloque la mise à jour",
+    "blockedBody": "Une autre fenêtre du simulateur, ouverte avec une ancienne version, utilise les données de ce navigateur. Fermez-la : la mise à jour reprendra toute seule.",
+    "failedMigration": "La mise à jour des données de ce navigateur a échoué. Rien n'a été modifié : vos simulations sont intactes. Rechargez la page ; si cela persiste, signalez-le avec la version de votre navigateur.",
+    "failedUnavailable": "Ce navigateur refuse de stocker des données pour cette page (navigation privée, stockage désactivé ?). Les simulations ne peuvent pas être enregistrées ici ; vous pouvez utiliser une base hébergée depuis Stockage.",
+    "invalidTitle": "La connexion à la base n'est plus valable",
+    "invalidBad_key": "La clé d'accès de cet appareil est refusée : elle a sans doute été remplacée. Reconnectez cet appareil depuis Stockage.",
+    "invalidSchema_missing": "La base ne contient plus les tables du simulateur. Préparez-la de nouveau depuis Stockage.",
+    "manageStorage": "Ouvrir Stockage"
+  }
 }

@@ -10,7 +10,8 @@ import { Compare } from './pages/Compare';
 // Loaded on demand with the compression library it needs (bundle budget, ADR-014).
 const Shared = lazy(() => import('./pages/Shared').then((m) => ({ default: m.Shared })));
 import { Icon } from './kit';
-import { connection, useOffline } from './store';
+import { connection, useOffline, useStoreGate } from './store';
+import { StoreGateNotice } from './StoreGate';
 import { usePendingPairing } from './pairingEntry';
 import { PairingDialog } from './PairingDialog';
 
@@ -21,6 +22,7 @@ export function App() {
   const route = useRoute();
   const pairing = usePendingPairing();
   const offline = useOffline();
+  const gate = useStoreGate();
   const [theme, setTheme] = useState<Theme>('auto');
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -81,20 +83,30 @@ export function App() {
         </label>
       </header>
       <main>
-        {route.name === 'home' && <Home />}
-        {route.name === 'editor' && <Editor id={route.id} />}
-        {route.name === 'results' && <Results id={route.id} />}
-        {route.name === 'storage' && (
+        {route.name === 'storage' ? (
+          // Always reachable: it is the way out of a store that cannot be used (switch, reconnect, prepare again).
           <Suspense fallback={null}>
             <StorageWizard />
           </Suspense>
-        )}
-        {route.name === 'trash' && <Trash />}
-        {route.name === 'compare' && <Compare ids={route.ids} />}
-        {route.name === 'shared' && (
-          <Suspense fallback={null}>
-            <Shared payload={route.payload} />
-          </Suspense>
+        ) : gate.phase === 'checking' ? (
+          <p role="status" className="muted">
+            {t('gate.checking')}
+          </p>
+        ) : gate.phase === 'closed' ? (
+          <StoreGateNotice status={gate.status} />
+        ) : (
+          <>
+            {route.name === 'home' && <Home />}
+            {route.name === 'editor' && <Editor id={route.id} />}
+            {route.name === 'results' && <Results id={route.id} />}
+            {route.name === 'trash' && <Trash />}
+            {route.name === 'compare' && <Compare ids={route.ids} />}
+            {route.name === 'shared' && (
+              <Suspense fallback={null}>
+                <Shared payload={route.payload} />
+              </Suspense>
+            )}
+          </>
         )}
       </main>
       {pairing && <PairingDialog key={pairing} payload={pairing} />}

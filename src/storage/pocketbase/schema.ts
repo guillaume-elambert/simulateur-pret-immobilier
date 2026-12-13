@@ -15,26 +15,29 @@ export const REVISIONS = 'sp_revisions';
 export const MIGRATIONS = 'sp_migrations';
 export const PROBE_KEY = '__probe__';
 export const DEFAULTS_KEY = 'defaults';
-/** Highest schema version this client understands; a database announcing a higher one is not touched. */
-export const SCHEMA_VERSION = 1;
-
 export type DocKind = 'simulation' | 'defaults' | 'probe';
 
-interface CollectionDef {
+export interface CollectionDef {
   name: string;
   type: 'base';
   fields: Record<string, unknown>[];
   indexes: string[];
-  listRule: string | null;
-  viewRule: string | null;
-  createRule: string | null;
-  updateRule: string | null;
-  deleteRule: string | null;
+  /** Access rules. Left out, a new collection is superuser-only and an existing one keeps the rule it has. */
+  listRule?: string | null;
+  viewRule?: string | null;
+  createRule?: string | null;
+  updateRule?: string | null;
+  deleteRule?: string | null;
 }
 
 /** The rule every runtime access must satisfy. `key` is generated in the browser (base64url: no quote can appear). */
 export const accessRule = (key: string): string => `@request.headers.x_key = "${key}"`;
 
+/**
+ * A migration is additive (SPEC §7.3, expand/contract): it names collections to create and, for ones that exist, the
+ * fields and indexes to add; nothing is ever removed or retyped, so a device still on the previous build keeps working
+ * while the others upgrade. Never edit a shipped migration (its checksum is in every database's journal): add the next.
+ */
 export interface Migration {
   id: string;
   /** What the migration changes, for the journal; the checksum covers this text, never the access key. */
@@ -107,3 +110,9 @@ export const MIGRATION_LIST: readonly Migration[] = [
     },
   },
 ];
+
+/**
+ * Highest schema version this client understands (= number of migrations it knows). A database announcing a higher one
+ * is not touched; one announcing a lower one needs `upgradeSchema` (administrator, once).
+ */
+export const SCHEMA_VERSION = MIGRATION_LIST.length;

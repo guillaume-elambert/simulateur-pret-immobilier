@@ -9,6 +9,8 @@ import { call, normalizeUrl } from './client';
 import { diagnose } from './diagnose';
 import { provision } from './provision';
 import { DOCS, REVISIONS } from './schema';
+import { definePocketBaseMigrationTests } from './pocketbase.migration.contract';
+import { defineModelTest } from '../model.contract';
 
 /**
  * Runs against a REAL PocketBase (ADR-013): set PB_URL, PB_ADMIN_EMAIL and PB_ADMIN_PASSWORD (a throw-away instance:
@@ -73,6 +75,15 @@ describe.skipIf(!URL_)('PocketBase (real instance)', () => {
 
   defineSessionScenarios('pocketbase', async () => new PocketBaseAdapter(url, key));
   defineOfflineScenarios('pocketbase', async () => new PocketBaseAdapter(url, key));
+
+  defineModelTest(
+    'pocketbase',
+    async () => {
+      await wipe();
+      return new PocketBaseAdapter(url, key);
+    },
+    15,
+  );
 
   describe('realtime', () => {
     const sim = (id: string) => ({
@@ -211,4 +222,7 @@ describe.skipIf(!URL_)('PocketBase (real instance)', () => {
       expect(stored).not.toContain(PASSWORD);
     });
   });
+
+  // Last: these rotate the access key of the shared test database, so nothing may run after them.
+  definePocketBaseMigrationTests({ url, email: EMAIL, password: PASSWORD, wipe, key: () => key });
 });

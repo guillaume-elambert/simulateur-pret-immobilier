@@ -40,3 +40,10 @@ Choix : **copie locale en lecture + brouillons de l'édition**, pas un moteur «
 - **Quitter une base** : sa copie est supprimée, sauf s'il reste des brouillons non envoyés.
 - **Limites** : la liste de l'accueil montre la version de la base, pas le brouillon (le nom modifié hors ligne n'y apparaît qu'une fois envoyé) ; pas de création hors ligne ; pas de file d'attente d'opérations autres que l'édition d'une simulation existante ; la copie est en clair dans IndexedDB comme le stockage local.
 - **Tests** : mêmes 7 scénarios sur un faux réseau coupable au-dessus du stockage local et sur une vraie instance PocketBase (lecture depuis la copie, retour en ligne automatique, brouillon envoyé, brouillon repris après rechargement, fusion avec un autre appareil, conflit, brouillon annulé).
+
+## Avancement (2026-12-13) : brouillons de toute simulation
+Constat (E2E) : un brouillon n'était envoyé que par la session de **sa** simulation. Modifier hors ligne, quitter l'éditeur puis retrouver la base laissait la modification sur l'appareil, invisible ailleurs, tant qu'on ne rouvrait pas cette simulation.
+- `sendPendingDrafts` (`src/storage/draftsync.ts`) rejoue chaque brouillon par la **même session que l'éditeur** (donc la même fusion champ par champ), dès que la base répond : au démarrage et à chaque retour en ligne. Ce qu'aucun autre appareil n'a contredit part tout seul.
+- Un **vrai conflit** ou une simulation mise à la corbeille ailleurs ne sont **jamais** tranchés en arrière-plan : le brouillon reste intact, l'accueil le signale (bandeau avec lien), et le dialogue habituel s'ouvre à l'ouverture de la simulation.
+- Course avec un éditeur ouvert : sans conséquence, tout passe par CAS et une fusion de deux écritures identiques ne produit pas de conflit.
+- La copie hors ligne est aussi débarrassée des simulations que la base ne liste plus (corbeille ou restauration faites ailleurs), et lit/écrit avec `dataVersion` (ADR-031).

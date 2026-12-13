@@ -7,6 +7,7 @@ import {
   importSimulations,
   useOffline,
   useSimulations,
+  useWaitingDrafts,
 } from '../store';
 import { buildExport, parseImport, serializeExport } from '../../exports/portable';
 import { dayStamp, downloadText } from '../files';
@@ -40,7 +41,8 @@ import type { SimulationInput } from '../../domain/simulation';
 
 export function Home() {
   const { t, i18n } = useTranslation();
-  const { items, reload, failed } = useSimulations();
+  const { items, reload, failed, issues } = useSimulations();
+  const waitingDrafts = useWaitingDrafts();
   const offline = useOffline();
   const { data: communes } = useCommunes();
   const [selected, setSelected] = useState<string[]>([]);
@@ -154,6 +156,34 @@ export function Home() {
         </Notice>
       )}
       {offline && <Notice>{t('home.offline')}</Notice>}
+      {waitingDrafts.length > 0 && (
+        <Notice tone="warn">
+          <div>{t('home.draftsWaiting', { count: waitingDrafts.length })}</div>
+          <ul>
+            {waitingDrafts.map((d) => (
+              <li key={d.id}>
+                <a href={href.editor(d.id)}>{d.name}</a> : {t(`home.draftsReason_${d.reason}`)}
+              </li>
+            ))}
+          </ul>
+        </Notice>
+      )}
+      {(['too_recent', 'invalid'] as const).map((reason) => {
+        const list = issues.filter((i) => i.reason === reason);
+        return list.length === 0 ? null : (
+          <Notice tone="warn" key={reason}>
+            <div>
+              {t(reason === 'too_recent' ? 'home.issuesTooRecent' : 'home.issuesInvalid', {
+                count: list.length,
+              })}
+            </div>
+            <details>
+              <summary>{t('home.issuesIds')}</summary>
+              <code>{list.map((i) => i.id).join(', ')}</code>
+            </details>
+          </Notice>
+        );
+      })}
       {failed && !offline && (
         <Notice tone="warn">
           {t('storage.unreachable')} <a href={href.storage()}>{t('storage.check')}</a>

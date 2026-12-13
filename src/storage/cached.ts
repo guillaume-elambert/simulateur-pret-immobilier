@@ -1,10 +1,19 @@
 import { DATA_VERSION, type SimulationInput } from '../domain/simulation';
 import type { SharedDefaults } from '../domain/defaults';
-import type { ChangeEvent, PutDefaultsResult, PutResult, StorageAdapter } from './adapter';
+import type {
+  ChangeEvent,
+  PutDefaultsResult,
+  PutResult,
+  ReadIssue,
+  StorageAdapter,
+  StoreStatus,
+  UpgradeReport,
+} from './adapter';
 import { NetworkError } from './errors';
 import type { Mirror } from './mirror';
 
 const PROBE_EVERY_MS = 5_000;
+const STATUS_WAIT_MS = 4_000;
 
 /**
  * A hosted store seen through this device's copy (SPEC §7.5): what it reads from the database it also keeps, and when
@@ -91,11 +100,46 @@ export class CachedAdapter implements StorageAdapter {
     }
   }
 
+  async status(): Promise<StoreStatus> {
+    if (this.offline) return { state: 'unreachable' };
+    // A server that never answers must not hold the whole start-up: after a few seconds, work from the local copy.
+    const slow = new Promise<StoreStatus>((resolve) =>
+      setTimeout(() => resolve({ state: 'unreachable' }), STATUS_WAIT_MS),
+    );
+    const s = await Promise.race([this.remote.status(), slow]);
+    if (s.state === 'unreachable') this.setOffline(true);
+    return s;
+  }
+
+  /** Upgrading the stored format needs the database: offline, it waits for the next start. */
+  async upgradeData(): Promise<UpgradeReport> {
+    if (this.offline) return { upgraded: 0, failed: 0 };
+    try {
+      return await this.remote.upgradeData();
+    } catch (e) {
+      if (e instanceof NetworkError) {
+        this.setOffline(true);
+        return { upgraded: 0, failed: 0 };
+      }
+      throw e;
+    }
+  }
+
+  readIssues(): readonly ReadIssue[] {
+    return this.remote.readIssues();
+  }
+
   list() {
     return this.read(
       () => this.remote.list(),
       async () => (await this.mirror.allSims()).filter((s) => !s.deletedAt),
-      (v) => this.mirror.putSims(v),
+      async (v) => {
+        await this.mirror.putSims(v);
+        await this.mirror.prune(
+          false,
+          v.map((s) => s.id),
+        );
+      },
     );
   }
 
@@ -103,7 +147,13 @@ export class CachedAdapter implements StorageAdapter {
     return this.read(
       () => this.remote.listDeleted(),
       async () => (await this.mirror.allSims()).filter((s) => s.deletedAt),
-      (v) => this.mirror.putSims(v),
+      async (v) => {
+        await this.mirror.putSims(v);
+        await this.mirror.prune(
+          true,
+          v.map((s) => s.id),
+        );
+      },
     );
   }
 

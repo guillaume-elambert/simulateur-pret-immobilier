@@ -19,3 +19,6 @@ Montants et aides doivent être vérifiables ; la synchro ne doit jamais perdre 
 
 ## Conséquences
 - Les cas d'or datés doivent être rafraîchis quand un simulateur de référence change (ex. le simulateur de notaires.fr applique encore l'ancien barème d'émoluments : jamais un oracle sur ce point).
+
+## Avancement (2026-12-13) : E2E
+`@playwright/test` est en place (`pnpm test:e2e`, `playwright.config.ts`, `e2e/`) : scénarios en mode local et contre un PocketBase jetable. Le navigateur est celui que `playwright install chromium` fournit, ou un Chromium existant désigné par `PW_BROWSER`. Job CI `e2e` ajouté (**non exécuté à ce jour**, à confirmer au premier push). `@axe-core/playwright` et les captures 2×2×2 automatisées ne sont **pas** encore faits.

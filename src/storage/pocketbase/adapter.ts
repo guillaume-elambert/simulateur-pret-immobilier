@@ -1,14 +1,19 @@
-import {
-  DATA_VERSION,
-  SimulationInputSchema,
-  type SimulationInput,
-  type StoredSimulation,
-} from '../../domain/simulation';
+import { CURRENT_FORMAT, readDefaults, readSimulation, type DataFormat } from '../../domain/format';
+import { SimulationInputSchema, type SimulationInput, type StoredSimulation } from '../../domain/simulation';
 import { SharedDefaultsSchema, type SharedDefaults, type StoredDefaults } from '../../domain/defaults';
-import type { ChangeEvent, PutDefaultsResult, PutResult, StorageAdapter } from '../adapter';
+import type {
+  ChangeEvent,
+  PutDefaultsResult,
+  PutResult,
+  ReadIssue,
+  StorageAdapter,
+  StoreStatus,
+  UpgradeReport,
+} from '../adapter';
+import { NetworkError, UnreadableDataError } from '../errors';
 import { call, detailOf, keyHeaders, PocketBaseError } from './client';
 import { connectRealtime } from './realtime';
-import { DEFAULTS_KEY, DOCS, REVISIONS, type DocKind } from './schema';
+import { DEFAULTS_KEY, DOCS, PROBE_KEY, REVISIONS, SCHEMA_VERSION, type DocKind } from './schema';
 
 /** A `sp_docs` row as PocketBase returns it. */
 interface DocRecord {
@@ -24,6 +29,7 @@ interface DocRecord {
 }
 
 const PAGE = 200;
+const SAFE_KEY = /^[A-Za-z0-9_-]{1,100}$/;
 
 /**
  * StorageAdapter on a PocketBase instance prepared by `provision` (ADR-010). Every write is a compare-and-swap on
@@ -35,10 +41,44 @@ export class PocketBaseAdapter implements StorageAdapter {
   /** PocketBase record id of each document key (they differ: our keys are UUIDs, PocketBase ids are 15 characters). */
   private recordIds = new Map<string, string>();
 
+  private readonly format: DataFormat;
+  private readonly schemaVersion: number;
+  private issues = new Map<string, ReadIssue>();
+
   constructor(
     private readonly base: string,
     private readonly key: string,
-  ) {}
+    options: { format?: DataFormat; schemaVersion?: number } = {},
+  ) {
+    this.format = options.format ?? CURRENT_FORMAT;
+    this.schemaVersion = options.schemaVersion ?? SCHEMA_VERSION;
+  }
+
+  /** The layout this build expects, read from the witness row (the same row that tells a wrong key from an empty base). */
+  async status(): Promise<StoreStatus> {
+    try {
+      const filter = encodeURIComponent(`key="${PROBE_KEY}"`);
+      const r = await this.request<{ items: { data: { schemaVersion?: number } | null }[] }>(
+        'GET',
+        `/api/collections/${DOCS}/records?filter=${filter}&perPage=1&skipTotal=1`,
+      );
+      if (r.status === 404) return { state: 'invalid', problem: 'schema_missing' };
+      if (r.status !== 200) return { state: 'unreachable' };
+      const row = r.body.items[0];
+      if (!row) return { state: 'invalid', problem: 'bad_key' };
+      const found = row.data?.schemaVersion ?? 0;
+      if (found > this.schemaVersion) return { state: 'too_recent', found, supported: this.schemaVersion };
+      if (found < this.schemaVersion) return { state: 'needs_upgrade', found, expected: this.schemaVersion };
+      return { state: 'ready' };
+    } catch (e) {
+      if (e instanceof NetworkError) return { state: 'unreachable' };
+      return { state: 'unreachable' };
+    }
+  }
+
+  readIssues(): readonly ReadIssue[] {
+    return [...this.issues.values()];
+  }
 
   /** Whether the database answers (a cheap request, no key needed). */
   async ping(): Promise<boolean> {
@@ -58,6 +98,8 @@ export class PocketBaseAdapter implements StorageAdapter {
   }
 
   private async fetchDoc(key: string): Promise<DocRecord | null> {
+    // Ids come from the page address and from files: only ever put a plain identifier inside a PocketBase filter.
+    if (!SAFE_KEY.test(key)) return null;
     const filter = encodeURIComponent(`key="${key}"`);
     const r = await this.request<{ items: DocRecord[] }>(
       'GET',
@@ -86,35 +128,53 @@ export class PocketBaseAdapter implements StorageAdapter {
     }
   }
 
-  /** Rows written by a newer client (higher `dataVersion`) are left alone: this client cannot read them safely. */
-  private static readable = (rec: DocRecord) => rec.dataVersion <= DATA_VERSION;
-
-  private toStored(rec: DocRecord): StoredSimulation {
+  /** A row in the current format, or null (with a recorded issue) when this build cannot read it. */
+  private toStored(rec: DocRecord): StoredSimulation | null {
+    const r = readSimulation(rec.data, rec.dataVersion, this.format);
+    if (!r.ok) {
+      this.issues.set(rec.key, { id: rec.key, reason: r.reason, trashed: rec.deleted });
+      return null;
+    }
+    this.issues.delete(rec.key);
     return {
       id: rec.key,
       rev: rec.rev,
-      dataVersion: rec.dataVersion,
+      dataVersion: this.format.version,
       updatedAt: rec.stamp,
       deletedAt: rec.deleted ? rec.deletedAt || rec.stamp : null,
-      data: SimulationInputSchema.parse(rec.data),
+      data: r.data,
     };
   }
 
-  async list() {
-    return (await this.listDocs('simulation', false))
-      .filter(PocketBaseAdapter.readable)
-      .map((r) => this.toStored(r));
+  /** The decoded current row of a document about to be rewritten: refuses (throws) what this build cannot read. */
+  private mustRead(rec: DocRecord): StoredSimulation {
+    const s = this.toStored(rec);
+    if (!s) throw new UnreadableDataError(rec.key, this.issues.get(rec.key)?.reason ?? 'invalid');
+    return s;
   }
 
-  async listDeleted() {
-    return (await this.listDocs('simulation', true))
-      .filter(PocketBaseAdapter.readable)
-      .map((r) => this.toStored(r));
+  private async listStored(trashed: boolean) {
+    for (const [id, issue] of this.issues)
+      if (issue.trashed === trashed && id !== DEFAULTS_KEY) this.issues.delete(id);
+    const out: StoredSimulation[] = [];
+    for (const rec of await this.listDocs('simulation', trashed)) {
+      const s = this.toStored(rec);
+      if (s) out.push(s);
+    }
+    return out;
+  }
+
+  list() {
+    return this.listStored(false);
+  }
+
+  listDeleted() {
+    return this.listStored(true);
   }
 
   async get(id: string) {
     const rec = await this.fetchDoc(id);
-    return rec && rec.kind === 'simulation' && PocketBaseAdapter.readable(rec) ? this.toStored(rec) : null;
+    return rec && rec.kind === 'simulation' ? this.toStored(rec) : null;
   }
 
   /**
@@ -130,8 +190,12 @@ export class PocketBaseAdapter implements StorageAdapter {
   ): Promise<{ ok: true; rev: number } | { ok: false; current: DocRecord | null }> {
     const cur = await this.fetchDoc(key);
     if ((cur?.rev ?? 0) !== baseRev) return { ok: false, current: cur };
+    // Never overwrite what this build cannot read (written by a newer version, or invalid): that would destroy it.
+    if (cur && (kind === 'defaults' ? !this.toDefaults(cur) : !this.toStored(cur))) {
+      throw new UnreadableDataError(key, this.issues.get(key)?.reason ?? 'invalid');
+    }
     const rev = baseRev + 1;
-    const row = { ...fields, kind, key, rev, prevRev: baseRev, dataVersion: DATA_VERSION };
+    const row = { ...fields, kind, key, rev, prevRev: baseRev, dataVersion: this.format.version };
     const doc =
       baseRev === 0
         ? { method: 'POST', url: `/api/collections/${DOCS}/records`, body: row }
@@ -166,7 +230,7 @@ export class PocketBaseAdapter implements StorageAdapter {
 
   /** The current version handed back on a conflict; a row of a newer schema cannot be shown, so none is given. */
   private toStoredSafe(rec: DocRecord): StoredSimulation | null {
-    return rec.kind === 'simulation' && PocketBaseAdapter.readable(rec) ? this.toStored(rec) : null;
+    return rec.kind === 'simulation' ? this.toStored(rec) : null;
   }
 
   async putIfRev(id: string, baseRev: number, data: SimulationInput, now: string) {
@@ -180,7 +244,7 @@ export class PocketBaseAdapter implements StorageAdapter {
     if (!cur || cur.kind !== 'simulation' || cur.rev !== baseRev) {
       return { ok: false, conflict: true, current: cur ? this.toStoredSafe(cur) : null };
     }
-    return this.putSimulation(id, baseRev, SimulationInputSchema.parse(cur.data), now, {
+    return this.putSimulation(id, baseRev, this.mustRead(cur).data, now, {
       deleted: true,
       deletedAt: now,
     });
@@ -191,16 +255,26 @@ export class PocketBaseAdapter implements StorageAdapter {
     if (!cur || cur.kind !== 'simulation' || cur.rev !== baseRev) {
       return { ok: false, conflict: true, current: cur ? this.toStoredSafe(cur) : null };
     }
-    return this.putSimulation(id, baseRev, SimulationInputSchema.parse(cur.data), now, {
+    return this.putSimulation(id, baseRev, this.mustRead(cur).data, now, {
       deleted: false,
       deletedAt: '',
     });
   }
 
+  private toDefaults(rec: DocRecord): StoredDefaults | null {
+    if (rec.kind !== 'defaults') return null;
+    const r = readDefaults(rec.data, rec.dataVersion, this.format);
+    if (!r.ok) {
+      this.issues.set(DEFAULTS_KEY, { id: DEFAULTS_KEY, reason: r.reason, trashed: false });
+      return null;
+    }
+    this.issues.delete(DEFAULTS_KEY);
+    return { rev: rec.rev, updatedAt: rec.stamp, data: r.data };
+  }
+
   async getDefaults(): Promise<StoredDefaults | null> {
     const rec = await this.fetchDoc(DEFAULTS_KEY);
-    if (!rec || rec.kind !== 'defaults' || !PocketBaseAdapter.readable(rec)) return null;
-    return { rev: rec.rev, updatedAt: rec.stamp, data: SharedDefaultsSchema.parse(rec.data) };
+    return rec ? this.toDefaults(rec) : null;
   }
 
   async putDefaultsIfRev(baseRev: number, data: SharedDefaults, now: string): Promise<PutDefaultsResult> {
@@ -213,14 +287,37 @@ export class PocketBaseAdapter implements StorageAdapter {
       clean,
     );
     if (r.ok) return r;
-    const cur = r.current;
-    return {
-      ok: false,
-      conflict: true,
-      current:
-        cur && cur.kind === 'defaults' && PocketBaseAdapter.readable(cur)
-          ? { rev: cur.rev, updatedAt: cur.stamp, data: SharedDefaultsSchema.parse(cur.data) }
-          : null,
-    };
+    return { ok: false, conflict: true, current: r.current ? this.toDefaults(r.current) : null };
+  }
+
+  /** Rewrites documents stored in an older data format (compare-and-swap, so a concurrent edit simply wins). */
+  async upgradeData(): Promise<UpgradeReport> {
+    const report: UpgradeReport = { upgraded: 0, failed: 0 };
+    const stale: DocRecord[] = [];
+    for (const trashed of [false, true]) {
+      for (const rec of await this.listDocs('simulation', trashed)) stale.push(rec);
+    }
+    const defaults = await this.fetchDoc(DEFAULTS_KEY);
+    if (defaults && defaults.kind === 'defaults') stale.push(defaults);
+    for (const rec of stale) {
+      if (rec.dataVersion >= this.format.version) continue;
+      const r =
+        rec.kind === 'defaults'
+          ? readDefaults(rec.data, rec.dataVersion, this.format)
+          : readSimulation(rec.data, rec.dataVersion, this.format);
+      if (!r.ok) {
+        report.failed += 1;
+        continue;
+      }
+      const done = await this.cas(
+        rec.key,
+        rec.kind,
+        rec.rev,
+        { data: r.data, stamp: rec.stamp, deleted: rec.deleted, deletedAt: rec.deletedAt },
+        r.data,
+      );
+      if (done.ok) report.upgraded += 1; // else another writer got there first: nothing left to do
+    }
+    return report;
   }
 }
