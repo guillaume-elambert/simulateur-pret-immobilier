@@ -8,7 +8,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with: { version: 9.0.6 }
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
@@ -21,18 +20,19 @@ jobs:
   contract-pocketbase:
     runs-on: ubuntu-latest
     env:
-      PB_VERSION: 0.40.6
       PB_URL: http://127.0.0.1:8090
       PB_ADMIN_EMAIL: ci@test.local
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with: { version: 9.0.6 }
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - name: Download and verify PocketBase
+      - name: Download and verify PocketBase (latest release)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
+          PB_VERSION=$(bash scripts/latest-release.sh pocketbase/pocketbase v)
           B=https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}
           mkdir pb && cd pb
           curl -fsSLO $B/pocketbase_${PB_VERSION}_linux_amd64.zip
@@ -56,11 +56,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with: { version: 9.0.6 }
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Start sqld (official release, checksum verified)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: bash scripts/start-sqld.sh
       - run: pnpm vitest run src/storage/libsql
   # Contract of the Supabase adapter on a REAL local stack (Postgres, PostgREST, Realtime, Kong; ADR-013). The CLI release
@@ -70,29 +71,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with: { version: 9.0.6 }
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Start Supabase (official CLI, checksum verified)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: bash scripts/start-supabase.sh
       - run: pnpm vitest run src/storage/supabase
   # End-to-end in a real browser (ADR-013): local scenarios, plus the hosted ones against a throw-away PocketBase, sqld and Supabase stack.
   e2e:
     runs-on: ubuntu-latest
     env:
-      PB_VERSION: 0.40.6
       PB_URL: http://127.0.0.1:8090
       PB_ADMIN_EMAIL: ci@test.local
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with: { version: 9.0.6 }
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - name: Download and verify PocketBase
+      - name: Download and verify PocketBase (latest release)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
+          PB_VERSION=$(bash scripts/latest-release.sh pocketbase/pocketbase v)
           B=https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}
           mkdir pb && cd pb
           curl -fsSLO $B/pocketbase_${PB_VERSION}_linux_amd64.zip
@@ -109,8 +112,12 @@ jobs:
           nohup ./pocketbase serve --http=127.0.0.1:8090 --dir ./pb_data > serve.log 2>&1 &
           for i in $(seq 1 30); do curl -fs $PB_URL/api/health && break; sleep 1; done
       - name: Start sqld (official release, checksum verified)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: bash scripts/start-sqld.sh
       - name: Start Supabase (official CLI, checksum verified)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: bash scripts/start-supabase.sh
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e

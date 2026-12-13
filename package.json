@@ -6,6 +6,8 @@
   "packageManager": "pnpm@9.0.6",
   "scripts": {
     "dev": "vite",
+    "snapshot": "node scripts/build-snapshot.mjs",
+    "prebuild": "node scripts/build-snapshot.mjs --keep-on-failure",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

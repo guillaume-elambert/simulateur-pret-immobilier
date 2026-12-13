@@ -6,8 +6,8 @@
 #   bash scripts/start-sqld.sh
 #
 # Environment (all optional):
-#   SQLD_VERSION  release to use                     (default 0.24.32)
-#   SQLD_TARGET   release asset suffix               (default x86_64-unknown-linux-gnu; macOS: aarch64-apple-darwin)
+#   SQLD_VERSION  release to use                     (default: the latest stable release, via the GitHub API)
+#   SQLD_TARGET   release asset suffix               (default: derived from this machine, e.g. x86_64-unknown-linux-gnu)
 #   SQLD_DIR      working directory, created if need (default ${RUNNER_TEMP:-/tmp}/sqld)
 #   SQLD_PORT     port on 127.0.0.1                  (default 8080)
 # Output: LIBSQL_URL, LIBSQL_TOKEN and LIBSQL_TOKEN_RO as NAME=value lines, appended to $GITHUB_ENV when it is set
@@ -15,11 +15,19 @@
 # is written to $SQLD_DIR/sqld.pid.
 set -euo pipefail
 
-VERSION="${SQLD_VERSION:-0.24.32}"
-TARGET="${SQLD_TARGET:-x86_64-unknown-linux-gnu}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+VERSION="${SQLD_VERSION:-$(bash "$ROOT/scripts/latest-release.sh" tursodatabase/libsql libsql-server-v)}"
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) DEFAULT_TARGET=x86_64-unknown-linux-gnu ;;
+  Linux-aarch64 | Linux-arm64) DEFAULT_TARGET=aarch64-unknown-linux-gnu ;;
+  Darwin-arm64) DEFAULT_TARGET=aarch64-apple-darwin ;;
+  Darwin-x86_64) DEFAULT_TARGET=x86_64-apple-darwin ;;
+  *) DEFAULT_TARGET="" ;;
+esac
+TARGET="${SQLD_TARGET:-$DEFAULT_TARGET}"
+test -n "$TARGET" || { echo "unknown platform: set SQLD_TARGET" >&2; exit 1; }
 DIR="${SQLD_DIR:-${RUNNER_TEMP:-/tmp}/sqld}"
 PORT="${SQLD_PORT:-8080}"
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BASE="https://github.com/tursodatabase/libsql/releases/download/libsql-server-v${VERSION}"
 ARCHIVE="libsql-server-${TARGET}.tar.xz"
 

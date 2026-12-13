@@ -7,8 +7,8 @@
 #   bash scripts/start-supabase.sh
 #
 # Environment (all optional):
-#   SUPABASE_CLI_VERSION  CLI release                       (default 3.6.0)
-#   SUPABASE_CLI_TARGET   release asset suffix              (default linux_amd64; macOS: darwin_arm64)
+#   SUPABASE_CLI_VERSION  CLI release                       (default: the latest stable release, via the GitHub API)
+#   SUPABASE_CLI_TARGET   release asset suffix              (default: derived from this machine, e.g. linux_amd64)
 #   SUPABASE_DIR          working directory, created if need (default ${RUNNER_TEMP:-/tmp}/supabase-local)
 # Output: SUPABASE_URL, SUPABASE_ANON_KEY (the public key) and SUPABASE_DB_URL as NAME=value lines, appended to
 # $GITHUB_ENV when it is set, otherwise printed on stdout. Stop it with `$SUPABASE_DIR/bin/supabase stop` from
@@ -16,8 +16,12 @@
 set -euo pipefail
 export DO_NOT_TRACK=1 # the CLI sends usage statistics otherwise
 
-VERSION="${SUPABASE_CLI_VERSION:-3.6.0}"
-TARGET="${SUPABASE_CLI_TARGET:-linux_amd64}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+VERSION="${SUPABASE_CLI_VERSION:-$(bash "$ROOT/scripts/latest-release.sh" supabase/cli v)}"
+os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+case "$(uname -m)" in x86_64) arch=amd64 ;; aarch64 | arm64) arch=arm64 ;; *) arch="" ;; esac
+TARGET="${SUPABASE_CLI_TARGET:-${os}_${arch}}"
+case "$TARGET" in linux_amd64 | linux_arm64 | darwin_amd64 | darwin_arm64) ;; *) echo "unknown platform: set SUPABASE_CLI_TARGET" >&2; exit 1 ;; esac
 DIR="${SUPABASE_DIR:-${RUNNER_TEMP:-/tmp}/supabase-local}"
 BASE="https://github.com/supabase/cli/releases/download/v${VERSION}"
 ARCHIVE="supabase_${VERSION}_${TARGET}.tar.gz"
