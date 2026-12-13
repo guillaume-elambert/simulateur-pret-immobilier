@@ -365,7 +365,8 @@ textarea {
   min-height: 4.5rem;
   resize: vertical;
 }
-input[type='checkbox'] {
+input[type='checkbox'],
+input[type='radio'] {
   width: auto;
   min-height: 0;
 }
@@ -1669,4 +1670,31 @@ input[type='number']::-webkit-outer-spin-button {
   .dialog {
     display: none;
   }
+}
+
+/* Conflict dialog and the "updated from another device" notice. */
+.conflict-list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.conflict-list fieldset {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.conflict-list legend {
+  padding: 0 var(--space-2);
+  font-weight: 600;
+}
+.conflict-choice {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  cursor: pointer;
 }

@@ -3,12 +3,38 @@ import { applyDefaults, type SharedDefaults, type StoredDefaults } from '../doma
 import { DEFAULT_COMPARED_YEARS, type SimulationInput, type StoredSimulation } from '../domain/simulation';
 import { createAdapter, loadConnection } from '../storage/connection';
 import { cloneWithNewIds, planImport, type ImportPlan } from '../exports/portable';
-import type { StorageAdapter } from '../storage/adapter';
+import type { ChangeEvent, StorageAdapter } from '../storage/adapter';
 
 // Persistence goes through StorageAdapter only (CLAUDE.md rule 7). Database name is prefixed because the origin is shared.
 // The store is chosen at start-up from the connection saved in this browser (none: local). Changing it reloads the app.
 export const connection = loadConnection();
 export const adapter: StorageAdapter = createAdapter(connection);
+
+// One feed of store changes for the whole page, started with the first listener and stopped with the last.
+const listeners = new Set<(e: ChangeEvent) => void>();
+let stopFeed: (() => void) | null = null;
+export function onStoreChange(fn: (e: ChangeEvent) => void): () => void {
+  listeners.add(fn);
+  if (!stopFeed && adapter.subscribe) {
+    stopFeed = adapter.subscribe((e) => {
+      for (const l of listeners) l(e);
+    });
+  }
+  return () => {
+    listeners.delete(fn);
+    if (listeners.size === 0) {
+      stopFeed?.();
+      stopFeed = null;
+    }
+  };
+}
+
+/** Runs `handler` for each change of the store (other tabs, other devices) while the component is mounted. */
+export function useStoreChanges(handler: (e: ChangeEvent) => void) {
+  const latest = useRef(handler);
+  latest.current = handler;
+  useEffect(() => onStoreChange((e) => latest.current(e)), []);
+}
 
 export function newSimulation(name: string): SimulationInput {
   return {
@@ -43,6 +69,13 @@ export function useSimulations() {
     [],
   );
   useEffect(reload, [reload]);
+  // Another device added, changed or removed a simulation: the list follows (changes arrive in bursts: one reload).
+  const timer = useRef(0);
+  useStoreChanges((e) => {
+    if (e.id === 'defaults') return;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(reload, 150);
+  });
   /** `failed`: the store could not be read (hosted base unreachable); `items` then holds what was last read. */
   return { items, reload, failed };
 }
@@ -87,10 +120,23 @@ export function useDefaults() {
       setStored(d);
     });
   }, []);
+  // The common values changed elsewhere: take them, unless this device has a save in flight.
+  useStoreChanges((e) => {
+    if (e.id !== 'defaults' && e.id !== '*') return;
+    if (e.id === 'defaults' && e.rev > 0 && e.rev <= rev.current) return;
+    if (timer.current) return;
+    void adapter.getDefaults().then((d) => {
+      if (d && d.rev > rev.current) {
+        rev.current = d.rev;
+        setStored(d);
+      }
+    });
+  });
   const save = useCallback((next: SharedDefaults) => {
     setStored((cur) => ({ rev: cur?.rev ?? 0, updatedAt: new Date().toISOString(), data: next }));
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
+      timer.current = 0;
       void adapter.putDefaultsIfRev(rev.current, next, new Date().toISOString()).then((r) => {
         if (r.ok) rev.current = r.rev;
         else if (r.current) rev.current = r.current.rev; // another tab wrote first: the next change goes on top

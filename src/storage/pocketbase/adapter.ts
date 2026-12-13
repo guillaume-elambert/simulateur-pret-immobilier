@@ -5,8 +5,9 @@ import {
   type StoredSimulation,
 } from '../../domain/simulation';
 import { SharedDefaultsSchema, type SharedDefaults, type StoredDefaults } from '../../domain/defaults';
-import type { PutDefaultsResult, PutResult, StorageAdapter } from '../adapter';
+import type { ChangeEvent, PutDefaultsResult, PutResult, StorageAdapter } from '../adapter';
 import { call, detailOf, keyHeaders, PocketBaseError } from './client';
+import { connectRealtime } from './realtime';
 import { DEFAULTS_KEY, DOCS, REVISIONS, type DocKind } from './schema';
 
 /** A `sp_docs` row as PocketBase returns it. */
@@ -30,7 +31,7 @@ const PAGE = 200;
  * by the update rule. Inputs only: data goes through the same strict schemas as the local adapter.
  */
 export class PocketBaseAdapter implements StorageAdapter {
-  readonly capabilities = { autoMigrate: true, realtime: false, atomicCas: true };
+  readonly capabilities = { autoMigrate: true, realtime: true, atomicCas: true };
   /** PocketBase record id of each document key (they differ: our keys are UUIDs, PocketBase ids are 15 characters). */
   private recordIds = new Map<string, string>();
 
@@ -38,6 +39,10 @@ export class PocketBaseAdapter implements StorageAdapter {
     private readonly base: string,
     private readonly key: string,
   ) {}
+
+  subscribe(onChange: (e: ChangeEvent) => void) {
+    return connectRealtime(this.base, this.key, onChange);
+  }
 
   private request<T>(method: string, path: string, body?: unknown) {
     return call<T>(this.base, method, path, { body, headers: keyHeaders(this.key) });

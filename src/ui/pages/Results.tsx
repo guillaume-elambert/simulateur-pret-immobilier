@@ -20,7 +20,7 @@ import { DeferralsCard } from '../results/DeferralsCard';
 import { ResultsNav } from '../results/ResultsNav';
 import { buildDecisions } from '../results/decisions';
 import { SECTION_IDS } from '../results/scroll';
-import { adapter } from '../store';
+import { adapter, useStoreChanges } from '../store';
 import { toCsv, toMarkdown, reportFileName } from '../../exports/report';
 import { dayStamp, downloadText } from '../files';
 import { buildReport } from '../results/report';
@@ -75,6 +75,15 @@ export function Results({ id }: { id: string }) {
       setData(s && !s.deletedAt ? s.data : null);
     });
   }, [id]);
+  // The simulation changed on another device or tab: show the new version (the figures follow, being recomputed).
+  useStoreChanges((e) => {
+    if ((e.id !== id && e.id !== '*') || (e.id === id && e.rev > 0 && e.rev <= rev.current)) return;
+    void adapter.get(id).then((s) => {
+      if (!s || s.rev <= rev.current) return;
+      rev.current = s.rev;
+      setData(s.deletedAt ? null : s.data);
+    });
+  });
   const [compareSmooth, setCompareSmooth] = useState(false);
   const [copyMsg, setCopyMsg] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);

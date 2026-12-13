@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { defineContract } from '../contract';
+import { defineSessionScenarios } from '../session.contract';
 import { PocketBaseAdapter } from './adapter';
+import { SimulationSession } from '../session';
 import { call, normalizeUrl } from './client';
 import { diagnose } from './diagnose';
 import { provision } from './provision';
@@ -66,6 +68,71 @@ describe.skipIf(!URL_)('PocketBase (real instance)', () => {
       return new PocketBaseAdapter(url, key);
     },
   );
+
+  defineSessionScenarios('pocketbase', async () => new PocketBaseAdapter(url, key));
+
+  describe('realtime', () => {
+    const sim = (id: string) => ({
+      id,
+      name: 'Live',
+      usage: 'primary' as const,
+      propertyType: 'house' as const,
+      acquisition: 'existing' as const,
+      priceCents: 1,
+      worksCents: 0,
+      contributionCents: 0,
+      loans: [],
+    });
+    const until = async (ok: () => boolean, ms = 5000) => {
+      const end = Date.now() + ms;
+      while (!ok() && Date.now() < end) await new Promise((r) => setTimeout(r, 50));
+    };
+
+    it('tells a subscriber about the writes of another device, with their revision', async () => {
+      const writer = new PocketBaseAdapter(url, key);
+      const seen: { id: string; rev: number }[] = [];
+      const stop = new PocketBaseAdapter(url, key).subscribe((e) => seen.push(e));
+      await new Promise((r) => setTimeout(r, 600)); // the subscription is made once the stream is open
+      const id = crypto.randomUUID();
+      await writer.putIfRev(id, 0, sim(id), 'x');
+      await writer.putIfRev(id, 1, { ...sim(id), name: 'Live 2' }, 'x');
+      await until(() => seen.filter((e) => e.id === id).length >= 2);
+      stop();
+      expect(seen.filter((e) => e.id === id)).toEqual([
+        { id, rev: 1 },
+        { id, rev: 2 },
+      ]);
+      expect(seen.some((e) => e.id === '__probe__')).toBe(false);
+    });
+
+    it('hears nothing with a wrong key', async () => {
+      const seen: unknown[] = [];
+      const stop = new PocketBaseAdapter(url, 'wrong-key-wrong-key').subscribe((e) => seen.push(e));
+      await new Promise((r) => setTimeout(r, 600));
+      const id = crypto.randomUUID();
+      await new PocketBaseAdapter(url, key).putIfRev(id, 0, sim(id), 'x');
+      await new Promise((r) => setTimeout(r, 800));
+      stop();
+      expect(seen).toEqual([]);
+    });
+
+    it('moves a simulation to another device live, end to end', async () => {
+      const id = crypto.randomUUID();
+      await new PocketBaseAdapter(url, key).putIfRev(id, 0, sim(id), 'x');
+      const a = new SimulationSession(new PocketBaseAdapter(url, key), id);
+      const bAdapter = new PocketBaseAdapter(url, key);
+      const b = new SimulationSession(bAdapter, id);
+      await Promise.all([a.load(), b.load()]);
+      const stop = bAdapter.subscribe((e) => void b.onChange(e));
+      await new Promise((r) => setTimeout(r, 600));
+      a.edit({ name: 'Vu en direct' });
+      await a.flush();
+      await until(() => b.getState().data?.name === 'Vu en direct');
+      stop();
+      expect(b.getState().data?.name).toBe('Vu en direct');
+      expect(b.getState().remote).toEqual(['name']);
+    });
+  });
 
   describe('provisioning and diagnosis', () => {
     it('reports a good connection', async () => {

@@ -6,19 +6,35 @@ import {
   type StoredSimulation,
 } from '../domain/simulation';
 import { SharedDefaultsSchema, type SharedDefaults, type StoredDefaults } from '../domain/defaults';
-import type { PutDefaultsResult, PutResult, StorageAdapter } from './adapter';
+import type { ChangeEvent, PutDefaultsResult, PutResult, StorageAdapter } from './adapter';
 
 export class LocalAdapter implements StorageAdapter {
   readonly capabilities = { autoMigrate: true, realtime: false, atomicCas: true };
   private db: Promise<IDBPDatabase>;
+  /** Other tabs of this browser on the same database hear about every write (BroadcastChannel). */
+  private channel: BroadcastChannel | null;
+  private channelName: string;
 
   constructor(name = 'simulateur') {
+    this.channelName = `sp-changes:${name}`;
+    this.channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(this.channelName);
     this.db = openDB(name, 1, {
       upgrade(db) {
         db.createObjectStore('meta');
         db.createObjectStore('simulations', { keyPath: 'id' });
       },
     });
+  }
+
+  private announce(id: string, rev: number) {
+    this.channel?.postMessage({ id, rev } satisfies ChangeEvent);
+  }
+
+  subscribe(onChange: (e: ChangeEvent) => void) {
+    // A channel object never hears its own messages: listening on a second one also reports this tab's own writes.
+    const heard = new BroadcastChannel(this.channelName);
+    heard.onmessage = (m: MessageEvent<ChangeEvent>) => onChange(m.data);
+    return () => heard.close();
   }
 
   async list() {
@@ -49,6 +65,7 @@ export class LocalAdapter implements StorageAdapter {
       data: clean,
     } satisfies StoredSimulation);
     await tx.done;
+    this.announce(id, rev);
     return { ok: true, rev };
   }
 
@@ -63,6 +80,7 @@ export class LocalAdapter implements StorageAdapter {
     const rev = baseRev + 1;
     await tx.store.put({ ...cur, rev, deletedAt: now, updatedAt: now });
     await tx.done;
+    this.announce(id, rev);
     return { ok: true, rev };
   }
 
@@ -81,6 +99,7 @@ export class LocalAdapter implements StorageAdapter {
     const rev = baseRev + 1;
     await tx.store.put({ ...cur, rev, deletedAt: null, updatedAt: now });
     await tx.done;
+    this.announce(id, rev);
     return { ok: true, rev };
   }
 
@@ -100,6 +119,7 @@ export class LocalAdapter implements StorageAdapter {
     const rev = baseRev + 1;
     await tx.store.put({ rev, updatedAt: now, data: clean } satisfies StoredDefaults, 'defaults');
     await tx.done;
+    this.announce('defaults', rev);
     return { ok: true, rev };
   }
 }

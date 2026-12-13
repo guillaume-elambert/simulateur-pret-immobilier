@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SimulationInputSchema, type SimulationInput } from '../../domain/simulation';
+import type { SimulationInput } from '../../domain/simulation';
 import { useCommunes } from '../../geo/snapshot';
 import { adapter } from '../store';
+import { useSession } from '../useSession';
+import { ConflictDialog } from '../ConflictDialog';
+import { fieldLabel } from '../syncLabels';
 import { href } from '../router';
 import { CommunePicker } from '../CommunePicker';
 import { formatEuros } from '../money';
@@ -47,50 +50,19 @@ import {
 
 const ZONES = ['A_bis', 'A', 'B1', 'B2', 'C'] as const;
 const DPE = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
-type Status = 'saved' | 'saving' | 'conflict';
-
 export function Editor({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
   const { data: communes } = useCommunes();
-  const [data, setData] = useState<SimulationInput | null | undefined>(undefined);
-  const [status, setStatus] = useState<Status>('saved');
+  const { session, state, edit: update } = useSession(id);
   const [shared, setShared] = useState<StoredDefaults | null>(null);
   const [alignKey, setAlignKey] = useState(0);
-  const rev = useRef(0);
-  const timer = useRef<number>(0);
-
-  useEffect(() => {
-    void adapter.get(id).then((s) => {
-      rev.current = s?.rev ?? 0;
-      setData(s && !s.deletedAt ? s.data : null);
-    });
-  }, [id]);
+  // undefined: loading, null: not found (or gone from the store), else the simulation on screen.
+  const data: SimulationInput | null | undefined =
+    state.status === 'loading' ? undefined : state.status === 'missing' ? null : state.data;
+  const status = state.pending ? 'saving' : 'saved';
   useEffect(() => {
     void adapter.getDefaults().then(setShared);
   }, []);
-
-  const update = (patch: Partial<SimulationInput>) => {
-    setData((d) => {
-      if (!d) return d;
-      const next = { ...d, ...patch };
-      setStatus('saving');
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => {
-        const parsed = SimulationInputSchema.safeParse(next);
-        if (!parsed.success) {
-          setStatus('saved');
-          return;
-        }
-        void adapter.putIfRev(id, rev.current, parsed.data, new Date().toISOString()).then((r) => {
-          if (r.ok) {
-            rev.current = r.rev;
-            setStatus('saved');
-          } else setStatus('conflict');
-        });
-      }, 400);
-      return next;
-    });
-  };
 
   // Steps: only the first one is open on arrival. A step opens the next one once its key fields are filled,
   // and Tab out of its last control moves on to the first field of the next step, open or not.
@@ -185,13 +157,34 @@ export function Editor({ id }: { id: string }) {
             )}
           </span>
         </div>
-        {status === 'conflict' && (
-          <div className="notice warn" role="alert">
-            <Icon name="alert" />
-            <div>
-              {t('editor.conflict')} <Button onClick={() => location.reload()}>{t('editor.reload')}</Button>
+        {state.remote.length > 0 && (
+          <Notice>
+            <div className="realign">
+              <span>
+                <strong>{t('sync.remoteTitle')}.</strong>{' '}
+                {t('sync.remoteBody', {
+                  fields: [...new Set(state.remote.map((p) => fieldLabel(t, p)))].join(', '),
+                })}
+              </span>
+              <Button onClick={() => session.dismissRemote()}>{t('sync.dismiss')}</Button>
             </div>
-          </div>
+          </Notice>
+        )}
+        {state.status === 'deleted' && (
+          <Notice tone="warn">
+            <div className="realign">
+              <span>{t('sync.deleted')}</span>
+              <span className="row wrap">
+                <Button variant="primary" onClick={() => void session.restoreAndKeep()}>
+                  {t('sync.restoreKeep')}
+                </Button>
+                <Button href={href.home()}>{t('sync.leave')}</Button>
+              </span>
+            </div>
+          </Notice>
+        )}
+        {state.status === 'conflict' && state.conflict && (
+          <ConflictDialog conflict={state.conflict} onResolve={(c) => void session.resolve(c)} />
         )}
 
         {shared && Object.keys(shared.data).length > 0 && (
@@ -210,7 +203,7 @@ export function Editor({ id }: { id: string }) {
             </div>
           </Notice>
         )}
-        <div className="stack" key={alignKey}>
+        <div className="stack" key={`${alignKey}-${state.external}`}>
           <Section {...step(1)} title={t('editor.s1')}>
             <SelectField
               label={t('editor.usage')}
