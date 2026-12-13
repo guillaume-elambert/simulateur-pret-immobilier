@@ -638,7 +638,11 @@
     "currentCharges": "Current charges",
     "timelineChargesNote": "During the deferral of the standard loans, the current charges counted (rent…) are added to the column and to the debt ratio.",
     "fullscreen": "Full screen",
-    "close": "Close"
+    "close": "Close",
+    "exportImage": "Export the chart image",
+    "exportPng": "PNG image",
+    "exportSvg": "SVG image",
+    "exportFailed": "Could not export the image: try again, or use the Print button."
   },
   "warning": {
     "guarantee_on_surplus": "Fixed-amount loans and aids exceed the need: the guarantee is still computed on the whole bank principal entered, so it may be overstated.",

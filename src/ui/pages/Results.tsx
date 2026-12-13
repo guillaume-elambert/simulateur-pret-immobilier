@@ -36,7 +36,7 @@ import { hcsfLimits } from '../../rules/hcsf';
 import { BarChart } from '../charts/BarChart';
 import { StackedBars } from '../charts/StackedBars';
 import { TimelineChart } from '../charts/TimelineChart';
-import { ChartCard } from '../charts/ChartCard';
+import { ChartCard, ChartScope } from '../charts/ChartCard';
 import { Warnings } from '../Warnings';
 import {
   Badge,
@@ -337,7 +337,7 @@ export function Results({ id }: { id: string }) {
   const fits = shown ? shown.alerts.length === 0 && shown.shortfall === 0 : false;
 
   return (
-    <section>
+    <ChartScope name={data.name} caption={t('calc', { date: today })}>
       <PageHeader
         breadcrumb={[{ label: t('nav.home'), href: href.home() }, { label: data.name }]}
         title={t('results.heading')}
@@ -1138,7 +1138,7 @@ export function Results({ id }: { id: string }) {
           </Disclosure>
         </div>
       </Loading>
-    </section>
+    </ChartScope>
   );
 }
 

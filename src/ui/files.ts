@@ -8,6 +8,11 @@ export function downloadBytes(filename: string, bytes: Uint8Array, mime: string)
   save(filename, new Blob([bytes.slice()], { type: mime }));
 }
 
+/** Saves a `Blob` (an image) as a file in the browser. */
+export function downloadBlob(filename: string, blob: Blob): void {
+  save(filename, blob);
+}
+
 function save(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

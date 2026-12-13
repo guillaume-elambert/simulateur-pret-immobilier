@@ -1,5 +1,8 @@
 import { strToU8, zipSync } from 'fflate';
 import type { Cell, Report } from './report';
+import { xml } from './xml';
+
+export { xml };
 
 /**
  * Excel workbook (.xlsx) written by hand (ADR-005): a zip of a few XML parts, no spreadsheet library. One sheet per
@@ -12,17 +15,6 @@ const REL_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationsh
 
 /** Style ids of `styles.xml` below. */
 const STYLE = { text: 0, header: 1, money: 2, percent: 3, number: 4, wrap: 5, title: 6 } as const;
-
-/** XML text: the five markup characters escaped, characters XML 1.0 forbids dropped. */
-export function xml(s: string): string {
-  return s
-    .replace(/[^\u0009\u000A\u000D -퟿-�\u{10000}-\u{10FFFF}]/gu, '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
 
 /** 0 → A, 25 → Z, 26 → AA. */
 export function columnName(index: number): string {
