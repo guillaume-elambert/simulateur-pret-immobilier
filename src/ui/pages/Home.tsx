@@ -33,7 +33,7 @@ import type { SimulationInput } from '../../domain/simulation';
 
 export function Home() {
   const { t, i18n } = useTranslation();
-  const { items, reload } = useSimulations();
+  const { items, reload, failed } = useSimulations();
   const { data: communes } = useCommunes();
   const [selected, setSelected] = useState<string[]>([]);
   const toggle = (id: string) =>
@@ -119,7 +119,7 @@ export function Home() {
             >
               {t('home.compare')}
             </Button>
-            <Button variant="primary" icon="plus" onClick={() => void create()}>
+            <Button variant="primary" icon="plus" disabled={failed} onClick={() => void create()}>
               {t('home.new')}
             </Button>
           </>
@@ -145,10 +145,15 @@ export function Home() {
           <Button onClick={() => setImportMsg(null)}>{t('home.importDismiss')}</Button>
         </Notice>
       )}
+      {failed && (
+        <Notice tone="warn">
+          {t('storage.unreachable')} <a href={href.storage()}>{t('storage.check')}</a>
+        </Notice>
+      )}
       {sharing && <LazyShareDialog sim={sharing} onClose={() => setSharing(null)} />}
       <DefaultsPanel />
       {items === null && <Note>{t('home.loading')}</Note>}
-      {items?.length === 0 && (
+      {items?.length === 0 && !failed && (
         <EmptyState
           title={t('home.emptyTitle')}
           text={t('home.emptyText')}

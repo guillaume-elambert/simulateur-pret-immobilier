@@ -4,12 +4,13 @@ import { href, useRoute } from './router';
 import { Home } from './pages/Home';
 import { Editor } from './pages/Editor';
 import { Results } from './pages/Results';
-import { StorageWizard } from './pages/StorageWizard';
+const StorageWizard = lazy(() => import('./pages/StorageWizard').then((m) => ({ default: m.StorageWizard })));
 import { Trash } from './pages/Trash';
 import { Compare } from './pages/Compare';
 // Loaded on demand with the compression library it needs (bundle budget, ADR-014).
 const Shared = lazy(() => import('./pages/Shared').then((m) => ({ default: m.Shared })));
 import { Icon } from './kit';
+import { connection } from './store';
 
 type Theme = 'auto' | 'light' | 'dark';
 
@@ -45,7 +46,7 @@ export function App() {
         </nav>
         <span className="pill-status">
           <Icon name="database" size={14} />
-          {t('storageChip')}
+          {connection ? t('storageChipHosted', { host: new URL(connection.url).host }) : t('storageChip')}
         </span>
         <label className="topbar-select">
           <Icon name="sun" />
@@ -77,7 +78,11 @@ export function App() {
         {route.name === 'home' && <Home />}
         {route.name === 'editor' && <Editor id={route.id} />}
         {route.name === 'results' && <Results id={route.id} />}
-        {route.name === 'storage' && <StorageWizard />}
+        {route.name === 'storage' && (
+          <Suspense fallback={null}>
+            <StorageWizard />
+          </Suspense>
+        )}
         {route.name === 'trash' && <Trash />}
         {route.name === 'compare' && <Compare ids={route.ids} />}
         {route.name === 'shared' && (

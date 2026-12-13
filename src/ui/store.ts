@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyDefaults, type SharedDefaults, type StoredDefaults } from '../domain/defaults';
 import { DEFAULT_COMPARED_YEARS, type SimulationInput, type StoredSimulation } from '../domain/simulation';
-import { LocalAdapter } from '../storage/local';
+import { createAdapter, loadConnection } from '../storage/connection';
 import { cloneWithNewIds, planImport, type ImportPlan } from '../exports/portable';
 import type { StorageAdapter } from '../storage/adapter';
 
 // Persistence goes through StorageAdapter only (CLAUDE.md rule 7). Database name is prefixed because the origin is shared.
-export const adapter: StorageAdapter = new LocalAdapter('simulateur-pret-immobilier');
+// The store is chosen at start-up from the connection saved in this browser (none: local). Changing it reloads the app.
+export const connection = loadConnection();
+export const adapter: StorageAdapter = createAdapter(connection);
 
 export function newSimulation(name: string): SimulationInput {
   return {
@@ -25,9 +27,24 @@ export function newSimulation(name: string): SimulationInput {
 
 export function useSimulations() {
   const [items, setItems] = useState<StoredSimulation[] | null>(null);
-  const reload = useCallback(() => void adapter.list().then(setItems), []);
+  const [failed, setFailed] = useState(false);
+  const reload = useCallback(
+    () =>
+      void adapter.list().then(
+        (l) => {
+          setFailed(false);
+          setItems(l);
+        },
+        () => {
+          setFailed(true);
+          setItems((cur) => cur ?? []);
+        },
+      ),
+    [],
+  );
   useEffect(reload, [reload]);
-  return { items, reload };
+  /** `failed`: the store could not be read (hosted base unreachable); `items` then holds what was last read. */
+  return { items, reload, failed };
 }
 
 /** A new simulation starts from the common values, when the user has set some (ADR-018). */
