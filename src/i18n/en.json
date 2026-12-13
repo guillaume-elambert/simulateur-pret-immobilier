@@ -423,7 +423,8 @@
     "inputsSummary": "What you entered",
     "detailTitle": "Plan in detail: {{years}}",
     "durationsTitle": "Term comparison",
-    "smoothCompareOpen": "Compare with and without smoothing"
+    "smoothCompareOpen": "Compare with and without smoothing",
+    "export": "Export"
   },
   "wizard": {
     "title": "Where to store your simulations?",
@@ -705,5 +706,26 @@
     "windowTitle": "Before the move-in",
     "smoothTitle": "Smoothing and tolerance",
     "mixed": "Mixed"
+  },
+  "report": {
+    "title": "Simulation — {{name}}",
+    "projectTitle": "Financing plan",
+    "item": "Item",
+    "aidsKept": "Aids kept",
+    "remainingIncome": "Remaining income",
+    "alerts": "Alerts",
+    "confidenceCol": "Confidence",
+    "confidence": {
+      "official": "Official source",
+      "secondary": "Secondary source",
+      "unverified": "Unverified"
+    },
+    "durationsNote": "Monthly payment with insurance: the highest over the loan term, works loan included. Aids are chosen per duration.",
+    "menu": "Export the result",
+    "csv": "Download as CSV",
+    "markdown": "Download as Markdown",
+    "copyMarkdown": "Copy as Markdown",
+    "copied": "Summary copied to the clipboard.",
+    "copyFailed": "Copy failed: download the Markdown file instead."
   }
 }

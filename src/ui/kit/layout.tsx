@@ -270,15 +270,34 @@ export function KeyValueTable({ rows }: { rows: Row[] }) {
 }
 
 /** Kebab menu (native details: keyboard and screen reader friendly without extra state). */
-export function Menu({ label, items }: { label: string; items: { label: string; onClick: () => void }[] }) {
+export function Menu({
+  label,
+  items,
+  icon = 'more',
+  text,
+}: {
+  label: string;
+  items: { label: string; onClick: () => void }[];
+  /** Trigger: an icon (default: the three dots), with an optional visible text next to it. */
+  icon?: IconName;
+  text?: string;
+}) {
   return (
-    <details className="menu">
+    <details className={cx('menu', text !== undefined && 'labelled')}>
       <summary aria-label={label}>
-        <Icon name="more" />
+        <Icon name={icon} />
+        {text}
       </summary>
       <div className="menu-list">
         {items.map((it) => (
-          <button key={it.label} type="button" onClick={it.onClick}>
+          <button
+            key={it.label}
+            type="button"
+            onClick={(e) => {
+              e.currentTarget.closest('details')?.removeAttribute('open');
+              it.onClick();
+            }}
+          >
             {it.label}
           </button>
         ))}

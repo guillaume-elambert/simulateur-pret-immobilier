@@ -423,7 +423,8 @@
     "inputsSummary": "Ce que vous avez saisi",
     "detailTitle": "Plan détaillé : {{years}}",
     "durationsTitle": "Comparaison des durées",
-    "smoothCompareOpen": "Comparer avec et sans lissage"
+    "smoothCompareOpen": "Comparer avec et sans lissage",
+    "export": "Exporter"
   },
   "wizard": {
     "title": "Où stocker vos simulations ?",
@@ -705,5 +706,26 @@
     "windowTitle": "Avant l'emménagement",
     "smoothTitle": "Lissage et tolérance",
     "mixed": "Mixte"
+  },
+  "report": {
+    "title": "Simulation — {{name}}",
+    "projectTitle": "Plan de financement",
+    "item": "Poste",
+    "aidsKept": "Aides retenues",
+    "remainingIncome": "Reste à vivre",
+    "alerts": "Alertes",
+    "confidenceCol": "Confiance",
+    "confidence": {
+      "official": "Source officielle",
+      "secondary": "Source secondaire",
+      "unverified": "Non vérifié"
+    },
+    "durationsNote": "Mensualité assurance incluse : la plus élevée sur la durée du prêt, prêt travaux compris. Les aides sont choisies par durée.",
+    "menu": "Exporter le résultat",
+    "csv": "Télécharger en CSV",
+    "markdown": "Télécharger en Markdown",
+    "copyMarkdown": "Copier en Markdown",
+    "copied": "Résumé copié dans le presse-papiers.",
+    "copyFailed": "Copie impossible : téléchargez le fichier Markdown."
   }
 }

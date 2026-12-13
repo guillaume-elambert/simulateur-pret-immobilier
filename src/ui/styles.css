@@ -717,13 +717,29 @@ input[type='checkbox'] {
   border-radius: var(--radius-sm);
   color: var(--muted);
 }
+.menu.labelled summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: var(--text-sm);
+}
+.menu.labelled .menu-list {
+  right: auto;
+  left: 0;
+  white-space: nowrap;
+}
 .menu summary::-webkit-details-marker {
   display: none;
 }
 .menu-list {
   position: absolute;
   right: 0;
-  z-index: 3;
+  z-index: 5; /* above the sticky results navigation (4) */
   display: flex;
   flex-direction: column;
   min-width: 12rem;
@@ -842,14 +858,34 @@ input[type='checkbox'] {
     gap: var(--space-6);
   }
 }
+/* Print / save as PDF: the page without its controls, the disclaimer kept (it must be on every printed result). */
 @media print {
   .topbar,
-  footer,
-  .page-head .row {
+  .page-head .row,
+  .menu,
+  .notice button {
     display: none;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  footer {
+    border-top: 1px solid var(--border);
   }
   .card {
     box-shadow: none;
+    break-inside: avoid;
+  }
+  .table-scroll {
+    overflow: visible;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
   }
 }
 

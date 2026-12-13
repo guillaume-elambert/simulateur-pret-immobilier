@@ -21,6 +21,9 @@ import { ResultsNav } from '../results/ResultsNav';
 import { buildDecisions } from '../results/decisions';
 import { SECTION_IDS } from '../results/scroll';
 import { adapter } from '../store';
+import { toCsv, toMarkdown, reportFileName } from '../../exports/report';
+import { dayStamp, downloadText } from '../files';
+import { buildReport } from '../results/report';
 import { autoInput } from '../summary';
 import { EDIT_SETTLE_MS, useComputation } from '../engineClient';
 import { href } from '../router';
@@ -47,6 +50,7 @@ import {
   PageHeader,
   Stat,
   Loading,
+  Menu,
   YearPills,
   OptionCards,
   DataTable,
@@ -71,6 +75,7 @@ export function Results({ id }: { id: string }) {
     });
   }, [id]);
   const [compareSmooth, setCompareSmooth] = useState(false);
+  const [copyMsg, setCopyMsg] = useState<string | null>(null);
   const save = (patch: Partial<SimulationInput>) => {
     if (!data) return;
     const updated = { ...data, ...patch };
@@ -292,6 +297,33 @@ export function Results({ id }: { id: string }) {
         alAutoYears,
       })
     : [];
+  const report = () =>
+    buildReport({
+      t,
+      language: i18n.language,
+      name: data.name,
+      subtitle: t('calc', { date: today }),
+      c,
+      rows: allRows,
+      alertText,
+      aidsLine: (ids) => aidsLine(ids),
+    });
+  const exportFile = (ext: 'csv' | 'md') => {
+    const day = dayStamp(new Date().toISOString());
+    const name = reportFileName(data.name, day, ext);
+    if (ext === 'csv') {
+      downloadText(
+        name,
+        toCsv(report(), { locale: i18n.language.startsWith('fr') ? 'fr' : 'en' }),
+        'text/csv',
+      );
+    } else downloadText(name, toMarkdown(report()), 'text/markdown');
+  };
+  const copyMarkdown = () =>
+    navigator.clipboard.writeText(toMarkdown(report())).then(
+      () => setCopyMsg(t('report.copied')),
+      () => setCopyMsg(t('report.copyFailed')),
+    );
   const fits = shown ? shown.alerts.length === 0 && shown.shortfall === 0 : false;
 
   return (
@@ -302,6 +334,16 @@ export function Results({ id }: { id: string }) {
         subtitle={t('calc', { date: today })}
         actions={
           <>
+            <Menu
+              icon="download"
+              text={t('results.export')}
+              label={t('report.menu')}
+              items={[
+                { label: t('report.csv'), onClick: () => exportFile('csv') },
+                { label: t('report.markdown'), onClick: () => exportFile('md') },
+                { label: t('report.copyMarkdown'), onClick: () => void copyMarkdown() },
+              ]}
+            />
             <Button icon="print" onClick={() => window.print()}>
               {t('results.print')}
             </Button>
@@ -312,6 +354,11 @@ export function Results({ id }: { id: string }) {
         }
       />
 
+      {copyMsg && (
+        <Notice>
+          {copyMsg} <Button onClick={() => setCopyMsg(null)}>{t('home.importDismiss')}</Button>
+        </Notice>
+      )}
       <Loading active={busy}>
         <ResultsNav />
         <div className="results-flow">
