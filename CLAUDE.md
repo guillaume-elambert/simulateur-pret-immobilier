@@ -11,7 +11,10 @@ Décisions techniques : `docs/adr/`. Inventaire réglementaire : `docs/rules-inv
 - UI : i18n FR + EN dès le premier écran. Aucune chaîne en dur dans les composants.
 
 ## Commandes
-`pnpm dev` · `pnpm build` · `pnpm typecheck` · `pnpm lint` · `pnpm test` · `pnpm format`. (`test:e2e` à ajouter en M4.) Base path : variable `VITE_BASE` (défaut `/`).
+`pnpm dev` · `pnpm build` · `pnpm typecheck` · `pnpm lint` · `pnpm test` · `pnpm format` · `pnpm test:e2e` (Playwright, voir ci-dessous). Base path : variable `VITE_BASE` (défaut `/`).
+
+### Tests de bout en bout
+`pnpm test:e2e` lance Vite et pilote un vrai navigateur. Les scénarios « base hébergée » exigent un PocketBase jetable (`PB_URL`, `PB_ADMIN_EMAIL`, `PB_ADMIN_PASSWORD`, comme pour `src/storage/pocketbase`) et sont ignorés sans lui. `PW_BROWSER` désigne un navigateur Chromium déjà installé (sinon : `pnpm exec playwright install chromium`). Ils modifient la base de test (clé, schéma) : ne jamais les pointer vers une vraie base.
 
 ## Architecture cible
 ```
