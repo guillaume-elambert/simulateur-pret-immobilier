@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   customYearOf,
@@ -20,7 +20,8 @@ import { DeferralsCard } from '../results/DeferralsCard';
 import { ResultsNav } from '../results/ResultsNav';
 import { buildDecisions } from '../results/decisions';
 import { SECTION_IDS } from '../results/scroll';
-import { adapter, useStoreChanges } from '../store';
+import { useSession } from '../useSession';
+import { SessionNotices } from '../SessionNotices';
 import { toCsv, toMarkdown, reportFileName } from '../../exports/report';
 import { dayStamp, downloadText } from '../files';
 import { buildReport } from '../results/report';
@@ -63,38 +64,17 @@ const altKey = (a: Option) =>
 
 export function Results({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
-  const [data, setData] = useState<SimulationInput | null | undefined>(undefined);
+  const { session, state, edit: save } = useSession(id);
+  // undefined: loading, null: not found, else the simulation (edits of the controls below are saved like the editor's).
+  const data: SimulationInput | null | undefined =
+    state.status === 'loading' ? undefined : state.status === 'missing' ? null : state.data;
   const { data: communes } = useCommunes();
-  const rev = useRef(0);
   const [shownYears, setShownYears] = useState<number | null>(null);
   // Alternative plan chosen for the shown duration (loan ids joined); null = the best one. A view choice, never saved.
   const [variantKey, setVariantKey] = useState<string | null>(null);
-  useEffect(() => {
-    void adapter.get(id).then((s) => {
-      rev.current = s?.rev ?? 0;
-      setData(s && !s.deletedAt ? s.data : null);
-    });
-  }, [id]);
-  // The simulation changed on another device or tab: show the new version (the figures follow, being recomputed).
-  useStoreChanges((e) => {
-    if ((e.id !== id && e.id !== '*') || (e.id === id && e.rev > 0 && e.rev <= rev.current)) return;
-    void adapter.get(id).then((s) => {
-      if (!s || s.rev <= rev.current) return;
-      rev.current = s.rev;
-      setData(s.deletedAt ? null : s.data);
-    });
-  });
   const [compareSmooth, setCompareSmooth] = useState(false);
   const [copyMsg, setCopyMsg] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
-  const save = (patch: Partial<SimulationInput>) => {
-    if (!data) return;
-    const updated = { ...data, ...patch };
-    setData(updated);
-    void adapter.putIfRev(id, rev.current, updated, new Date().toISOString()).then((r) => {
-      if (r.ok) rev.current = r.rev;
-    });
-  };
   // Reference date = today at each opening (ADR-016); everything below is recomputed, never stored.
   const iso = new Date().toISOString().slice(0, 10);
   const commune = data?.communeInsee ? communes?.index.byCode.get(data.communeInsee) : undefined;
@@ -368,6 +348,7 @@ export function Results({ id }: { id: string }) {
         }
       />
 
+      <SessionNotices session={session} state={state} />
       {sharing && <LazyShareDialog sim={data} onClose={() => setSharing(false)} />}
       {copyMsg && (
         <Notice>

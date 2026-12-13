@@ -1,6 +1,8 @@
+import 'fake-indexeddb/auto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { defineContract } from '../contract';
 import { defineSessionScenarios } from '../session.contract';
+import { defineOfflineScenarios } from '../offline.contract';
 import { PocketBaseAdapter } from './adapter';
 import { SimulationSession } from '../session';
 import { call, normalizeUrl } from './client';
@@ -70,6 +72,7 @@ describe.skipIf(!URL_)('PocketBase (real instance)', () => {
   );
 
   defineSessionScenarios('pocketbase', async () => new PocketBaseAdapter(url, key));
+  defineOfflineScenarios('pocketbase', async () => new PocketBaseAdapter(url, key));
 
   describe('realtime', () => {
     const sim = (id: string) => ({

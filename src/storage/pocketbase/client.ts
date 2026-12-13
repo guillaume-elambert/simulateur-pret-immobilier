@@ -1,3 +1,7 @@
+import { NetworkError } from '../errors';
+
+export { NetworkError };
+
 /**
  * Minimal PocketBase HTTP client (ADR-010: `fetch` only, no SDK). Runtime access is by a shared key sent in the
  * `x-key` header (collection rules read `@request.headers.x_key`); no `Authorization` header is ever sent at runtime.
@@ -11,9 +15,6 @@ export class PocketBaseError extends Error {
     super(`PocketBase ${status}: ${detail}`);
   }
 }
-
-/** The request never reached a PocketBase answer: network down, CORS refused, mixed content, bad host. */
-export class NetworkError extends Error {}
 
 export type UrlProblem = 'invalid_url' | 'mixed_content';
 

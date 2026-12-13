@@ -4,8 +4,7 @@ import type { SimulationInput } from '../../domain/simulation';
 import { useCommunes } from '../../geo/snapshot';
 import { adapter } from '../store';
 import { useSession } from '../useSession';
-import { ConflictDialog } from '../ConflictDialog';
-import { fieldLabel } from '../syncLabels';
+import { SessionNotices } from '../SessionNotices';
 import { href } from '../router';
 import { CommunePicker } from '../CommunePicker';
 import { formatEuros } from '../money';
@@ -59,7 +58,7 @@ export function Editor({ id }: { id: string }) {
   // undefined: loading, null: not found (or gone from the store), else the simulation on screen.
   const data: SimulationInput | null | undefined =
     state.status === 'loading' ? undefined : state.status === 'missing' ? null : state.data;
-  const status = state.pending ? 'saving' : 'saved';
+  const status = state.unsent ? 'unsent' : state.pending ? 'saving' : 'saved';
   useEffect(() => {
     void adapter.getDefaults().then(setShared);
   }, []);
@@ -153,39 +152,14 @@ export function Editor({ id }: { id: string }) {
                 {t('editor.saved')}
               </>
             ) : (
-              ''
+              <>
+                <Icon name="alert" size={14} />
+                {t('editor.unsent')}
+              </>
             )}
           </span>
         </div>
-        {state.remote.length > 0 && (
-          <Notice>
-            <div className="realign">
-              <span>
-                <strong>{t('sync.remoteTitle')}.</strong>{' '}
-                {t('sync.remoteBody', {
-                  fields: [...new Set(state.remote.map((p) => fieldLabel(t, p)))].join(', '),
-                })}
-              </span>
-              <Button onClick={() => session.dismissRemote()}>{t('sync.dismiss')}</Button>
-            </div>
-          </Notice>
-        )}
-        {state.status === 'deleted' && (
-          <Notice tone="warn">
-            <div className="realign">
-              <span>{t('sync.deleted')}</span>
-              <span className="row wrap">
-                <Button variant="primary" onClick={() => void session.restoreAndKeep()}>
-                  {t('sync.restoreKeep')}
-                </Button>
-                <Button href={href.home()}>{t('sync.leave')}</Button>
-              </span>
-            </div>
-          </Notice>
-        )}
-        {state.status === 'conflict' && state.conflict && (
-          <ConflictDialog conflict={state.conflict} onResolve={(c) => void session.resolve(c)} />
-        )}
+        <SessionNotices session={session} state={state} />
 
         {shared && Object.keys(shared.data).length > 0 && (
           <Notice>

@@ -1,6 +1,8 @@
 import { SimulationInputSchema, type SimulationInput } from '../domain/simulation';
 import { changedPaths, merge3, same, settle, type Merge, type Path } from '../domain/merge';
 import type { ChangeEvent, StorageAdapter } from './adapter';
+import { NetworkError } from './errors';
+import type { DraftStore } from './mirror';
 import type { StoredSimulation } from '../domain/simulation';
 
 /**
@@ -30,6 +32,8 @@ export interface SessionState {
   remote: Path[];
   /** Bumped when the data was replaced from outside (not by typing): the form must show the new values. */
   external: number;
+  /** The edit could not be sent (database unreachable): it is kept as a draft and sent when the database is back. */
+  unsent: boolean;
 }
 
 const MAX_ROUNDS = 6;
@@ -44,6 +48,7 @@ export class SimulationSession {
   private trashed: StoredSimulation | null = null;
   private remote: Path[] = [];
   private external = 0;
+  private unsent = false;
   private listeners = new Set<() => void>();
   private chain: Promise<unknown> = Promise.resolve();
   private snapshot: SessionState;
@@ -52,6 +57,8 @@ export class SimulationSession {
     private readonly adapter: StorageAdapter,
     readonly id: string,
     private readonly now: () => string = () => new Date().toISOString(),
+    /** Where unsent edits are kept across a reload; without it they only live in memory. */
+    private readonly drafts?: DraftStore,
   ) {
     this.snapshot = this.compute();
   }
@@ -69,6 +76,7 @@ export class SimulationSession {
       conflict: this.conflict,
       remote: this.remote,
       external: this.external,
+      unsent: this.unsent,
     };
   }
 
@@ -94,6 +102,19 @@ export class SimulationSession {
   load() {
     return this.run(async () => {
       const s = await this.adapter.get(this.id);
+      const draft = s ? await this.drafts?.get(this.id).catch(() => null) : null;
+      if (s && draft && !same(draft.data, draft.base)) {
+        // Edits that never reached the database: pick them up where they were left, then see what moved meanwhile.
+        this.base = draft.base;
+        this.data = draft.data;
+        this.rev = draft.rev;
+        this.unsent = true;
+        this.status = 'ready';
+        this.reconcile(s);
+        this.emit();
+        return;
+      }
+      if (draft) await this.drafts?.delete(this.id).catch(() => undefined);
       if (!s || s.deletedAt) {
         this.status = 'missing';
         this.emit();
@@ -126,18 +147,40 @@ export class SimulationSession {
       const parsed = SimulationInputSchema.safeParse(this.data);
       this.invalid = !parsed.success;
       if (!parsed.success || same(parsed.data, this.base)) {
+        // Nothing (left) to send; a draft kept for edits that were since undone is not needed.
+        if (parsed.success) await this.settled();
         this.emit();
         return;
       }
-      const r = await this.adapter.putIfRev(this.id, this.rev, parsed.data, this.now());
+      let r;
+      try {
+        r = await this.adapter.putIfRev(this.id, this.rev, parsed.data, this.now());
+      } catch (e) {
+        if (!(e instanceof NetworkError)) throw e;
+        // Database unreachable: keep the edit where it survives a reload; it is sent when the database is back.
+        this.unsent = true;
+        await this.drafts
+          ?.put({ id: this.id, data: parsed.data, base: this.base, rev: this.rev, savedAt: this.now() })
+          .catch(() => undefined);
+        this.emit();
+        return;
+      }
       if (r.ok) {
         this.rev = r.rev;
         this.base = parsed.data;
+        await this.settled();
         this.emit();
         return;
       }
       this.reconcile(r.current);
     }
+  }
+
+  /** What was pending has reached the database: no draft is needed any more. */
+  private async settled() {
+    if (!this.unsent && !this.drafts) return;
+    this.unsent = false;
+    await this.drafts?.delete(this.id).catch(() => undefined);
   }
 
   // --- other writers -----------------------------------------------------------------------------------------------
@@ -152,7 +195,14 @@ export class SimulationSession {
   refresh() {
     return this.run(async () => {
       if (this.status === 'loading' || this.status === 'missing') return;
-      this.reconcile(await this.adapter.get(this.id));
+      let current: StoredSimulation | null;
+      try {
+        current = await this.adapter.get(this.id);
+      } catch (e) {
+        if (e instanceof NetworkError) return; // offline: the next announcement or reconnection tries again
+        throw e;
+      }
+      this.reconcile(current);
       // After a silent merge the merged version differs from the store's: write it back.
       await this.save();
     });
@@ -249,7 +299,13 @@ export class SimulationSession {
     return this.run(async () => {
       const t = this.trashed;
       if (!t || !this.data) return;
-      const r = await this.adapter.restore(this.id, t.rev, this.now());
+      let r;
+      try {
+        r = await this.adapter.restore(this.id, t.rev, this.now());
+      } catch (e) {
+        if (e instanceof NetworkError) return; // offline: the choice stays on screen
+        throw e;
+      }
       if (!r.ok) {
         // Someone moved it again: look at it afresh.
         this.status = 'ready';

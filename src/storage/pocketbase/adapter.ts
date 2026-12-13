@@ -40,6 +40,15 @@ export class PocketBaseAdapter implements StorageAdapter {
     private readonly key: string,
   ) {}
 
+  /** Whether the database answers (a cheap request, no key needed). */
+  async ping(): Promise<boolean> {
+    try {
+      return (await call(this.base, 'GET', '/api/health')).status === 200;
+    } catch {
+      return false;
+    }
+  }
+
   subscribe(onChange: (e: ChangeEvent) => void) {
     return connectRealtime(this.base, this.key, onChange);
   }

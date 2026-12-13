@@ -10,7 +10,7 @@ import { Compare } from './pages/Compare';
 // Loaded on demand with the compression library it needs (bundle budget, ADR-014).
 const Shared = lazy(() => import('./pages/Shared').then((m) => ({ default: m.Shared })));
 import { Icon } from './kit';
-import { connection } from './store';
+import { connection, useOffline } from './store';
 import { usePendingPairing } from './pairingEntry';
 import { PairingDialog } from './PairingDialog';
 
@@ -20,6 +20,7 @@ export function App() {
   const { t, i18n } = useTranslation();
   const route = useRoute();
   const pairing = usePendingPairing();
+  const offline = useOffline();
   const [theme, setTheme] = useState<Theme>('auto');
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -47,9 +48,11 @@ export function App() {
             {t('nav.storage')}
           </a>
         </nav>
-        <span className="pill-status">
-          <Icon name="database" size={14} />
-          {connection ? t('storageChipHosted', { host: new URL(connection.url).host }) : t('storageChip')}
+        <span className={`pill-status${offline ? ' offline' : ''}`} role="status">
+          <Icon name={offline ? 'alert' : 'database'} size={14} />
+          {connection
+            ? t(offline ? 'storageChipOffline' : 'storageChipHosted', { host: new URL(connection.url).host })
+            : t('storageChip')}
         </span>
         <label className="topbar-select">
           <Icon name="sun" />

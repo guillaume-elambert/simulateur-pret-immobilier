@@ -1,6 +1,13 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { adapter, createSimulation, duplicateSimulation, importSimulations, useSimulations } from '../store';
+import {
+  adapter,
+  createSimulation,
+  duplicateSimulation,
+  importSimulations,
+  useOffline,
+  useSimulations,
+} from '../store';
 import { buildExport, parseImport, serializeExport } from '../../exports/portable';
 import { dayStamp, downloadText } from '../files';
 import { LazyShareDialog } from '../ShareDialog.lazy';
@@ -34,6 +41,7 @@ import type { SimulationInput } from '../../domain/simulation';
 export function Home() {
   const { t, i18n } = useTranslation();
   const { items, reload, failed } = useSimulations();
+  const offline = useOffline();
   const { data: communes } = useCommunes();
   const [selected, setSelected] = useState<string[]>([]);
   const toggle = (id: string) =>
@@ -101,7 +109,7 @@ export function Home() {
         subtitle={t('home.subtitle')}
         actions={
           <>
-            <Button icon="upload" onClick={() => fileInput.current?.click()}>
+            <Button icon="upload" disabled={offline} onClick={() => fileInput.current?.click()}>
               {t('home.import')}
             </Button>
             <Button
@@ -119,7 +127,7 @@ export function Home() {
             >
               {t('home.compare')}
             </Button>
-            <Button variant="primary" icon="plus" disabled={failed} onClick={() => void create()}>
+            <Button variant="primary" icon="plus" disabled={failed || offline} onClick={() => void create()}>
               {t('home.new')}
             </Button>
           </>
@@ -145,7 +153,8 @@ export function Home() {
           <Button onClick={() => setImportMsg(null)}>{t('home.importDismiss')}</Button>
         </Notice>
       )}
-      {failed && (
+      {offline && <Notice>{t('home.offline')}</Notice>}
+      {failed && !offline && (
         <Notice tone="warn">
           {t('storage.unreachable')} <a href={href.storage()}>{t('storage.check')}</a>
         </Notice>
@@ -186,10 +195,15 @@ export function Home() {
                 <Menu
                   label={t('home.menu')}
                   items={[
-                    { label: t('home.duplicate'), onClick: () => void duplicate(s) },
+                    // Offline, only what does not write is offered.
+                    ...(offline ? [] : [{ label: t('home.duplicate'), onClick: () => void duplicate(s) }]),
                     { label: t('share.menu'), onClick: () => setSharing(s.data) },
-                    { label: t('home.rename'), onClick: () => void rename(s) },
-                    { label: t('home.trash'), onClick: () => void trash(s) },
+                    ...(offline
+                      ? []
+                      : [
+                          { label: t('home.rename'), onClick: () => void rename(s) },
+                          { label: t('home.trash'), onClick: () => void trash(s) },
+                        ]),
                   ]}
                 />
               </div>

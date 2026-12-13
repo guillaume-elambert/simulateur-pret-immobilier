@@ -77,7 +77,9 @@
     "importErr_invalid_json": "This file is not valid JSON.",
     "importErr_not_an_export": "This file is not an export from this simulator.",
     "importErr_too_recent": "This file comes from a newer version of the simulator: reload the app and try again.",
-    "importDismiss": "Dismiss"
+    "importDismiss": "Dismiss",
+    "offline": "Offline: you are seeing the copy kept on this device. You can open and edit a simulation; creating, importing, duplicating, renaming or deleting needs the database.",
+    "offlineDefaults": "Offline: the common values can be edited when the database answers."
   },
   "editor": {
     "back": "Back",
@@ -262,7 +264,8 @@
     "customYearTaken": "This term already has its own button.",
     "removeCustomYear": "Remove the custom term",
     "deferralOnResults": "The simulator picks the deferral of each loan and aid by itself. You can set them one by one on the results page.",
-    "bankDeferralBackToAuto": "A common deferral ({{text}}) is saved: go back to automatic choice"
+    "bankDeferralBackToAuto": "A common deferral ({{text}}) is saved: go back to automatic choice",
+    "unsent": "Kept on this device"
   },
   "loanKind": {
     "bank": "Bank loan",
@@ -875,7 +878,8 @@
       "bankDeferral": "Deferral before moving in",
       "comparedYears": "Compared durations",
       "referenceDate": "Reference date"
-    }
+    },
+    "unsent": "Offline: your changes are kept on this device and will be sent as soon as the database answers. If someone changed the simulation meanwhile, the changes will be merged."
   },
   "pairing": {
     "needsBase": "Connect a hosted database first: the pairing link gives another device access to it.",
@@ -898,5 +902,6 @@
     "confirm": "This device will use the database {{host}}. Its simulations will show up here.",
     "replaces": "This device is already connected to {{host}}: that connection will be replaced.",
     "connect": "Connect this device"
-  }
+  },
+  "storageChipOffline": "Offline: {{host}}"
 }

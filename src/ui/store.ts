@@ -1,14 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { applyDefaults, type SharedDefaults, type StoredDefaults } from '../domain/defaults';
 import { DEFAULT_COMPARED_YEARS, type SimulationInput, type StoredSimulation } from '../domain/simulation';
+import { CachedAdapter } from '../storage/cached';
 import { createAdapter, loadConnection } from '../storage/connection';
+import { Mirror, mirrorName } from '../storage/mirror';
+import { PocketBaseAdapter } from '../storage/pocketbase/adapter';
 import { cloneWithNewIds, planImport, type ImportPlan } from '../exports/portable';
 import type { ChangeEvent, StorageAdapter } from '../storage/adapter';
 
 // Persistence goes through StorageAdapter only (CLAUDE.md rule 7). Database name is prefixed because the origin is shared.
 // The store is chosen at start-up from the connection saved in this browser (none: local). Changing it reloads the app.
 export const connection = loadConnection();
-export const adapter: StorageAdapter = createAdapter(connection);
+const raw = createAdapter(connection);
+/** This device's copy of the hosted database (to read offline) and the edits not sent yet. */
+export const drafts: Mirror | null = connection ? new Mirror(mirrorName(connection.url)) : null;
+export const adapter: StorageAdapter =
+  drafts && raw instanceof PocketBaseAdapter ? new CachedAdapter(raw, drafts, () => raw.ping()) : raw;
+
+/** True while the hosted database cannot be reached: reads come from this device's copy, writes wait. */
+export function useOffline(): boolean {
+  return useSyncExternalStore(
+    (l) => (adapter instanceof CachedAdapter ? adapter.onStatus(l) : () => undefined),
+    () => adapter instanceof CachedAdapter && adapter.isOffline,
+  );
+}
 
 // One feed of store changes for the whole page, started with the first listener and stopped with the last.
 const listeners = new Set<(e: ChangeEvent) => void>();

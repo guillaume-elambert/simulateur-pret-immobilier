@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StoredSimulation } from '../../domain/simulation';
 import { href } from '../router';
-import { adapter, useStoreChanges } from '../store';
+import { adapter, useOffline, useStoreChanges } from '../store';
 import { Button, Card, EmptyState, Note, PageHeader } from '../kit';
 
 export function Trash() {
   const { t, i18n } = useTranslation();
+  const offline = useOffline();
   const [items, setItems] = useState<StoredSimulation[] | null>(null);
   const reload = useCallback(() => void adapter.listDeleted().then(setItems), []);
   useEffect(reload, [reload]);
@@ -35,7 +36,9 @@ export function Trash() {
               })}
             </Note>
             <div>
-              <Button onClick={() => void restore(s)}>{t('trash.restore')}</Button>
+              <Button disabled={offline} onClick={() => void restore(s)}>
+                {t('trash.restore')}
+              </Button>
             </div>
           </Card>
         ))}

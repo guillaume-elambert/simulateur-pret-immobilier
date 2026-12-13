@@ -77,7 +77,9 @@
     "importErr_invalid_json": "Ce fichier n'est pas du JSON valide.",
     "importErr_not_an_export": "Ce fichier n'est pas un export du simulateur.",
     "importErr_too_recent": "Ce fichier vient d'une version plus récente du simulateur : rechargez l'application puis réessayez.",
-    "importDismiss": "Fermer"
+    "importDismiss": "Fermer",
+    "offline": "Hors ligne : vous voyez la copie gardée sur cet appareil. Vous pouvez ouvrir et modifier une simulation ; créer, importer, dupliquer, renommer ou supprimer demande la base.",
+    "offlineDefaults": "Hors ligne : les valeurs communes se modifient quand la base répond."
   },
   "editor": {
     "back": "Retour",
@@ -262,7 +264,8 @@
     "customYearTaken": "Cette durée a déjà son bouton.",
     "removeCustomYear": "Retirer la durée personnalisée",
     "deferralOnResults": "Le simulateur choisit seul le différé de chaque prêt et de chaque aide. Vous pouvez le régler un par un sur la page des résultats.",
-    "bankDeferralBackToAuto": "Un différé commun ({{text}}) est enregistré : revenir au choix automatique"
+    "bankDeferralBackToAuto": "Un différé commun ({{text}}) est enregistré : revenir au choix automatique",
+    "unsent": "Gardé sur cet appareil"
   },
   "loanKind": {
     "bank": "Prêt bancaire",
@@ -875,7 +878,8 @@
       "bankDeferral": "Différé avant emménagement",
       "comparedYears": "Durées comparées",
       "referenceDate": "Date de référence"
-    }
+    },
+    "unsent": "Hors ligne : vos modifications sont gardées sur cet appareil et seront envoyées dès que la base répond. Si quelqu'un a modifié la simulation entre-temps, les changements seront fusionnés."
   },
   "pairing": {
     "needsBase": "Connectez d'abord une base hébergée : le lien d'appairage en donne l'accès à un autre appareil.",
@@ -898,5 +902,6 @@
     "confirm": "Cet appareil va utiliser la base {{host}}. Les simulations de la base s'afficheront ici.",
     "replaces": "Cet appareil est déjà connecté à {{host}} : cette connexion sera remplacée.",
     "connect": "Connecter cet appareil"
-  }
+  },
+  "storageChipOffline": "Hors ligne : {{host}}"
 }

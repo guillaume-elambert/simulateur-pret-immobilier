@@ -10,7 +10,7 @@ import {
   ToleranceField,
   ComparedYearsField,
 } from './fields';
-import { useDefaults } from './store';
+import { useDefaults, useOffline } from './store';
 
 /**
  * Common values on the home page (ADR-018): household, financing costs, PEL, negotiated loans and the desired
@@ -19,6 +19,7 @@ import { useDefaults } from './store';
 export function DefaultsPanel() {
   const { t } = useTranslation();
   const { defaults, save } = useDefaults();
+  const offline = useOffline();
   if (defaults === undefined) return null;
   const set = (patch: Partial<SharedDefaults>) => {
     const merged = { ...defaults, ...patch } as Record<string, unknown>;
@@ -36,7 +37,8 @@ export function DefaultsPanel() {
         </span>
         <Note as="span">{filled > 0 ? t('defaults.filled', { count: filled }) : t('defaults.empty')}</Note>
       </summary>
-      <div className="defaults-body">
+      <div className="defaults-body" inert={offline}>
+        {offline && <Note>{t('home.offlineDefaults')}</Note>}
         <Hint>{t('defaults.intro')}</Hint>
         <SubTitle>{t('editor.s3')}</SubTitle>
         <div className="form-grid">
