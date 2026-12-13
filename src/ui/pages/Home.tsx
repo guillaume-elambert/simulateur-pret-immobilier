@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { adapter, createSimulation, duplicateSimulation, useSimulations } from '../store';
+import { adapter, createSimulation, duplicateSimulation, importSimulations, useSimulations } from '../store';
+import { buildExport, parseImport, serializeExport } from '../../exports/portable';
+import { dayStamp, downloadText } from '../files';
 import { href } from '../router';
 import { formatEuros } from '../money';
 import { useCommunes } from '../../geo/snapshot';
@@ -17,6 +19,7 @@ import {
   Loading,
   Menu,
   Note,
+  Notice,
   PageHeader,
   Stat,
   toneOf,
@@ -52,6 +55,39 @@ export function Home() {
     await duplicateSimulation(s, t('home.copy'));
     reload();
   };
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [importMsg, setImportMsg] = useState<{ tone: 'info' | 'warn'; lines: string[] } | null>(null);
+  const exportJson = () => {
+    const chosen = (items ?? []).filter((s) => selected.length === 0 || selected.includes(s.id));
+    if (chosen.length === 0) return;
+    const now = new Date().toISOString();
+    const file = buildExport(
+      chosen.map((s) => s.data),
+      now,
+    );
+    downloadText(`${t('home.exportName')}-${dayStamp(now)}.json`, serializeExport(file));
+  };
+  const importFile = async (file: File) => {
+    const parsed = parseImport(await file.text());
+    if (!parsed.ok) {
+      setImportMsg({ tone: 'warn', lines: [t(`home.importErr_${parsed.error}`)] });
+      return;
+    }
+    const plan = await importSimulations(parsed.simulations, t('home.copy'));
+    const lines = [];
+    if (plan.create.length > 0) lines.push(t('home.importDone', { count: plan.create.length }));
+    if (plan.skipped > 0) lines.push(t('home.importSkipped', { count: plan.skipped }));
+    if (plan.copies > 0) lines.push(t('home.importCopies', { count: plan.copies }));
+    if (parsed.issues.length > 0) {
+      const details = parsed.issues
+        .map((i) => `${i.name ?? `#${i.index + 1}`} (${i.paths.join(', ') || '?'})`)
+        .join('; ');
+      lines.push(t('home.importIssues', { count: parsed.issues.length, details }));
+    }
+    if (lines.length === 0) lines.push(t('home.importNothing'));
+    setImportMsg({ tone: parsed.issues.length > 0 ? 'warn' : 'info', lines });
+    reload();
+  };
   const summaries = useSummaries(items?.map((s) => s.data) ?? [], communes?.index);
   const eur = (v: number) => formatEuros(v, i18n.language);
   const today = new Intl.DateTimeFormat(i18n.language).format(new Date());
@@ -63,6 +99,17 @@ export function Home() {
         subtitle={t('home.subtitle')}
         actions={
           <>
+            <Button icon="upload" onClick={() => fileInput.current?.click()}>
+              {t('home.import')}
+            </Button>
+            <Button
+              icon="download"
+              disabled={!items?.length}
+              title={t('home.exportHint')}
+              onClick={exportJson}
+            >
+              {t('home.export')}
+            </Button>
             <Button
               icon="chart"
               disabled={selected.length < 2}
@@ -76,6 +123,26 @@ export function Home() {
           </>
         }
       />
+      <input
+        ref={fileInput}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        aria-label={t('home.import')}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void importFile(f);
+        }}
+      />
+      {importMsg && (
+        <Notice tone={importMsg.tone}>
+          {importMsg.lines.map((l) => (
+            <p key={l}>{l}</p>
+          ))}
+          <Button onClick={() => setImportMsg(null)}>{t('home.importDismiss')}</Button>
+        </Notice>
+      )}
       <DefaultsPanel />
       {items === null && <Note>{t('home.loading')}</Note>}
       {items?.length === 0 && (

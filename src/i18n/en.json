@@ -63,7 +63,21 @@
     "noLoan": "no loan",
     "computedOn": "Computed on {{date}}",
     "zoneTbc": "Zone to be confirmed",
-    "computing": "Computing…"
+    "computing": "Computing…",
+    "export": "Export",
+    "exportHint": "Exports the ticked simulations, or all of them when none is ticked (JSON file: inputs only, no database credentials).",
+    "import": "Import",
+    "exportName": "simulations",
+    "importDone_one": "{{count}} simulation imported.",
+    "importDone_other": "{{count}} simulations imported.",
+    "importSkipped": "{{count}} already present, skipped.",
+    "importCopies": "of which {{count}} as a copy (same id, different content).",
+    "importIssues": "{{count}} simulation(s) in the file are invalid: {{details}}.",
+    "importNothing": "No simulation to import.",
+    "importErr_invalid_json": "This file is not valid JSON.",
+    "importErr_not_an_export": "This file is not an export from this simulator.",
+    "importErr_too_recent": "This file comes from a newer version of the simulator: reload the app and try again.",
+    "importDismiss": "Dismiss"
   },
   "editor": {
     "back": "Back",

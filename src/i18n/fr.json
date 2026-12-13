@@ -63,7 +63,21 @@
     "noLoan": "aucun prêt",
     "computedOn": "Calculé le {{date}}",
     "zoneTbc": "Zone à confirmer",
-    "computing": "Calcul en cours…"
+    "computing": "Calcul en cours…",
+    "export": "Exporter",
+    "exportHint": "Exporte les simulations cochées, ou toutes si aucune n'est cochée (fichier JSON : entrées uniquement, sans identifiant de base).",
+    "import": "Importer",
+    "exportName": "simulations",
+    "importDone_one": "{{count}} simulation importée.",
+    "importDone_other": "{{count}} simulations importées.",
+    "importSkipped": "{{count}} déjà présente(s), ignorée(s).",
+    "importCopies": "dont {{count}} sous forme de copie (même identifiant, contenu différent).",
+    "importIssues": "{{count}} simulation(s) du fichier invalide(s) : {{details}}.",
+    "importNothing": "Aucune simulation à importer.",
+    "importErr_invalid_json": "Ce fichier n'est pas du JSON valide.",
+    "importErr_not_an_export": "Ce fichier n'est pas un export du simulateur.",
+    "importErr_too_recent": "Ce fichier vient d'une version plus récente du simulateur : rechargez l'application puis réessayez.",
+    "importDismiss": "Fermer"
   },
   "editor": {
     "back": "Retour",

@@ -21,3 +21,7 @@ SPEC §9 : CSV, JSON (avec import), XLSX, PDF, PNG/SVG, Markdown, impression, li
 ## Conséquences
 - **Un export est la façon de « figer » un résultat** : il porte la date de calcul et la version des barèmes (« calculé le … · barèmes au … »). Les exports et liens ne contiennent jamais d'identifiant d'administration ni de clé d'exécution (règle 8) : test automatisé qui scanne les exports.
 - À l'import JSON, tout champ dérivé est ignoré ; la migration `data_version` s'applique ; détection de doublons par UUID.
+
+## Avancement (2026-12-13)
+- **JSON export/import fait** (`src/exports/portable.ts`, boutons sur l'accueil) : fichier `{ format, dataVersion, exportedAt, simulations[] }` ne contenant que des entrées ; à l'import, champs de premier niveau inconnus ignorés, upcasters `dataVersion` (aucun à ce jour), validation stricte par simulation avec rapport par position et par champ, détection de doublons par UUID corbeille comprise (contenu identique : ignoré ; même id, contenu différent : copie sous de nouveaux ids, y compris ceux des prêts et leurs réglages de différé).
+- Reste : CSV, Markdown, impression/PDF, XLSX, PNG/SVG, lien de partage + QR.

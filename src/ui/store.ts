@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyDefaults, type SharedDefaults, type StoredDefaults } from '../domain/defaults';
 import { DEFAULT_COMPARED_YEARS, type SimulationInput, type StoredSimulation } from '../domain/simulation';
 import { LocalAdapter } from '../storage/local';
+import { cloneWithNewIds, planImport, type ImportPlan } from '../exports/portable';
 import type { StorageAdapter } from '../storage/adapter';
 
 // Persistence goes through StorageAdapter only (CLAUDE.md rule 7). Database name is prefixed because the origin is shared.
@@ -38,14 +39,24 @@ export async function createSimulation(name: string): Promise<string> {
   return sim.id;
 }
 export async function duplicateSimulation(s: StoredSimulation, copySuffix: string): Promise<void> {
-  const id = crypto.randomUUID();
-  const data = {
-    ...s.data,
-    id,
-    name: `${s.data.name} ${copySuffix}`,
-    loans: s.data.loans.map((l) => ({ ...l, id: crypto.randomUUID() })),
-  };
-  await adapter.putIfRev(id, 0, data, new Date().toISOString());
+  const data = cloneWithNewIds(s.data, () => crypto.randomUUID(), `${s.data.name} ${copySuffix}`);
+  await adapter.putIfRev(data.id, 0, data, new Date().toISOString());
+}
+
+/** Writes an import (ADR-005): ids found in storage, trash included, are compared by content (duplicates are skipped). */
+export async function importSimulations(
+  incoming: readonly SimulationInput[],
+  copySuffix: string,
+): Promise<ImportPlan> {
+  const existing = new Map<string, SimulationInput>();
+  for (const sim of incoming) {
+    const cur = await adapter.get(sim.id);
+    if (cur) existing.set(sim.id, cur.data);
+  }
+  const plan = planImport(incoming, existing, () => crypto.randomUUID(), copySuffix);
+  const now = new Date().toISOString();
+  for (const sim of plan.create) await adapter.putIfRev(sim.id, 0, sim, now);
+  return plan;
 }
 
 /** Common values: read once, saved with a short delay after each change (compare-and-swap on the revision). */
