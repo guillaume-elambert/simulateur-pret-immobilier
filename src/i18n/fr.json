@@ -442,9 +442,7 @@
     "soon": "Bientôt",
     "active": "Actif",
     "secret": "Les identifiants d'administration ne sont jamais enregistrés.",
-    "pairing": "Appairer un autre appareil",
-    "pairingWarn": "Un lien d'appairage donne accès à vos données : ne le partagez qu'avec des personnes de confiance.",
-    "pairingSoon": "Bientôt : lien ou QR code pour connecter un autre appareil. En attendant, saisissez l'adresse et la clé.",
+    "pairing": "Connecter un autre appareil",
     "back": "Retour",
     "continue": "Continuer",
     "done": "Terminer",
@@ -785,7 +783,7 @@
     "copyRemoteHelp": "Sans doublon. La base n'est pas modifiée.",
     "unreachable": "La base hébergée est injoignable : les simulations affichées peuvent être incomplètes.",
     "check": "Vérifier la connexion",
-    "limits": "Cette version travaille en ligne : sans connexion à la base, les modifications ne sont pas enregistrées. La synchronisation en direct, la fusion des modifications simultanées et le mode hors ligne arrivent ensuite ; en attendant, un conflit est signalé et la dernière version de la base est conservée.",
+    "limits": "Cette version travaille en ligne : sans connexion à la base, les modifications ne sont pas enregistrées (le mode hors ligne arrive ensuite). Les modifications des autres appareils apparaissent en direct ; si deux appareils changent le même champ, vous choisissez la valeur à garder.",
     "problem": {
       "invalid_url": "Cette adresse n'est pas valide (exemple : https://pocketbase.example.org).",
       "mixed_content": "Cette page est en https : le navigateur refuse d'appeler une base en http:// sur le réseau. Placez la base derrière un proxy HTTPS avec un certificat valide.",
@@ -878,5 +876,27 @@
       "comparedYears": "Durées comparées",
       "referenceDate": "Date de référence"
     }
+  },
+  "pairing": {
+    "needsBase": "Connectez d'abord une base hébergée : le lien d'appairage en donne l'accès à un autre appareil.",
+    "warning": "Le lien (ou le QR code) donne un accès complet à toutes vos simulations. Ne l'envoyez qu'à des personnes de confiance et jamais par un canal public. Il ne contient aucun identifiant d'administration. Pour révoquer un accès, relancez « Préparer ma base » : la clé est remplacée.",
+    "passphraseOptional": "Phrase secrète (facultative)",
+    "passphraseHint": "Chiffre le lien : sans la phrase, le lien et le QR code ne servent à rien. Communiquez-la par un autre canal.",
+    "make": "Créer le lien",
+    "link": "Lien d'appairage",
+    "encryptedNote": "Lien chiffré : la phrase secrète sera demandée sur l'autre appareil.",
+    "plainNote": "Lien en clair : quiconque le voit peut utiliser votre base. Préférez une phrase secrète.",
+    "qrLabel": "QR code d'appairage",
+    "qrHint": "Scannez avec l'autre appareil pour le connecter à cette base.",
+    "arrivalTitle": "Connecter cet appareil à une base",
+    "passphraseAsk": "Ce lien est chiffré. Saisissez la phrase secrète communiquée avec le lien.",
+    "passphrase": "Phrase secrète",
+    "wrongPassphrase": "Phrase secrète incorrecte (ou lien abîmé).",
+    "unlock": "Déchiffrer",
+    "badLink": "Ce lien d'appairage est incomplet ou abîmé.",
+    "close": "Fermer",
+    "confirm": "Cet appareil va utiliser la base {{host}}. Les simulations de la base s'afficheront ici.",
+    "replaces": "Cet appareil est déjà connecté à {{host}} : cette connexion sera remplacée.",
+    "connect": "Connecter cet appareil"
   }
 }

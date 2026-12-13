@@ -11,12 +11,15 @@ import { Compare } from './pages/Compare';
 const Shared = lazy(() => import('./pages/Shared').then((m) => ({ default: m.Shared })));
 import { Icon } from './kit';
 import { connection } from './store';
+import { usePendingPairing } from './pairingEntry';
+import { PairingDialog } from './PairingDialog';
 
 type Theme = 'auto' | 'light' | 'dark';
 
 export function App() {
   const { t, i18n } = useTranslation();
   const route = useRoute();
+  const pairing = usePendingPairing();
   const [theme, setTheme] = useState<Theme>('auto');
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -91,6 +94,7 @@ export function App() {
           </Suspense>
         )}
       </main>
+      {pairing && <PairingDialog key={pairing} payload={pairing} />}
       <footer role="note">{t('disclaimer')}</footer>
     </div>
   );

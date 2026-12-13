@@ -11,7 +11,7 @@ import { PocketBaseAdapter } from './pocketbase/adapter';
 export const CONNECTION_STORAGE_KEY = 'simulateur-pret-immobilier:connection';
 export const LOCAL_DB_NAME = 'simulateur-pret-immobilier';
 
-const ConnectionSchema = z
+export const ConnectionSchema = z
   .object({ engine: z.literal('pocketbase'), url: z.url(), key: z.string().min(16) })
   .strict();
 export type Connection = z.infer<typeof ConnectionSchema>;

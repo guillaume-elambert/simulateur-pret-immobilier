@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import type { Connection } from './connection';
+import { decodePairing, encodePairing, isEncryptedPairing, pairingPayloadOf, pairingUrl } from './pairing';
+
+const conn: Connection = { engine: 'pocketbase', url: 'https://pb.example.org', key: 'k'.repeat(43) };
+
+describe('pairing link', () => {
+  it('round-trips a plain link, short enough for a QR code', async () => {
+    const p = await encodePairing(conn);
+    expect(isEncryptedPairing(p)).toBe(false);
+    expect(p).toMatch(/^p1\.[A-Za-z0-9_-]+$/);
+    expect(pairingUrl(p, 'https://app.example.org/simu/?x=1#/storage').length).toBeLessThan(400);
+    expect(await decodePairing(p)).toEqual({ ok: true, connection: conn });
+  });
+
+  it('round-trips with a passphrase, and the link alone reveals nothing', async () => {
+    const p = await encodePairing(conn, 'correct horse');
+    expect(isEncryptedPairing(p)).toBe(true);
+    expect(p).not.toContain(conn.key);
+    expect(atob(p.slice(4).replace(/-/g, '+').replace(/_/g, '/'))).not.toContain(conn.key);
+    expect(await decodePairing(p)).toEqual({ ok: false, error: 'needs_passphrase' });
+    expect(await decodePairing(p, 'wrong')).toEqual({ ok: false, error: 'wrong_passphrase' });
+    expect(await decodePairing(p, 'correct horse')).toEqual({ ok: true, connection: conn });
+  }, 20_000);
+
+  it('uses a fresh salt and nonce every time', async () => {
+    expect(await encodePairing(conn, 'x')).not.toBe(await encodePairing(conn, 'x'));
+  }, 20_000);
+
+  it('detects a damaged encrypted link', async () => {
+    const p = await encodePairing(conn, 'pw');
+    const flipped = p.slice(0, -3) + (p.endsWith('AAA') ? 'BBB' : 'AAA');
+    expect(await decodePairing(flipped, 'pw')).toEqual({ ok: false, error: 'wrong_passphrase' });
+  }, 20_000);
+
+  it('refuses anything that is not a pairing payload', async () => {
+    const enc = (o: unknown) =>
+      'p1.' + btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    for (const bad of [
+      '',
+      'abc',
+      'p1.',
+      'p1.!!',
+      'p2.abc',
+      'p1.' + 'A'.repeat(3000),
+      enc({ e: 'mysql', u: conn.url, k: conn.key }),
+      enc({ e: 'pocketbase', u: 'nope', k: conn.key }),
+      enc({ e: 'pocketbase', u: conn.url, k: 'short' }),
+      enc({ e: 'pocketbase', u: conn.url, k: conn.key, password: 'x' }),
+    ]) {
+      expect(await decodePairing(bad)).toEqual({ ok: false, error: 'bad_link' });
+    }
+  });
+
+  it('extracts the payload from the fragment only', () => {
+    expect(pairingPayloadOf('#/pair/p1.abc_-')).toBe('p1.abc_-');
+    expect(pairingPayloadOf('#/pair/')).toBeNull();
+    expect(pairingPayloadOf('#/shared/p1.abc')).toBeNull();
+    expect(pairingPayloadOf('#/pair/p1.abc/extra')).toBeNull();
+  });
+});

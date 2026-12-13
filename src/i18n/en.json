@@ -442,9 +442,7 @@
     "soon": "Coming soon",
     "active": "Active",
     "secret": "Admin credentials are never saved.",
-    "pairing": "Pair another device",
-    "pairingWarn": "A pairing link grants access to your data: share it only with people you trust.",
-    "pairingSoon": "Coming soon: link or QR code to connect another device. Meanwhile, enter the address and the key.",
+    "pairing": "Connect another device",
     "back": "Back",
     "continue": "Continue",
     "done": "Finish",
@@ -785,7 +783,7 @@
     "copyRemoteHelp": "No duplicates. The database is not changed.",
     "unreachable": "The hosted database cannot be reached: the simulations shown may be incomplete.",
     "check": "Check the connection",
-    "limits": "This version works online: without a connection to the database, changes are not saved. Live sync, merging of simultaneous edits and offline mode come next; until then a conflict is reported and the database's latest version is kept.",
+    "limits": "This version works online: without a connection to the database, changes are not saved (offline mode comes next). Changes from other devices show up live; if two devices change the same field, you choose the value to keep.",
     "problem": {
       "invalid_url": "This address is not valid (example: https://pocketbase.example.org).",
       "mixed_content": "This page is https: the browser refuses to call a database over http:// on the network. Put the database behind an HTTPS proxy with a valid certificate.",
@@ -878,5 +876,27 @@
       "comparedYears": "Compared durations",
       "referenceDate": "Reference date"
     }
+  },
+  "pairing": {
+    "needsBase": "Connect a hosted database first: the pairing link gives another device access to it.",
+    "warning": "The link (or QR code) gives full access to all your simulations. Send it only to people you trust and never through a public channel. It holds no administration credentials. To revoke access, run “Prepare my database” again: the key is replaced.",
+    "passphraseOptional": "Passphrase (optional)",
+    "passphraseHint": "Encrypts the link: without the passphrase, the link and QR code are useless. Share it through another channel.",
+    "make": "Create the link",
+    "link": "Pairing link",
+    "encryptedNote": "Encrypted link: the other device will ask for the passphrase.",
+    "plainNote": "Plain link: anyone who sees it can use your database. Prefer a passphrase.",
+    "qrLabel": "Pairing QR code",
+    "qrHint": "Scan with the other device to connect it to this database.",
+    "arrivalTitle": "Connect this device to a database",
+    "passphraseAsk": "This link is encrypted. Enter the passphrase given with the link.",
+    "passphrase": "Passphrase",
+    "wrongPassphrase": "Wrong passphrase (or damaged link).",
+    "unlock": "Decrypt",
+    "badLink": "This pairing link is incomplete or damaged.",
+    "close": "Close",
+    "confirm": "This device will use the database {{host}}. Its simulations will show up here.",
+    "replaces": "This device is already connected to {{host}}: that connection will be replaced.",
+    "connect": "Connect this device"
   }
 }

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { href } from '../router';
-import { clearConnection, createAdapter, saveConnection, type Connection } from '../../storage/connection';
-import { copyAll } from '../../storage/copy';
+import type { Connection } from '../../storage/connection';
+import { applyConnection } from '../connect';
 import { diagnose } from '../../storage/pocketbase/diagnose';
 import { provision } from '../../storage/pocketbase/provision';
 import { connection } from '../store';
+import { PairingCard } from '../PairingCard';
 import { Badge, Button, Card, Field, Icon, Note, Notice, PageHeader, Switch } from '../kit';
 
 type Mode = 'prepare' | 'key';
@@ -65,14 +66,10 @@ export function StorageWizard() {
   const switchTo = async (c: Connection | null, copy: boolean) => {
     setStep({ name: 'working' });
     try {
-      if (copy) await copyAll(createAdapter(connection), createAdapter(c), new Date().toISOString());
+      await applyConnection(c, copy);
     } catch {
-      return problem('copy_failed');
+      problem('copy_failed');
     }
-    if (c) saveConnection(c);
-    else clearConnection();
-    location.hash = href.home();
-    location.reload();
   };
 
   const errorText = (code: string, detail?: string) =>
@@ -266,10 +263,9 @@ export function StorageWizard() {
             ))}
           </div>
         </Card>
-        <Card className="option-card disabled" aria-label={t('wizard.pairing')}>
+        <Card className="option-card" aria-label={t('wizard.pairing')}>
           <h3>{t('wizard.pairing')}</h3>
-          <Note>{t('wizard.pairingWarn')}</Note>
-          <Note>{t('wizard.pairingSoon')}</Note>
+          {connection ? <PairingCard connection={connection} /> : <Note>{t('pairing.needsBase')}</Note>}
         </Card>
         <Notice tone="warn">{t('storage.limits')}</Notice>
         <div className="row between">
